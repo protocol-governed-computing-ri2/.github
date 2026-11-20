@@ -75,7 +75,7 @@ SPEC=~/protocol-governed-computing-standards/standards/spec
 cd $W/pgc-ri2-transformation
 python3 -I tools/check_lanes.py proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # ... 0 refused
 python3 -I tools/parity.py $B | tail -1                     # 39 cases, 0 failed
-python3 -I tools/baseline_cases.py $B | tail -1             # 12 cases, 0 failed
+python3 -I tools/baseline_cases.py $B | tail -1             # 14 cases, 0 failed
 python3 -I tools/acceptance_cases.py $B | tail -1           # 5 cases, 0 failed
 python3 -I tools/census.py $SPEC proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
 python3 -I tools/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
@@ -125,6 +125,9 @@ $B --accept ../snapshots/$G
 python3 -I tools/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect \
   proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
 $B proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --snapshots ../snapshots --seal ../snapshots --evidence ../evidence
+python3 -I tools/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
+  proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.md
+$B proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --snapshots ../snapshots --seal ../snapshots --evidence ../evidence
 ```
 
 The block prints the temporary folder that holds the old snapshots and records. The system clears
@@ -174,6 +177,15 @@ D=dossiers/collatz_conjecture
 python3 -I tools/ledger.py check dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md
 python3 -I tools/ledger.py digest $D/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      # item 3 of O-5
 python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 11 cases, 0 failed
+```
+
+A clean ledger generates its domain's policy lane: the profile, the constitution and one invariant
+per rule, under `registry/domain-policy/`. The tool refuses unless the ledger checks clean, and the
+same ledger always gives the same bytes. A domain arrives policy first: its policy is a change
+against the genesis, and its behavior a later change against that.
+
+```sh
+python3 -I tools/generate_policy.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry platform::PPNP_LOCAL_UNSIGNED_V0
 ```
 
 ## 9. Close a slice
