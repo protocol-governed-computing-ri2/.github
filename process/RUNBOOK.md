@@ -73,10 +73,12 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 SPEC=~/protocol-governed-computing-standards/standards/spec
 cd $W/pgc-ri2-transformation
-python3 -I tools/check_lanes.py proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # ... 0 refused
-python3 -I tools/parity.py $B | tail -1                     # 38 cases, 0 failed
-python3 -I tools/baseline_cases.py $B | tail -1             # 14 cases, 0 failed
-python3 -I tools/acceptance_cases.py $B | tail -1           # 5 cases, 0 failed
+G=proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+C=dossiers/local-unsigned/cases                             # the platform's planted defects
+python3 -I tools/check_lanes.py $G | tail -1                # ... 0 refused
+python3 -I tools/parity.py $B registry $G $C/PARITY_CASES_V0.json | tail -1             # 38 cases, 0 failed
+python3 -I tools/baseline_cases.py $B registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
+python3 -I tools/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES_V0.json | tail -1        # 5 cases, 0 failed
 python3 -I tools/census.py $SPEC proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
 python3 -I tools/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
 (cd ../pgc-ri2-construction && cargo test --release 2>&1 | grep 'test result')    # 1 passed; 0 failed
@@ -171,31 +173,36 @@ A designer answers one ledger per domain, copied from `dossiers/LEDGER_TEMPLATE_
 records each confirmed answer in the decision log beside it (`doc/LEDGER_WORKER_PROTOCOL.md`). The
 first command checks a ledger against its template and its log, and prints its state. The second
 prints the digest of one answer, or one item of a list answer, for a new log entry. The third
-plants one defect at a time and checks that the checker finds each.
+plants one defect at a time, from the domain's own case file, and checks that the checker finds
+each. Every tool below takes its content as arguments and holds none (Architecture §21).
 
 ```sh
 cd ~/protocol-governed-computing-ri2/pgc-ri2-transformation
 D=dossiers/collatz_conjecture
 python3 -I tools/ledger.py check dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md
 python3 -I tools/ledger.py digest $D/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      # item 3 of O-5
-python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 11 cases, 0 failed
+python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md $D/cases/LEDGER_DEFECTS_V0.json | tail -1    # 11 cases, 0 failed
 ```
 
 A clean ledger generates its domain's policy lane under `registry/domain-policy/`: the profile, and
 the constitution with one row per rule. The tool refuses unless the ledger checks clean, and the
 same ledger always gives the same bytes. A domain arrives policy first: its policy is a change
-against the genesis, and its behavior a later change against that.
+against the genesis, and its behavior a later change against that. Both generators read the
+platform only from the sealed genesis, through the inspector: the profile it claims, and its one
+interaction binding.
 
 ```sh
-python3 -I tools/generate_policy.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry platform::PPNP_LOCAL_UNSIGNED_V0
+I=../pgc-ri2-snapshot/target/release/inspect
+G=../snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' ../snapshots/*/root.json)))
+python3 -I tools/generate_policy.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G
 ```
 
-The same ledger generates the behavior lane under `registry/domain-behavior/`. The binding tells
-the generator how the platform identifies a caller. Seal the behavior as a change against the
+The same ledger generates the behavior lane under `registry/domain-behavior/`. The baseline's
+binding tells the generator how the platform identifies a caller. Seal the behavior as a change against the
 domain's sealed policy, `$P` from section 6.
 
 ```sh
-python3 -I tools/generate_behavior.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md
+python3 -I tools/generate_behavior.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../snapshots/*/root.json)))
 python3 -I tools/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
   proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P registry/domain-behavior/*/*.md
@@ -207,7 +214,7 @@ second command plants mistranslated rules one at a time.
 
 ```sh
 python3 -I tools/generate_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $D/CASES_COLLATZ_CONJECTURE_V0.json
-python3 -I tools/case_defects.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 6 cases, 0 failed
+python3 -I tools/case_defects.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $D/cases/CASE_DEFECTS_V0.json | tail -1    # 6 cases, 0 failed
 ```
 
 After generating, write the derivation record and read the three measures. The first command
@@ -215,8 +222,8 @@ refuses when the registry holds an element that differs from its regeneration, o
 wrote. The second plants those defects one at a time.
 
 ```sh
-python3 -I tools/derivation.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry platform::PPNP_LOCAL_UNSIGNED_V0 registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md $D/DERIVATION_COLLATZ_CONJECTURE_V0.json
-python3 -I tools/derivation_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md platform::PPNP_LOCAL_UNSIGNED_V0 | tail -1    # 5 cases, 0 failed
+python3 -I tools/derivation.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json
+python3 -I tools/derivation_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json | tail -1    # 5 cases, 0 failed
 ```
 
 ## 9. Close a slice
