@@ -78,6 +78,8 @@ python3 -I tools/parity.py $B | tail -1                     # 39 cases, 0 failed
 python3 -I tools/baseline_cases.py $B | tail -1             # 12 cases, 0 failed
 python3 -I tools/acceptance_cases.py $B | tail -1           # 5 cases, 0 failed
 python3 -I tools/census.py $SPEC proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
+python3 -I tools/cel_cases.py ../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
+(cd ../pgc-ri2-construction && cargo test --release 2>&1 | grep 'test result')    # 1 passed; 0 failed
 ```
 
 When parity prints `DIFFERENT`, the two reports wait in the system's temporary folder:
@@ -171,7 +173,7 @@ cd ~/protocol-governed-computing-ri2/pgc-ri2-transformation
 D=dossiers/collatz_conjecture
 python3 -I tools/ledger.py check dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md
 python3 -I tools/ledger.py digest $D/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      # item 3 of O-5
-python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 10 cases, 0 failed
+python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 11 cases, 0 failed
 ```
 
 ## 9. Close a slice
