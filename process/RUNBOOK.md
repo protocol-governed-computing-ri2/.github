@@ -202,6 +202,15 @@ python3 -I tools/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platf
 ../pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots ../snapshots --seal ../snapshots --evidence ../evidence
 ```
 
+After generating, write the derivation record and read the three measures. The first command
+refuses when the registry holds an element that differs from its regeneration, or one no generator
+wrote. The second plants those defects one at a time.
+
+```sh
+python3 -I tools/derivation.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry platform::PPNP_LOCAL_UNSIGNED_V0 registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md $D/DERIVATION_COLLATZ_CONJECTURE_V0.json
+python3 -I tools/derivation_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md platform::PPNP_LOCAL_UNSIGNED_V0 | tail -1    # 4 cases, 0 failed
+```
+
 ## 9. Close a slice
 
 `main` receives one commit holding `dev/1`'s tree, tagged `slice-<n>`. Replace `<n>` and `<name>`.
