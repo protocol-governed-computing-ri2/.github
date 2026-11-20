@@ -13,6 +13,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Redraft and reseal the genesis after a policy change | [6](#6-redraft-and-reseal-the-genesis) |
 | Seal a change against the genesis | [7](#7-seal-a-change-against-the-genesis) |
 | Regenerate a checklist's seeds, and compare it with a proposal | [8](#8-checklists-and-seeds) |
+| Check a domain ledger, or digest one answer | [8a](#8a-domain-ledgers) |
 | Close a slice | [9](#9-close-a-slice) |
 | Set up a new machine | [10](#10-set-up-a-new-machine) |
 
@@ -156,6 +157,22 @@ python3 -I tools/implied_set.py dossiers/local-unsigned/CHECKLIST_LOCAL_UNSIGNED
 The first line regenerates the seeds. The second compares the read operations and capabilities the
 checklist implies with those the proposal holds. For the other platform, replace `local-unsigned`
 and `LOCAL_UNSIGNED` with `signed-federated` and `SIGNED_FEDERATED`.
+
+## 8a. Domain ledgers
+
+A designer answers one ledger per domain, copied from `dossiers/LEDGER_TEMPLATE_V0.md`, and a worker
+records each confirmed answer in the decision log beside it (`doc/LEDGER_WORKER_PROTOCOL.md`). The
+first command checks a ledger against its template and its log, and prints its state. The second
+prints the digest of one answer, or one item of a list answer, for a new log entry. The third
+plants one defect at a time and checks that the checker finds each.
+
+```sh
+cd ~/protocol-governed-computing-ri2/pgc-ri2-transformation
+D=dossiers/collatz_conjecture
+python3 -I tools/ledger.py check dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md
+python3 -I tools/ledger.py digest $D/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      # item 3 of O-5
+python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 10 cases, 0 failed
+```
 
 ## 9. Close a slice
 
