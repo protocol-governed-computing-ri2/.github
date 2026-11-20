@@ -9,7 +9,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Ask a snapshot one question | [2](#2-ask-a-snapshot-one-question) |
 | Build everything | [3](#3-build-everything) |
 | Check everything | [4](#4-check-everything) |
-| Regenerate the invariants after changing a constitution's rows | [5](#5-regenerate-the-invariants) |
+| Check the rows after changing a constitution | [5](#5-check-the-rows) |
 | Redraft and reseal the genesis after a policy change | [6](#6-redraft-and-reseal-the-genesis) |
 | Seal a change against the genesis | [7](#7-seal-a-change-against-the-genesis) |
 | Regenerate a checklist's seeds, and compare it with a proposal | [8](#8-checklists-and-seeds) |
@@ -74,7 +74,7 @@ B=$W/pgc-ri2-construction/target/release/construct
 SPEC=~/protocol-governed-computing-standards/standards/spec
 cd $W/pgc-ri2-transformation
 python3 -I tools/check_lanes.py proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # ... 0 refused
-python3 -I tools/parity.py $B | tail -1                     # 39 cases, 0 failed
+python3 -I tools/parity.py $B | tail -1                     # 38 cases, 0 failed
 python3 -I tools/baseline_cases.py $B | tail -1             # 14 cases, 0 failed
 python3 -I tools/acceptance_cases.py $B | tail -1           # 5 cases, 0 failed
 python3 -I tools/census.py $SPEC proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
@@ -88,18 +88,19 @@ When parity prints `DIFFERENT`, the two reports wait in the system's temporary f
 diff "$(python3 -c 'import tempfile;print(tempfile.gettempdir())')"/parity_py.txt "$(python3 -c 'import tempfile;print(tempfile.gettempdir())')"/parity_rs.txt
 ```
 
-## 5. Regenerate the invariants
+## 5. Check the rows
 
-A constitution's rows decide its requirements, and this tool writes one invariant per row. Nobody
-edits a generated invariant. The tool also writes a reading view per constitution into `views/`,
-which joins each row with the standard's text. Git ignores `views/`.
+A constitution's rows decide its requirements, and each row is the rule for its requirement. This
+tool checks each constitution's rows against the part of the standard it restates. It also writes
+a reading view per constitution into `views/`, which joins each row with the standard's text and
+the conformance cases that prove it. Git ignores `views/`.
 
 ```sh
 SPEC=~/protocol-governed-computing-standards/standards/spec
 cd ~/protocol-governed-computing-ri2/pgc-ri2-transformation
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
-  python3 -I tools/derive_assertions.py $c $SPEC/${p}_*.md registry/platform-policy/PLATFORM_INVARIANT --view views/$(basename $c)
+  python3 -I tools/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 ```
 
@@ -180,8 +181,8 @@ python3 -I tools/ledger.py digest $D/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      
 python3 -I tools/ledger_cases.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md | tail -1    # 11 cases, 0 failed
 ```
 
-A clean ledger generates its domain's policy lane: the profile, the constitution and one invariant
-per rule, under `registry/domain-policy/`. The tool refuses unless the ledger checks clean, and the
+A clean ledger generates its domain's policy lane under `registry/domain-policy/`: the profile, and
+the constitution with one row per rule. The tool refuses unless the ledger checks clean, and the
 same ledger always gives the same bytes. A domain arrives policy first: its policy is a change
 against the genesis, and its behavior a later change against that.
 
@@ -258,7 +259,7 @@ organization. RI-2 cites it by revision and never copies it.
 | Check | Proves |
 |---|---|
 | `check_lanes.py` | The Python reference checker admits the genesis proposal |
-| `parity.py` | The Python checker and the Rust construction write the same report for the genesis and for every planted defect, and each defect is refused under the invariant it should name |
+| `parity.py` | The Python checker and the Rust construction write the same report for the genesis and for every planted defect, and each defect is refused under the row it should name |
 | `baseline_cases.py` | A change against a sealed snapshot is admitted or refused as the baseline rules say |
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
