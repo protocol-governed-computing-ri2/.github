@@ -117,6 +117,7 @@ B=$W/pgc-ri2-construction/target/release/construct
 cd $W/pgc-ri2-transformation
 python3 -I tools/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml      # the genesis leaves out the successor
+sed -i '' '/registry\/domain-/d' proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml        # and every domain: each arrives as a change
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal ../snapshots --evidence ../evidence
@@ -186,6 +187,18 @@ against the genesis, and its behavior a later change against that.
 
 ```sh
 python3 -I tools/generate_policy.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry platform::PPNP_LOCAL_UNSIGNED_V0
+```
+
+The same ledger generates the behavior lane under `registry/domain-behavior/`. The binding tells
+the generator how the platform identifies a caller. Seal the behavior as a change against the
+domain's sealed policy, `$P` from section 6.
+
+```sh
+python3 -I tools/generate_behavior.py dossiers/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md
+P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../snapshots/*/root.json)))
+python3 -I tools/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
+  proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P registry/domain-behavior/*/*.md
+../pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots ../snapshots --seal ../snapshots --evidence ../evidence
 ```
 
 ## 9. Close a slice
