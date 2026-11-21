@@ -228,11 +228,13 @@ python3 -I $T/case_defects.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COL
 
 After generating, write the derivation record and read the three measures. The first command
 refuses when the registry holds an element that differs from its regeneration, or one no generator
-wrote. The second plants those defects one at a time.
+wrote, or a component-check record whose bytes do not match its name. The second plants those
+defects one at a time. `R` names each component-check record that section 8b printed, such as
+`R=../../evidence/34203bc12d1cd5583e537a2c99d96a5ff45e6fbd407e57987d10bf5d2deac267.json`.
 
 ```sh
-python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json
-python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json | tail -1    # 5 cases, 0 failed
+python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks $R
+python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks $R | tail -1    # 6 cases, 0 failed
 ```
 
 ## 8b. Components
