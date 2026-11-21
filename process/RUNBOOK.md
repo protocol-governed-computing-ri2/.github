@@ -207,15 +207,19 @@ python3 -I $T/generate_policy.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_
 ```
 
 The same ledger generates the behavior lane under `registry/domain-behavior/`. The baseline's
-binding tells the generator how the platform identifies a caller. Seal the behavior as a change against the
-domain's sealed policy, `$P` from section 6.
+binding tells the generator how the platform identifies a caller, and each workflow step declares
+where its inputs come from (D24). Seal the behavior as a change against the domain's sealed policy,
+`$P` from section 6. The behavior leaves out the runtime bindings: they arrive after the component
+checks, as a change of their own (section 8b). The third command plants step-input defects and
+proposes each one against the sealed policy.
 
 ```sh
 python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../../snapshots/*/root.json)))
 python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P registry/domain-behavior/*/*.md
+  proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
 ../../pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
+python3 -I $T/change_cases.py ../../pgc-ri2-construction/target/release/construct registry ../../snapshots $P $D/cases/BEHAVIOR_DEFECTS_V0.json | tail -1    # 7 cases, 0 failed
 ```
 
 Generate the run cases. The tool checks every case against the generated rules first, and the
@@ -235,7 +239,7 @@ write `${=R}` so the shell splits it.
 
 ```sh
 python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks ${=R}
-python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks ${=R} | tail -1    # 6 cases, 0 failed
+python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks ${=R} | tail -1    # 7 cases, 0 failed
 ```
 
 ## 8b. Components
@@ -261,15 +265,33 @@ A side effect reaches the world only through the platform's effect module (D23),
 takes that module too. It runs the input sets the side effect's owner gives, each on fresh scratch
 stores. The run cases will reach it through the workflow's step inputs (D24).
 
-The component checks run the module against its declaration in the domain's sealed snapshot and
-against every run case that reaches it, then write a record to `evidence/` named by its digest.
-Construction binds a component only when a passing record names its digest (D20). Fuel caps each
-run. The command prints `6 of 6 checks hold` and `passed, bindable`, and exits 0 only on a pass.
+The component checks run the module against its declaration in the domain's sealed behavior
+snapshot `S` and against every run case that reaches it, then write a record to `evidence/` named
+by its digest. The side effect's check also requires the platform's effect module to be the one
+`PBCS_MUTATE_EXTERNAL_V0` binds. Fuel caps each run. Each command prints `6 of 6 checks hold` and
+`passed, bindable`, and exits 0 only on a pass.
 
 ```sh
 cd $D
-$W/pgc-ri2-execution/target/release/check-component $W/snapshots/d6af775cfb6cf63ec83f4cf577b81fb056c1f6d7f493fcec9417cac28ee43836 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
-$W/pgc-ri2-execution/target/release/check-component $W/snapshots/d6af775cfb6cf63ec83f4cf577b81fb056c1f6d7f493fcec9417cac28ee43836 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
+S=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BEHAVIOR_V0"' $W/snapshots/*/root.json)))
+$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL_V0 $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
+```
+
+The machine asks M-1 once both components pass. The generator then writes one runtime binding per
+M-1 answer, from the passing record `R` names for that capability (section 8a). Each binding names
+the module digest, and the record as provenance. Construction admits it on its declaration alone,
+and never reads evidence (AI-15). The derivation measure proves each binding matches a record that
+passed (D20). Seal the bindings as a change against the behavior.
+
+```sh
+T=$W/pgc-ri2-transformation/tools
+I=$W/pgc-ri2-snapshot/target/release/inspect
+G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
+python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md LEDGER_COLLATZ_CONJECTURE_V0.md DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G --checks ${=R}
+python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
+  proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.md
+$W/pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 ```
 
 ## 9. Close a slice
@@ -336,6 +358,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `baseline_cases.py` | A change against a sealed snapshot is admitted or refused as the baseline rules say |
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
+| `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 
 ### Git
