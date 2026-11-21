@@ -303,20 +303,27 @@ The runtime loads each module by the digest its binding names, from `modules/` (
 built module in under its digest. `run-cases` runs every run case end to end, each on fresh state,
 prints `24 of 24 cases pass their run`, and writes one `run_cases` record for derivation's
 `--runs` (section 8a). The runtime reads the snapshot's execution plan and dispatches by integer
-address (D21). `run` serves one request against the workspace
-`state/`, and reconciles any intent without a receipt first.
+address (D21). It checks the plan's structure before it runs anything, and refuses a plan that
+fails (D27). `run` serves one request against the workspace `state/`, and reconciles any intent
+without a receipt first. Every run writes an execution record, also a refusal and a run that stops
+with a closure failure, such as a module that runs out of fuel. The last command checks that each
+execution record of the run fits the shape the platform defines. Replace `<record>` with the
+`run_cases` record that `run-cases` printed. It prints `24 records, 0 misses`.
 
 ```sh
 mkdir -p $W/modules $W/state
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING_V0"' $W/snapshots/*/root.json)))
-$W/pgc-ri2-execution/target/release/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -1
+$W/pgc-ri2-execution/target/release/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2
 $W/pgc-ri2-execution/target/release/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+(cd $W/pgc-ri2-platforms/local_unsigned && python3 -I $T/record_shapes.py registry --executions-of $W/evidence/<record>.json | tail -1)
 ```
 
 To run Collatz from the web, serve the same snapshot and open `http://127.0.0.1:7879/`. The server
-listens on this host only, as the platform's interaction binding says. Each run writes its execution
-record to `evidence/` and keeps its entry in `state/`. Stop it with Ctrl-C.
+listens on this host only, as the platform's interaction binding says, and answers only its own
+pages: it refuses a request whose `Host` or `Origin` names another site. The name field offers the
+names the domain's actors declare. Each run writes its execution record to `evidence/` and keeps
+its entry in `state/`. Stop it with Ctrl-C.
 
 ```sh
 $W/pgc-ri2-execution/target/release/serve $B --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000
@@ -399,6 +406,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
+| `record_shapes.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_V0` defines |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 
