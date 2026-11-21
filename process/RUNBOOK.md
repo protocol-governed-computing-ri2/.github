@@ -313,6 +313,14 @@ $W/pgc-ri2-execution/target/release/run-cases $B CASES_COLLATZ_CONJECTURE_V0.jso
 $W/pgc-ri2-execution/target/release/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
 ```
 
+To run Collatz from the web, serve the same snapshot and open `http://127.0.0.1:7879/`. The server
+listens on this host only, as the platform's interaction binding says. Each run writes its execution
+record to `evidence/` and keeps its entry in `state/`. Stop it with Ctrl-C.
+
+```sh
+$W/pgc-ri2-execution/target/release/serve $B --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000
+```
+
 ## 9. Close a slice
 
 `main` receives one commit holding `dev/1`'s tree, tagged `slice-<n>`. Replace `<n>` and `<name>`.
