@@ -7,6 +7,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 |---|---|
 | Browse a snapshot in the web page | [1](#1-browse-a-snapshot-in-the-web-page) |
 | Ask a snapshot one question | [2](#2-ask-a-snapshot-one-question) |
+| Rebuild everything and run every check, in one command | [0](#0-full-regression) |
 | Build everything | [3](#3-build-everything) |
 | Check everything | [4](#4-check-everything) |
 | Check the rows after changing a constitution | [5](#5-check-the-rows) |
@@ -18,6 +19,28 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Set up a new machine | [10](#10-set-up-a-new-machine) |
 
 The reference at the end describes the workspace, what each check proves, and the git rules.
+
+## 0. Full regression
+
+`regression.sh` builds everything, seals every proposal in order, and runs every check in sections
+4 to 8c, the record shape check and a web smoke test. It prints one line per check, and exits 1
+when any fails. Choose one of the three commands.
+
+```sh
+cd ~/protocol-governed-computing-ri2
+bash .github/process/regression.sh
+bash .github/process/regression.sh --live
+bash .github/process/regression.sh --clean
+```
+
+| Mode | Seals into | Changes |
+|---|---|---|
+| none | A scratch folder | No live file. Run it any time |
+| `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
+| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the checklists, the ledger, the authored platform registry and the component source. Every regenerated file must equal its old bytes, except the runtime bindings, the binding proposal and the derivation record, which name the new check records. Run it after a platform or domain change, then commit those three |
+
+The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
+and every file it deleted.
 
 ## 1. Browse a snapshot in the web page
 
@@ -209,12 +232,12 @@ python3 -I $T/generate_policy.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier
 The same ledger generates the behavior lane under `registry/domain-behavior/`. The baseline's
 binding tells the generator how the platform identifies a caller, and each workflow step declares
 where its inputs come from (D24). Seal the behavior as a change against the domain's sealed policy,
-`$P` from section 6. The behavior leaves out the runtime bindings: they arrive after the component
+`$P` from section 6. `--before-checks` leaves out the runtime bindings: they arrive after the component
 checks, as a change of their own (section 8b). The third command plants step-input defects and
 proposes each one against the sealed policy.
 
 ```sh
-python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G
+python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G --before-checks
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../../snapshots/*/root.json)))
 python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
   proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
