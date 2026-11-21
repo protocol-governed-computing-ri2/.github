@@ -232,14 +232,16 @@ python3 -I $T/case_defects.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COL
 
 After generating, write the derivation record and read the three measures. The first command
 refuses when the registry holds an element that differs from its regeneration, or one no generator
-wrote, or a component-check record whose bytes do not match its name. The second plants those
-defects one at a time. `R` names each component-check record that section 8b printed, such as
-`R="../../evidence/<transform record>.json ../../evidence/<side effect record>.json"`. In zsh,
-write `${=R}` so the shell splits it.
+wrote, or a record whose bytes do not match its name. The second plants those defects one at a
+time. `R` names each component-check record that section 8b printed, such as
+`R="../../evidence/<transform record>.json ../../evidence/<side effect record>.json"`, and `RR`
+the `run_cases` record section 8c printed, as `RR=../../evidence/<record>.json`. In zsh, write
+`${=R}` so the shell splits it. Derivation prints `collatz_conjecture is complete` once every
+measure is full.
 
 ```sh
-python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks ${=R}
-python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks ${=R} | tail -1    # 7 cases, 0 failed
+python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks ${=R} --runs $RR
+python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
 ```
 
 ## 8b. Components
@@ -298,7 +300,9 @@ $W/pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BI
 
 The runtime loads each module by the digest its binding names, from `modules/` (D25). Copy each
 built module in under its digest. `run-cases` runs every run case end to end, each on fresh state,
-and prints `24 of 24 cases pass their run`. `run` serves one request against the workspace
+prints `24 of 24 cases pass their run`, and writes one `run_cases` record for derivation's
+`--runs` (section 8a). The runtime reads the snapshot's execution plan and dispatches by integer
+address (D21). `run` serves one request against the workspace
 `state/`, and reconciles any intent without a receipt first.
 
 ```sh
