@@ -268,8 +268,8 @@ run. The command prints `6 of 6 checks hold` and `passed, bindable`, and exits 0
 
 ```sh
 cd $D
-$W/pgc-ri2-execution/target/release/check-component $W/snapshots/2d7627c99646ea3b5dc0dcbb44e8a96c00e67d7fb6f850832b4cd4d0036cba06 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
-$W/pgc-ri2-execution/target/release/check-component $W/snapshots/2d7627c99646ea3b5dc0dcbb44e8a96c00e67d7fb6f850832b4cd4d0036cba06 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
+$W/pgc-ri2-execution/target/release/check-component $W/snapshots/d6af775cfb6cf63ec83f4cf577b81fb056c1f6d7f493fcec9417cac28ee43836 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+$W/pgc-ri2-execution/target/release/check-component $W/snapshots/d6af775cfb6cf63ec83f4cf577b81fb056c1f6d7f493fcec9417cac28ee43836 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
 ```
 
 ## 9. Close a slice
