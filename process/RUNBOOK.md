@@ -59,10 +59,11 @@ reads standard output.
 W=~/protocol-governed-computing-ri2
 (cd $W/pgc-ri2-snapshot && cargo build --release && cargo test --release)
 (cd $W/pgc-ri2-construction && cargo build --release)
+(cd $W/pgc-ri2-execution && cargo build --release)
 ```
 
-Construction depends on the format crate in `pgc-ri2-snapshot`, so the snapshot workspace builds
-first.
+Construction and execution depend on the format crate in `pgc-ri2-snapshot`, so the snapshot
+workspace builds first. Section 8b builds the components.
 
 ## 4. Check everything
 
@@ -234,6 +235,31 @@ python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLA
 python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json | tail -1    # 5 cases, 0 failed
 ```
 
+## 8b. Components
+
+Each component is a Rust crate beside its owner, built as a core WebAssembly module (D22). Its
+`rust-toolchain.toml` pins the compiler, so a rebuild gives the same digest. A planted defect builds
+from the same crate with a feature, into its own target folder.
+
+```sh
+. "$HOME/.cargo/env"
+W=~/protocol-governed-computing-ri2
+D=$W/pgc-ri2-domains/collatz_conjecture
+K=$D/components/work_out_the_sequence
+(cd $K && cargo build --target wasm32-unknown-unknown --release)
+(cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
+```
+
+The component checks run the module against its declaration in the domain's sealed snapshot and
+against every run case that reaches it, then write a record to `evidence/` named by its digest.
+Construction binds a component only when a passing record names its digest (D20). Fuel caps each
+run. The command prints `6 of 6 checks hold` and `passed, bindable`, and exits 0 only on a pass.
+
+```sh
+cd $D
+$W/pgc-ri2-execution/target/release/check-component $W/snapshots/2d7627c99646ea3b5dc0dcbb44e8a96c00e67d7fb6f850832b4cd4d0036cba06 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+```
+
 ## 9. Close a slice
 
 `main` receives one commit holding `dev/1`'s tree, tagged `slice-<n>`. Replace `<n>` and `<name>`.
@@ -241,7 +267,7 @@ python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER
 files `dev/1` deleted.
 
 ```sh
-for r in pgc-ri2-snapshot pgc-ri2-construction pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains; do
+for r in pgc-ri2-snapshot pgc-ri2-construction pgc-ri2-execution pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains; do
   (cd ~/protocol-governed-computing-ri2/$r && git checkout main && git read-tree -u --reset dev/1 \
     && git commit -m "Slice <n>: <name>" && git tag slice-<n> && git push && git push origin slice-<n> \
     && git checkout dev/1)
@@ -252,7 +278,7 @@ done
 
 ```sh
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
-for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot; do
+for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/1 https://github.com/protocol-governed-computing-ri2/$r.git
 done
 mkdir -p snapshots evidence
@@ -280,6 +306,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-domains/` | One folder per domain: ledger, decision log, generated registry, proposals, run cases, derivation record and cases |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format and the inspector, as two Rust crates |
+| `pgc-ri2-execution/` | The WebAssembly host and the component checks, as two Rust crates |
 | `snapshots/` | Sealed snapshots, each in a folder named by its identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
@@ -297,6 +324,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `baseline_cases.py` | A change against a sealed snapshot is admitted or refused as the baseline rules say |
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
+| `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 
 ### Git
 
