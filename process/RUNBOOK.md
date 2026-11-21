@@ -77,7 +77,7 @@ cd $W/pgc-ri2-platforms/local-unsigned
 G=proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=cases                             # the platform's planted defects
 python3 -I $T/check_lanes.py $G | tail -1                # ... 0 refused
-python3 -I $T/parity.py $B registry $G $C/PARITY_CASES_V0.json | tail -1             # 38 cases, 0 failed
+python3 -I $T/parity.py $B registry $G $C/PARITY_CASES_V0.json | tail -1             # 41 cases, 0 failed
 python3 -I $T/baseline_cases.py $B registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
 python3 -I $T/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES_V0.json | tail -1        # 5 cases, 0 failed
 python3 -I $T/census.py $SPEC proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
