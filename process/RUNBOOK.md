@@ -230,11 +230,12 @@ After generating, write the derivation record and read the three measures. The f
 refuses when the registry holds an element that differs from its regeneration, or one no generator
 wrote, or a component-check record whose bytes do not match its name. The second plants those
 defects one at a time. `R` names each component-check record that section 8b printed, such as
-`R=../../evidence/34203bc12d1cd5583e537a2c99d96a5ff45e6fbd407e57987d10bf5d2deac267.json`.
+`R="../../evidence/<transform record>.json ../../evidence/<side effect record>.json"`. In zsh,
+write `${=R}` so the shell splits it.
 
 ```sh
-python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks $R
-python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks $R | tail -1    # 6 cases, 0 failed
+python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/DERIVATION_COLLATZ_CONJECTURE_V0.json --checks ${=R}
+python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/LEDGER_COLLATZ_CONJECTURE_V0.md $D/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/cases/DERIVATION_DEFECTS_V0.json --checks ${=R} | tail -1    # 6 cases, 0 failed
 ```
 
 ## 8b. Components
@@ -250,7 +251,15 @@ D=$W/pgc-ri2-domains/collatz_conjecture
 K=$D/components/work_out_the_sequence
 (cd $K && cargo build --target wasm32-unknown-unknown --release)
 (cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
+A=$D/components/append_the_run
+(cd $A && cargo build --target wasm32-unknown-unknown --release)
+P=$W/pgc-ri2-platforms/local-unsigned/components/mutate_external
+(cd $P && cargo build --target wasm32-unknown-unknown --release)
 ```
+
+A side effect reaches the world only through the platform's effect module (D23), so its check
+takes that module too. It runs the input sets the side effect's owner gives, each on fresh scratch
+stores. The run cases will reach it through the workflow's step inputs (D24).
 
 The component checks run the module against its declaration in the domain's sealed snapshot and
 against every run case that reaches it, then write a record to `evidence/` named by its digest.
@@ -260,6 +269,7 @@ run. The command prints `6 of 6 checks hold` and `passed, bindable`, and exits 0
 ```sh
 cd $D
 $W/pgc-ri2-execution/target/release/check-component $W/snapshots/2d7627c99646ea3b5dc0dcbb44e8a96c00e67d7fb6f850832b4cd4d0036cba06 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+$W/pgc-ri2-execution/target/release/check-component $W/snapshots/2d7627c99646ea3b5dc0dcbb44e8a96c00e67d7fb6f850832b4cd4d0036cba06 collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
 ```
 
 ## 9. Close a slice
