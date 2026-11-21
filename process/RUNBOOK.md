@@ -62,8 +62,8 @@ W=~/protocol-governed-computing-ri2
 (cd $W/pgc-ri2-execution && cargo build --release)
 ```
 
-Construction and execution depend on the format crate in `pgc-ri2-snapshot`, so the snapshot
-workspace builds first. Section 8b builds the components.
+Construction and execution depend on the format and conditions crates in `pgc-ri2-snapshot`, so the
+snapshot workspace builds first. Section 8b builds the components.
 
 ## 4. Check everything
 
@@ -294,6 +294,21 @@ python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform:
 $W/pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 ```
 
+## 8c. Run
+
+The runtime loads each module by the digest its binding names, from `modules/` (D25). Copy each
+built module in under its digest. `run-cases` runs every run case end to end, each on fresh state,
+and prints `24 of 24 cases pass their run`. `run` serves one request against the workspace
+`state/`, and reconciles any intent without a receipt first.
+
+```sh
+mkdir -p $W/modules $W/state
+for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
+B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING_V0"' $W/snapshots/*/root.json)))
+$W/pgc-ri2-execution/target/release/run-cases $B CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -1
+$W/pgc-ri2-execution/target/release/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+```
+
 ## 9. Close a slice
 
 `main` receives one commit holding `dev/1`'s tree, tagged `slice-<n>`. Replace `<n>` and `<name>`.
@@ -339,8 +354,10 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-platforms/` | One folder per platform: checklist, seeds, registry, proposals and cases |
 | `pgc-ri2-domains/` | One folder per domain: ledger, decision log, generated registry, proposals, run cases, derivation record and cases |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
-| `pgc-ri2-snapshot/` | The snapshot format and the inspector, as two Rust crates |
-| `pgc-ri2-execution/` | The WebAssembly host and the component checks, as two Rust crates |
+| `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
+| `pgc-ri2-execution/` | The WebAssembly host, the checks and the runtime, as three Rust crates |
+| `modules/` | Each built module, named `<digest>.wasm` |
+| `state/` | What runs keep: the platform's intent log and debug log, and each domain's bound places |
 | `snapshots/` | Sealed snapshots, each in a folder named by its identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
@@ -359,6 +376,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
+| `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 
 ### Git
