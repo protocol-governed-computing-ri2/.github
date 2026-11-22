@@ -15,7 +15,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Seal a change against the genesis | [7](#7-seal-a-change-against-the-genesis) |
 | Check a platform ledger, regenerate its seeds, and compare it with a proposal | [8](#8-platform-ledgers-and-seeds) |
 | Check a domain ledger, or digest one answer | [8a](#8a-domain-ledgers) |
-| Close a slice | [9](#9-close-a-slice) |
+| Cut an instance | [9](#9-cut-an-instance) |
 | Set up a new machine | [10](#10-set-up-a-new-machine) |
 
 The reference at the end describes the workspace, what each check proves, and the git rules.
@@ -358,17 +358,30 @@ its entry in `state/`. Stop it with Ctrl-C.
 $W/pgc-ri2-execution/target/release/serve $B --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000
 ```
 
-## 9. Close a slice
+## 9. Cut an instance
 
-`main` receives one commit holding `dev/1`'s tree, tagged `slice-<n>`. Replace `<n>` and `<name>`.
-`git read-tree -u --reset dev/1` makes the files and the index match `dev/1` exactly, including the
-files `dev/1` deleted.
+An instance is one consistent state of every repository (`.github/INSTANCES.md`). Cutting instance
+`N` gives `main` one more commit holding `dev/<N>`'s tree, tags it `instance-<N>` in every
+repository, and moves development to `dev/<N+1>`. First add the instance's section to
+`.github/INSTANCES.md` on `dev/<N>`, and commit it. Then set `N`, and `D` to the one-line
+description that section starts with, and run the block.
+`git read-tree -u --reset` makes the files and the index match `dev/<N>` exactly, including the
+files it deleted.
 
 ```sh
-for r in pgc-ri2-snapshot pgc-ri2-construction pgc-ri2-execution pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains; do
-  (cd ~/protocol-governed-computing-ri2/$r && git checkout main && git read-tree -u --reset dev/1 \
-    && git commit -m "Slice <n>: <name>" && git tag slice-<n> && git push && git push origin slice-<n> \
-    && git checkout dev/1)
+N=2
+D="the platform local_unsigned and the domain collatz_conjecture, claiming the profile platform::PPNP_LOCAL_UNSIGNED_V0"
+cd ~/protocol-governed-computing-ri2
+for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
+git -C $r checkout -q main
+git -C $r read-tree -u --reset dev/$N
+git -C $r commit -q -m "RI-2 instance $N: $D"
+git -C $r tag -a instance-$N -m "RI-2 instance $N: $D" -m "See .github/INSTANCES.md"
+git -C $r branch -m dev/$N dev/$((N+1))
+git -C $r checkout -q dev/$((N+1))
+git -C $r push origin main instance-$N
+git -C $r push -u origin dev/$((N+1))
+git -C $r push origin --delete dev/$N
 done
 ```
 
@@ -441,6 +454,7 @@ organization. RI-2 cites it by revision and never copies it.
 
 ### Git
 
-- Development happens on `dev/1` in every repository. Nobody commits to `main` directly.
+- Development happens on `dev/<N>` in every repository, for instance `N`. Nobody commits to
+  `main` directly: `main` holds one commit per instance, tagged `instance-<N>` (section 9).
 - A commit message carries no co-author or tool line. Attribution lives once, in the README of
   `pgc-ri2-transformation`.

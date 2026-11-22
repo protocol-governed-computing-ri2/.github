@@ -15,6 +15,7 @@ the ledgers · the authored registry · the component source
 | Path | Holds |
 |---|---|
 | `ARCHITECTURE.md` | How RI-2's repositories compose, and the rules every one of them follows |
+| `INSTANCES.md` | Each instance: what it holds, its snapshot identities, its module digests and its regression result |
 | `process/RUNBOOK.md` | Every command: setup, build, check, seal, run and close |
 | `process/regression.sh` | One command that rebuilds everything and runs every check |
 | `process/ri2_sloc.py` | How much of RI-2 is declared behavior and how much is code, per repository and layer |
