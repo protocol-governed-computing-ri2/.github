@@ -138,7 +138,9 @@ Then redraft and reseal the genesis (section 6).
 
 Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
 moves the old snapshots and records aside, seals the genesis, accepts it, and seals the change
-proposal on top of it. Run "Check everything" (section 4) before it.
+proposal on top of it. Run "Check everything" (section 4) before it. The draft lists every
+artifact in the registry, and the `sed` line removes `PBEV_LOCAL_UNSIGNED_V1`: the genesis leaves
+out the successor, which seals next as the evidence change.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -146,8 +148,7 @@ B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/local_unsigned
 python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml      # the genesis leaves out the successor
-sed -i '' '/registry\/domain-/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml        # and every domain: each arrives as a change
+sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal ../../snapshots --evidence ../../evidence

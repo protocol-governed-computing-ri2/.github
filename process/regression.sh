@@ -115,7 +115,6 @@ if [ "$MODE" = --clean ]; then
   cd $PL
   check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
   sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-  sed -i '' '/registry\/domain-/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 fi
 
 BEFORE=$(ls $SNAP | wc -l)
