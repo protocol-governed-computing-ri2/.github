@@ -40,7 +40,7 @@ bash .github/process/regression.sh --clean
 |---|---|---|
 | none | A scratch folder | No live file. Run it any time |
 | `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
-| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes, except the runtime bindings, the binding proposal and the derivation record, which name the new check records. Run it after a platform or domain change, then commit those three |
+| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
 
 The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
 and every file it deleted.
@@ -208,10 +208,10 @@ python3 -I $T/tools/generator/derivation.py ${=L} registry $I $W/snapshots/$G ve
   --cases $RC --checks $W/evidence/$R1.json $W/evidence/$R2.json --runs $W/evidence/$RUN.json
 ```
 
-`git status` in `pgc-ri2-domains` now lists what differs from the committed files. Expect exactly
-four: the two runtime bindings, the binding proposal and the derivation record, because they name
-this run's check records. Every other file comes back byte for byte. Section 8c serves the same
-snapshot as a web page.
+`git status` in `pgc-ri2-domains` now lists nothing: every file comes back byte for byte. The
+runtime bindings and the derivation record name each check and run by the digest of its
+determinative part, so the time of a run stays out of them. Section 8c serves the same snapshot as
+a web page.
 
 ## 1. Browse a snapshot in the web page
 

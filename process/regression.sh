@@ -17,9 +17,9 @@
 #   aside, deletes every build folder and reading view, and deletes every generated file: the seeds,
 #   every proposal, the domain's registry, its run cases and its derivation record. It then
 #   regenerates each one from the platform and domain ledgers, the authored platform registry and the
-#   component source, and seals the live set fresh. Every regenerated file must equal its old bytes,
-#   except the runtime bindings, the binding proposal and the derivation record: they name the new
-#   check records. Use it after a platform or domain change, and commit what it changes.
+#   component source, and seals the live set fresh. Every regenerated file must equal its old bytes.
+#   After a platform or domain change, the first run reports the files that change. Commit them, and
+#   the next run passes.
 #
 # Derivation must reproduce the committed derivation record byte for byte. The web smoke test keeps
 # its entries in a scratch state folder, never in the live state/. A check passes when its command
@@ -79,7 +79,6 @@ record_of() {
 }
 
 GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json"
-CHANGES="DBRB_|COLLATZ_CONJECTURE_BINDING_V0.yaml|DERIVATION_COLLATZ_CONJECTURE_V0.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -204,13 +203,10 @@ CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
 check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py registry $CONS --executions-of $EVID/$RUN.json"
 
 echo "== derivation"
+R="$EVID/$R1.json $EVID/$R2.json"
+RR=$EVID/$RUN.json
 if [ "$MODE" = --clean ]; then
-  R="$EVID/$R1.json $EVID/$R2.json"
-  RR=$EVID/$RUN.json
   check "derivation record rewrites" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G verification/DERIVATION_COLLATZ_CONJECTURE_V0.json --cases $RC --checks $R --runs $RR
-else
-  R=$(for r in $(grep -h "^    record:" registry/domain-behavior/RUNTIME_BINDING/*.md | awk '{print $2}'); do printf '%s ' "$W/evidence/$r.json"; done)
-  RR=$W/evidence/$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['run_cases'][0]['record'])" verification/DERIVATION_COLLATZ_CONJECTURE_V0.json).json
 fi
 check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
 check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE_V0.json && echo same"
@@ -228,13 +224,9 @@ kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 
 if [ "$MODE" = --clean ]; then
-  echo "== every regenerated file equals its old bytes, except the files that name the new check records"
+  echo "== every regenerated file equals its old bytes"
   for f in $(cd $TMP/retired/before && find . -type f -not -name .DS_Store | sed 's|^\./||' | sort); do
-    if printf '%s' "$f" | grep -Eq "$CHANGES"; then
-      check "changes, as it names the new records: $(basename $f)" "^present$" bash -c "test -f '$W/$f' && echo present"
-    else
-      check "regenerates unchanged: ${f#pgc-ri2-}" "^same$" bash -c "cmp -s '$TMP/retired/before/$f' '$W/$f' && echo same"
-    fi
+    check "regenerates unchanged: ${f#pgc-ri2-}" "^same$" bash -c "cmp -s '$TMP/retired/before/$f' '$W/$f' && echo same"
   done
   check "regenerates no file it did not have before" "^none$" bash -c "cd $W && for g in $GENERATED; do find \$g -type f -not -name .DS_Store; done | while read f; do [ -f '$TMP/retired/before/'\$f ] || echo \$f; done | grep -c . | sed 's/^0$/none/'"
 fi
@@ -242,6 +234,6 @@ fi
 echo
 echo "$PASS passed, $FAIL failed · $MODE · genesis $G · bindings $B"
 if [ "$MODE" = --clean ]; then
-  echo "the old live set and generated files: $TMP/retired · commit the new bindings, binding proposal and derivation record"
+  echo "the old live set and generated files: $TMP/retired"
 fi
 [ $FAIL -eq 0 ]
