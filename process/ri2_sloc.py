@@ -16,7 +16,7 @@ and comments.
 - `py_test`: the Python tools that plant defects and compare readers (`*_cases.py`, `parity.py`).
   Docstrings do not count.
 
-The rest is counted apart: `dossier` (checklists, seeds, ledgers and decision logs, non-blank
+The rest is counted apart: `dossier` (ledgers, decision logs, change requests and seeds, non-blank
 lines), `proposals` (proposal YAML), `cases_json` (planted defects and run cases, non-blank lines)
 and `design_md` (the documents in `doc/`, non-blank lines). Machine output is left out: `target/`,
 `views/`, derivation records, snapshots and evidence. Rust counts are close, not exact: the tool

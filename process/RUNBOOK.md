@@ -13,7 +13,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Check the rows after changing a constitution | [5](#5-check-the-rows) |
 | Redraft and reseal the genesis after a policy change | [6](#6-redraft-and-reseal-the-genesis) |
 | Seal a change against the genesis | [7](#7-seal-a-change-against-the-genesis) |
-| Regenerate a checklist's seeds, and compare it with a proposal | [8](#8-checklists-and-seeds) |
+| Check a platform ledger, regenerate its seeds, and compare it with a proposal | [8](#8-platform-ledgers-and-seeds) |
 | Check a domain ledger, or digest one answer | [8a](#8a-domain-ledgers) |
 | Close a slice | [9](#9-close-a-slice) |
 | Set up a new machine | [10](#10-set-up-a-new-machine) |
@@ -37,7 +37,7 @@ bash .github/process/regression.sh --clean
 |---|---|---|
 | none | A scratch folder | No live file. Run it any time |
 | `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
-| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the checklists, the ledger, the authored platform registry and the component source. Every regenerated file must equal its old bytes, except the runtime bindings, the binding proposal and the derivation record, which name the new check records. Run it after a platform or domain change, then commit those three |
+| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes, except the runtime bindings, the binding proposal and the derivation record, which name the new check records. Run it after a platform or domain change, then commit those three |
 
 The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
 and every file it deleted.
@@ -181,28 +181,34 @@ python3 -I $T/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED_V0
 $B proposals/<NAME>.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 ```
 
-## 8. Checklists and seeds
+## 8. Platform ledgers and seeds
 
-A designer owns one checklist per platform, and a tool generates one seed per lane from it. Nobody
-edits a seed. Every checklist offers the same items and answers.
+A platform designer answers one platform ledger per platform, copied from the platform template,
+and a worker records each confirmed answer in the decision log beside it. `doc/DOSSIER_PROCESS_V0.md`
+is the process. Every platform ledger asks the same questions with the same options. A tool
+generates one seed per lane from the ledger. Nobody edits a seed.
 
 ```sh
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/local_unsigned
-python3 -I $T/checklist_seeds.py dossier/CHECKLIST_LOCAL_UNSIGNED_V0.md dossier/seeds
-python3 -I $T/implied_set.py dossier/CHECKLIST_LOCAL_UNSIGNED_V0.md $T/../catalogs/CAPABILITY_MAP_V0.md proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
+python3 -I $T/ledger.py check ${=P}
+python3 -I $T/ledger.py next ${=P}
+python3 -I $T/platform_seeds.py ${=P} dossier/seeds
+python3 -I $T/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 ```
 
-The first line regenerates the seeds. The second compares the read operations and capabilities the
-checklist implies with those the proposal holds. For the other platform, work in
-`pgc-ri2-platforms/signed_federated` and use `SIGNED_FEDERATED`. It has no registry or proposal
-yet, so only the first line applies.
+The first line checks the ledger. The second tells a worker where the ledger stands. The third
+regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
+fourth compares the read operations and capabilities the ledger implies with those the proposal
+holds. For the other platform, work in `pgc-ri2-platforms/signed_federated` and use
+`SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply.
 
 ## 8a. Domain ledgers
 
-A designer answers one ledger per domain, copied from `$T/../catalogs/LEDGER_TEMPLATE_V0.md`, and a worker
-records each confirmed answer in the decision log beside it (`doc/LEDGER_WORKER_PROTOCOL.md`). The
-first command checks a ledger against its template and its log, and prints its state. The second
+A designer answers one domain ledger per domain, copied from
+`$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md`, and a worker records each confirmed answer in the
+decision log beside it (`doc/DOSSIER_PROCESS_V0.md`). The first command checks a ledger against its template and its log, and prints its state. The second
 prints the digest of one answer, or one item of a list answer, for a new log entry. The third
 plants one defect at a time, from the domain's own case file, and checks that the checker finds
 each. Every tool below takes its content as arguments and holds none (Architecture §21).
@@ -211,9 +217,9 @@ each. Every tool below takes its content as arguments and holds none (Architectu
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/collatz_conjecture
 D=.
-python3 -I $T/ledger.py check $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md
-python3 -I $T/ledger.py digest $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md O-5 3      # item 3 of O-5
-python3 -I $T/ledger_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md $D/verification/defects/LEDGER_DEFECTS_V0.json | tail -1    # 11 cases, 0 failed
+python3 -I $T/ledger.py check $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md
+python3 -I $T/ledger.py digest $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md O-5 3      # item 3 of O-5
+python3 -I $T/ledger_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md $D/verification/defects/LEDGER_DEFECTS_V0.json | tail -1    # 11 cases, 0 failed
 ```
 
 A clean ledger generates its domain's policy lane under `registry/domain-policy/`: the profile, and
@@ -226,7 +232,7 @@ interaction binding.
 ```sh
 I=../../pgc-ri2-snapshot/target/release/inspect
 G=../../snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' ../../snapshots/*/root.json)))
-python3 -I $T/generate_policy.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G
+python3 -I $T/generate_policy.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G
 ```
 
 The same ledger generates the behavior lane under `registry/domain-behavior/`. The baseline's
@@ -237,7 +243,7 @@ checks, as a change of their own (section 8b). The third command plants step-inp
 proposes each one against the sealed policy.
 
 ```sh
-python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G --before-checks
+python3 -I $T/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --before-checks
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../../snapshots/*/root.json)))
 python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
   proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
@@ -249,8 +255,8 @@ Generate the run cases. The tool checks every case against the generated rules f
 second command plants mistranslated rules one at a time.
 
 ```sh
-python3 -I $T/generate_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
-python3 -I $T/case_defects.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $D/verification/defects/CASE_DEFECTS_V0.json | tail -1    # 6 cases, 0 failed
+python3 -I $T/generate_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
+python3 -I $T/case_defects.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $D/verification/defects/CASE_DEFECTS_V0.json | tail -1    # 6 cases, 0 failed
 ```
 
 After generating, write the derivation record and read the three measures. The first command
@@ -264,8 +270,8 @@ the run cases that derivation regenerates and compares. In zsh, write
 measure is full.
 
 ```sh
-python3 -I $T/derivation.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --checks ${=R} --runs $RR
-python3 -I $T/derivation_cases.py $T/../catalogs/LEDGER_TEMPLATE_V0.md $D/dossier/LEDGER_COLLATZ_CONJECTURE_V0.md $D/dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G $D/verification/defects/DERIVATION_DEFECTS_V0.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
+python3 -I $T/derivation.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G $D/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --checks ${=R} --runs $RR
+python3 -I $T/derivation_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G $D/verification/defects/DERIVATION_DEFECTS_V0.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
 ```
 
 ## 8b. Components
@@ -314,7 +320,7 @@ passed (D20). Seal the bindings as a change against the behavior.
 T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
 G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
-python3 -I $T/generate_behavior.py $T/../catalogs/LEDGER_TEMPLATE_V0.md dossier/LEDGER_COLLATZ_CONJECTURE_V0.md dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md registry $I $G --checks ${=R}
+python3 -I $T/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --checks ${=R}
 python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
   proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.md
 $W/pgc-ri2-construction/target/release/construct proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
@@ -409,7 +415,7 @@ Every platform and every domain folder has the same five folders, grouped by who
 
 | Folder | Holds | Who writes it |
 |---|---|---|
-| `dossier/` | The definition: a platform's checklist and seeds, or a domain's ledger and decision log | The owner. A tool writes the seeds |
+| `dossier/` | The definition: a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
 | `implementation/` | One folder per component, holding its Rust source | The capability implementer |
 | `proposals/` | What construction takes, one file per sealing | `draft_proposal.py` |

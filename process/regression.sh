@@ -16,7 +16,7 @@
 # - --clean starts from a clean slate. It moves the live snapshots/, evidence/, modules/ and state/
 #   aside, deletes every build folder and reading view, and deletes every generated file: the seeds,
 #   every proposal, the domain's registry, its run cases and its derivation record. It then
-#   regenerates each one from the checklists, the ledger, the authored platform registry and the
+#   regenerates each one from the platform and domain ledgers, the authored platform registry and the
 #   component source, and seals the live set fresh. Every regenerated file must equal its old bytes,
 #   except the runtime bindings, the binding proposal and the derivation record: they name the new
 #   check records. Use it after a platform or domain change, and commit what it changes.
@@ -42,7 +42,7 @@ D=$W/pgc-ri2-domains/collatz_conjecture
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
-L="$T/../catalogs/LEDGER_TEMPLATE_V0.md dossier/LEDGER_COLLATZ_CONJECTURE_V0.md dossier/DECISIONS_COLLATZ_CONJECTURE_V0.md"
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
 FUEL=100000000
 PASS=0
@@ -110,7 +110,7 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/checklist_seeds.py dossier/CHECKLIST_${NAME}_V0.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   cd $PL
   check "genesis redrafts" "wrote" python3 -I $T/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
@@ -178,13 +178,15 @@ check "baseline cases" "14 cases, 0 failed" python3 -I $T/baseline_cases.py $CB 
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/census.py $SPEC $GP
 check "condition language cases" "51 cases, 0 failed" python3 -I $T/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/checklist_seeds.py dossier/CHECKLIST_${NAME}_V0.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
