@@ -500,25 +500,42 @@ $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_
 
 ## 8c. Run
 
-The runtime loads each module by the digest its binding names, from `modules/` (D25). Copy each
-built module in under its digest. `run-cases` runs every run case end to end, each on fresh state,
-prints `24 of 24 cases pass their run`, and writes one `run_cases` record for derivation's
-`--runs` (section 8a). The runtime reads the snapshot's execution plan and dispatches by integer
-address (D21). It checks the plan's structure before it runs anything, and refuses a plan that
-fails (D27). `run` serves one request against the workspace `state/`, and reconciles any intent
-without a receipt first. Every run writes an execution record, also a refusal and a run that stops
-with a closure failure, such as a module that runs out of fuel. The last command checks that each
-execution record of the run fits the shape the platform defines. Replace `<record>` with the
-`run_cases` record that `run-cases` printed. It prints `24 records, 0 misses`.
+Each block below sets its own paths, so you can paste it into a new terminal from any folder.
+
+The runtime loads each module by the digest its binding names, from `modules/` (D25). The block
+copies each built module in under its digest. `run-cases` runs every run case end to end, each on
+fresh state, and writes one `run_cases` record for derivation's `--runs` (section 8a). The runtime
+reads the snapshot's execution plan and dispatches by integer address (D21). It checks the plan's
+structure before it runs anything, and refuses a plan that fails (D27). `run` serves one request
+against the workspace `state/`, and reconciles any intent without a receipt first. Every run writes
+an execution record, also a refusal and a run that stops with a closure failure, such as a module
+that runs out of fuel. The last command checks that each execution record of the run fits the shape
+the platform defines.
 
 ```sh
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+X=$W/pgc-ri2-execution/target/release
+D=$W/pgc-ri2-domains/collatz_conjecture
+K=$D/implementation/work_out_the_sequence
+A=$D/implementation/append_the_run
+M=$W/pgc-ri2-platforms/local_unsigned/implementation/mutate_external
+cd $D
 mkdir -p $W/modules $W/state
-for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
+for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING_V0"' $W/snapshots/*/root.json)))
-$W/pgc-ri2-execution/target/release/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2
-$W/pgc-ri2-execution/target/release/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
-(cd $W/pgc-ri2-platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/<record>.json | tail -1)
+OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
+echo "$OUT"
+R=$(echo "$OUT" | awk '/^record /{print $2}')
+$X/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+(cd $W/pgc-ri2-platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/$R.json | tail -1)
 ```
+
+The block prints:
+
+- `24 of 24 cases pass their run`;
+- `collatz.sequence: shows_the_sequence (accepted)`, with `largest_value: 9232`;
+- `24 records, 0 misses`.
 
 To run Collatz from the web, serve the same snapshot and open `http://127.0.0.1:7879/`. The server
 listens on this host only, as the platform's interaction binding says, and answers only its own
@@ -527,6 +544,8 @@ names the domain's actors declare. Each run writes its execution record to `evid
 its entry in `state/`. Stop it with Ctrl-C.
 
 ```sh
+W=~/protocol-governed-computing-ri2
+B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING_V0"' $W/snapshots/*/root.json)))
 $W/pgc-ri2-execution/target/release/serve $B --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000
 ```
 
