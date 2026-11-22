@@ -67,7 +67,7 @@ check() {
 }
 
 seal() {
-  "$CB" "proposals/$1.yaml" --snapshots $SNAP --seal $SNAP --evidence $EVID
+  "$CB" "construction_proposals/$1.yaml" --snapshots $SNAP --seal $SNAP --evidence $EVID
 }
 
 sealed() {
@@ -78,7 +78,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json"
+GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json"
 CHANGES="DBRB_|COLLATZ_CONJECTURE_BINDING_V0.yaml|DERIVATION_COLLATZ_CONJECTURE_V0.json"
 
 echo "== $MODE · scratch $TMP"
@@ -91,7 +91,7 @@ if [ "$MODE" = --clean ]; then
   done
   (cd $W && tar cf - $GENERATED) | (cd $TMP/retired/before && tar xf -)
   for g in $GENERATED; do rm -rf "${W:?}/$g"; done
-  mkdir -p $W/pgc-ri2-platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/local_unsigned/proposals $D/registry $D/proposals
+  mkdir -p $W/pgc-ri2-platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals
   find $W/pgc-ri2-* -type d \( -name target -o -name views \) -prune -exec rm -rf {} +
   check "nothing generated is left" "^none$" bash -c "cd $W && ls $GENERATED 2>/dev/null | grep -v ':$' | grep -c . | sed 's/^0$/none/'"
 fi
@@ -110,36 +110,36 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   cd $PL
-  check "genesis redrafts" "wrote" python3 -I $T/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-  sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-  sed -i '' '/registry\/domain-/d' proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+  check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+  sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+  sed -i '' '/registry\/domain-/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 fi
 
 BEFORE=$(ls $SNAP | wc -l)
 echo "== seal the platform"
 cd $PL
-check "genesis seals" "sealed snapshot" "$CB" proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $SNAP --evidence $EVID
+check "genesis seals" "sealed snapshot" "$CB" construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $SNAP --evidence $EVID
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
 if [ "$MODE" = --clean ]; then
-  check "evidence change redrafts" "wrote" python3 -I $T/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
+  check "evidence change redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
 fi
 check "evidence change seals" "sealed snapshot" seal EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0
 
 echo "== seal Collatz"
 cd $D
 if [ "$MODE" = --clean ]; then
-  check "domain policy regenerates" "wrote|unchanged" python3 -I $T/generate_policy.py $L registry $I $SNAP/$G
-  check "policy redrafts" "wrote" python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G $(ls registry/domain-policy/*/*.md)
+  check "domain policy regenerates" "wrote|unchanged" python3 -I $T/generator/generate_policy.py $L registry $I $SNAP/$G
+  check "policy redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G $(ls registry/domain-policy/*/*.md)
 fi
 check "Collatz policy seals" "sealed snapshot" seal COLLATZ_CONJECTURE_POLICY_V0
 P=$(sealed COLLATZ_CONJECTURE_POLICY_V0)
 if [ "$MODE" = --clean ]; then
-  check "domain behavior generates, without bindings" "wrote" python3 -I $T/generate_behavior.py $L registry $I $SNAP/$G --before-checks
-  check "run cases generate" "." python3 -I $T/generate_cases.py $L registry $RC
-  check "behavior redrafts" "wrote" python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
+  check "domain behavior generates, without bindings" "wrote" python3 -I $T/generator/generate_behavior.py $L registry $I $SNAP/$G --before-checks
+  check "run cases generate" "." python3 -I $T/generator/generate_cases.py $L registry $RC
+  check "behavior redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
 fi
 check "Collatz behavior seals" "sealed snapshot" seal COLLATZ_CONJECTURE_BEHAVIOR_V0
 S=$(sealed COLLATZ_CONJECTURE_BEHAVIOR_V0)
@@ -153,8 +153,8 @@ check "side effect passes its checks" "passed, bindable" printf '%s\n' "$OUT"
 R2=$(record_of "$OUT")
 
 if [ "$MODE" = --clean ]; then
-  check "bindings regenerate from the new checks" "wrote" python3 -I $T/generate_behavior.py $L registry $I $SNAP/$G --checks $EVID/$R1.json $EVID/$R2.json
-  check "bindings redraft" "wrote" python3 -I $T/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S $(ls registry/domain-behavior/RUNTIME_BINDING/*.md)
+  check "bindings regenerate from the new checks" "wrote" python3 -I $T/generator/generate_behavior.py $L registry $I $SNAP/$G --checks $EVID/$R1.json $EVID/$R2.json
+  check "bindings redraft" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S $(ls registry/domain-behavior/RUNTIME_BINDING/*.md)
 fi
 check "Collatz bindings seal" "sealed snapshot" seal COLLATZ_CONJECTURE_BINDING_V0
 B=$(sealed COLLATZ_CONJECTURE_BINDING_V0)
@@ -170,52 +170,52 @@ done
 
 echo "== platform"
 cd $PL
-GP=proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+GP=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=verification/defects
-check "check_lanes refuses nothing" " 0 refused" python3 -I $T/check_lanes.py $GP
-check "parity" "41 cases, 0 failed" python3 -I $T/parity.py $CB registry $GP $C/PARITY_CASES_V0.json
-check "baseline cases" "14 cases, 0 failed" python3 -I $T/baseline_cases.py $CB registry $GP $C/BASELINE_CASES_V0.json
-check "acceptance cases" "5 cases, 0 failed" python3 -I $T/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
-check "census" "every requirement belongs to exactly one place" python3 -I $T/census.py $SPEC $GP
-check "condition language cases" "51 cases, 0 failed" python3 -I $T/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
-check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
-check "the capability map implies what the genesis lists" "implies" python3 -I $T/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
+check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
+check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry $GP $C/PARITY_CASES_V0.json
+check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry $GP $C/BASELINE_CASES_V0.json
+check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
+check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
+check "condition language cases" "51 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
-  check "rows of $(basename $c .md)" "." python3 -I $T/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
+  check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
 cd $D
-check "ledger checks clean" "open: 0" python3 -I $T/ledger.py check $L
-check "ledger defects" "11 cases, 0 failed" python3 -I $T/ledger_cases.py $L verification/defects/LEDGER_DEFECTS_V0.json
-check "case defects" "6 cases, 0 failed" python3 -I $T/case_defects.py $L registry verification/defects/CASE_DEFECTS_V0.json
-check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
-check "behavior defects" "7 cases, 0 failed" python3 -I $T/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
+check "ledger checks clean" "open: 0" python3 -I $T/ledger/ledger.py check $L
+check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS_V0.json
+check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS_V0.json
+check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
+check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
 
 echo "== run"
 OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm 2>&1)
 check "run cases pass end to end" "24 of 24 cases pass their run" printf '%s\n' "$OUT"
 RUN=$(record_of "$OUT")
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
-check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/record_shapes.py registry $CONS --executions-of $EVID/$RUN.json"
+check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py registry $CONS --executions-of $EVID/$RUN.json"
 
 echo "== derivation"
 if [ "$MODE" = --clean ]; then
   R="$EVID/$R1.json $EVID/$R2.json"
   RR=$EVID/$RUN.json
-  check "derivation record rewrites" "collatz_conjecture is complete" python3 -I $T/derivation.py $L registry $I $SNAP/$G verification/DERIVATION_COLLATZ_CONJECTURE_V0.json --cases $RC --checks $R --runs $RR
+  check "derivation record rewrites" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G verification/DERIVATION_COLLATZ_CONJECTURE_V0.json --cases $RC --checks $R --runs $RR
 else
   R=$(for r in $(grep -h "^    record:" registry/domain-behavior/RUNTIME_BINDING/*.md | awk '{print $2}'); do printf '%s ' "$W/evidence/$r.json"; done)
   RR=$W/evidence/$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['run_cases'][0]['record'])" verification/DERIVATION_COLLATZ_CONJECTURE_V0.json).json
 fi
-check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
+check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
 check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE_V0.json && echo same"
-check "derivation defects" "7 cases, 0 failed" python3 -I $T/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS_V0.json --cases $RC --checks $R --runs $RR
+check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS_V0.json --cases $RC --checks $R --runs $RR
 
 echo "== web"
 PORT=7899
