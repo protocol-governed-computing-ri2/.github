@@ -1,0 +1,177 @@
+# Architecture — RI-2
+
+This document describes what RI-2 is, how its repositories compose, and the rules every one of them
+follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
+
+Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
+design, with every decision and its reason, lives in
+`pgc-ri2-transformation/doc/RI-2_ARCHITECTURE_DISCUSSION.md`.
+
+---
+
+## 1. What RI-2 is
+
+RI-2 is a reference realization of the Open PGC Standard. It shows, end to end, how a system runs
+only what people declared and accepted, and leaves a record of every decision it makes.
+
+> First write down what must be done, in artifacts people can read. Then build the machines that
+> compile and run it.
+
+RI-2 builds the human side first. Designers answer a ledger in plain words. Tools turn the answers
+into artifacts a person accepts. Only then do the machines admit those artifacts, seal them into a
+snapshot, and run the snapshot.
+
+**What RI-2 is not.** It is not the standard. The standard lives in its own organization,
+`protocol-governed-computing-standards`, and RI-2 cites it by revision and never copies it. RI-2 is
+also not a product. It is the smallest complete system that proves each requirement it claims.
+
+## 2. How the repositories compose
+
+```
+   HUMAN SIDE                                              MACHINE SIDE
+   people decide                                           machines build and run
+
+   pgc-ri2-platforms ──┐                          ┌──▶ pgc-ri2-construction
+   pgc-ri2-domains   ──┤  dossier                 │      admit · refuse · seal · accept
+                       │    │ ledger answers      │              │
+                       │    ▼                     │              ▼
+                       │  registry                │      snapshots/<identity>  ◀── pgc-ri2-snapshot
+                       │    │ lane artifacts      │              │                  format · inspector
+                       │    ▼                     │              │                  conditions
+                       │  construction_proposals ─┘              ▼
+                       │                                  pgc-ri2-execution
+                       │                                    host · checks · runtime · web edge
+   pgc-ri2-transformation                                         │
+     tools · catalogs ──── run over every system folder           ▼
+                                                              evidence/
+```
+
+Notice the one bridge. **The human side hands the machine side nothing but authored artifacts**, listed
+by a proposal with the digest of each file. Construction reads only what a proposal lists, and the
+runtime reads only what construction sealed.
+
+## 3. The central idea: three sets, kept apart
+
+Every file in RI-2 belongs to exactly one of three sets.
+
+| Set | Holds | Who writes it |
+|---|---|---|
+| **Authored set** | The lane artifacts: what each platform and domain must do, and the policy that judges it | People, who accept each artifact at a declared gate. A tool may draft one |
+| **Implementation** | The code behind each declared capability, built as a WebAssembly module | People, following the declarations |
+| **Produced set** | The snapshots, their projections, and the evidence of every decision | Machines. Nobody edits it |
+
+An authored artifact holds no code, and code holds no rules. An artifact names its implementation
+by the digest of the module's bytes. To change what the system does, a person changes the authored
+set and the machines build again. The same authored set always gives the same snapshot identity.
+
+## 4. Four lanes, one engine
+
+| Lane | Code | Owner | States |
+|---|---|---|---|
+| Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
+| Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
+| Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
+| Domain behavior | `DB` | The domain designer | What a business system does: actors, intents, workflows, capabilities, bindings, transport |
+
+**Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change,
+and a policy lane seals before the behavior it judges. Every kind code has four letters: the lane,
+then the kind, as in `DBWF`. A code names a kind, never an authority.
+
+## 5. The order of sealing
+
+1. **Platform policy and platform behavior seal the genesis.** The genesis snapshot holds no
+   business content.
+2. **A platform change seals against the genesis**, as a successor snapshot.
+3. **A domain arrives as three governed changes** against the platform's snapshot: its policy, then
+   its behavior, then the runtime bindings that name each checked module.
+
+Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
+and get the same identities.
+
+## 6. Where everything lives
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
+| `pgc-ri2-platforms` | One folder per platform |
+| `pgc-ri2-domains` | One folder per domain |
+| `pgc-ri2-construction` | Admission, sealing and acceptance |
+| `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
+| `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
+| `.github` | The runbook and the regression, which apply to every repository |
+
+**Every platform and every domain folder has the same five folders,** grouped by who writes them:
+
+| Folder | Holds | Who writes it |
+|---|---|---|
+| `dossier/` | The ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
+| `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
+| `implementation/` | One folder per component, holding its Rust source | The capability implementer |
+| `construction_proposals/` | What construction takes, one file per sealing | The draft tool |
+| `verification/` | The run cases, the derivation record, and the planted defects | The tools. People write the defects |
+
+The workspace that holds the repositories also holds the produced set, outside every repository:
+
+| Folder | Holds |
+|---|---|
+| `snapshots/` | Each sealed snapshot, in a folder named by its identity |
+| `evidence/` | Each determination record, named by its digest |
+| `modules/` | Each built module, named `<digest>.wasm` |
+| `state/` | What runs keep: the platform's logs and each domain's bound places |
+
+## 7. Rules every repository follows
+
+1. **Each artifact defines what it is.** Every tool ignores file names and folder paths, and reads
+   only the identity written inside the artifact. A move changes no identity.
+2. **Nothing enters by discovery.** Every tool and machine reads the files it is handed, never a
+   folder it scans.
+3. **Tools hold no content.** Each tool takes its registry, proposal and case files as arguments.
+   Each platform and domain keeps its own cases.
+4. **A content repository reads another only through a sealed snapshot.** A domain reads what the
+   platform offers from its baseline, through the inspector.
+5. **Every decision writes a record**, and a refusal gets as full a record as an admission. Every
+   record has one shape, which the platform's policy defines.
+6. **Generated files have one producer.** Nobody edits a seed, a generated artifact or a produced
+   file. A disagreement means the copy is stale, and the tools refuse it.
+7. **The machines fail hard.** No fallback, no default and no guess stands in for a missing
+   declaration.
+
+## 8. Try it
+
+One command rebuilds everything and runs every check:
+
+```sh
+cd ~/protocol-governed-computing-ri2
+bash .github/process/regression.sh
+```
+
+It builds the machines and the components, seals the genesis, the platform change and the domain
+in order, runs every check, and serves the web page once. It prints one line per check and a
+summary:
+
+```
+67 passed, 0 failed · scratch · genesis db9588c8… · bindings a6a3fcb8…
+```
+
+Then browse what it sealed, and run a domain from a browser. The runbook,
+`.github/process/RUNBOOK.md`, gives both commands.
+
+## 9. How to know it works
+
+`regression.sh --clean` is the one to trust. It deletes every generated file, regenerates all of
+them from the ledgers, the authored platform registry and the component source, and compares each
+with its old bytes. A clean result proves three things at once: the chain starts from nothing, every
+generator reproduces its output, and every snapshot identity comes back unchanged.
+
+A system counts as complete on three measures, each reported on its own:
+
+- **declaration:** every ledger question answered, and nothing open;
+- **derivation:** every generated element matches its regeneration;
+- **verification:** every component passes its checks, and every run case passes its run.
+
+## 10. Where the architecture is explained
+
+- `pgc-ri2-transformation/doc/RI-2_ARCHITECTURE_DISCUSSION.md`: the design and every decision.
+- `pgc-ri2-transformation/doc/DOSSIER_PROCESS_V0.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
+- `.github/process/RUNBOOK.md`: every command.
