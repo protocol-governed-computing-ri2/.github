@@ -108,7 +108,7 @@ fi
 echo "== build"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "22 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "23 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "transform component builds" "^$" bash -c "cd $K && cargo build -q --target wasm32-unknown-unknown --release && cargo build -q --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop"
 check "side effect component builds" "^$" bash -c "cd $A && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform effect component builds" "^$" bash -c "cd $PM && cargo build -q --target wasm32-unknown-unknown --release"
@@ -129,7 +129,7 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   cd $PL
   check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
@@ -245,15 +245,15 @@ check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.p
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
-check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
-check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_2_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
