@@ -89,7 +89,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json"
+GENERATED="pgc-ri2-platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -137,9 +137,9 @@ if [ "$MODE" = --clean ]; then
     NAME=$(echo $sys | tr a-z A-Z)
     check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
+  check "platform lanes of local_unsigned generate" "wrote 12 artifacts" python3 -I $T/generator/platform_lanes.py $PL/dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml $PL/dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $PL/registry
   cd $PL
-  check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-  sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+  check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
 fi
 
 BEFORE=$(ls $SNAP | wc -l)
@@ -147,10 +147,9 @@ echo "== seal the platform"
 cd $PL
 check "genesis seals" "sealed snapshot" "$CB" construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $SNAP --evidence $EVID
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
-if [ "$MODE" = --clean ]; then
-  check "evidence change redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
-fi
-check "evidence change seals" "sealed snapshot" seal EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0
+check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.md; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
+F=$W/pgc-ri2-platforms/signed_federated/dossier/seeds
+check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED_V0.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
 
 echo "== seal Collatz"
 cd $D
@@ -251,14 +250,14 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry $GP $C/PARITY_CASES_V0.json
-check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry $GP $C/BASELINE_CASES_V0.json
+check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../registry $GP $C/PARITY_CASES_V0.json
+check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../registry $GP $C/BASELINE_CASES_V0.json
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
 check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
-for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
+for c in ../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
@@ -276,7 +275,7 @@ check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator
 check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
 
 echo "== webmail semantic model"
-KD=$PL/registry/platform-policy/KIND_CONTRACT
+KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V0.md"
 KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
 WR=$WM/registry/domain-policy
@@ -296,7 +295,7 @@ OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FU
 check "run cases pass end to end" "24 of 24 cases pass their run" printf '%s\n' "$OUT"
 RUN=$(record_of "$OUT")
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
-check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py registry $CONS --executions-of $EVID/$RUN.json"
+check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../registry $CONS --executions-of $EVID/$RUN.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"

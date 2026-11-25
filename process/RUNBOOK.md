@@ -114,26 +114,24 @@ python3 -I $T/tools/ledger/change_request.py apply <template> <predecessor full 
 **In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
 platform or domain is released. Until then each dossier holds one full ledger, `CR_0_FULL_…`.
 
-**Draft, check, seal and accept the genesis.** The draft lists every artifact in the registry. The
-`sed` line removes `PBEV_LOCAL_UNSIGNED_V1`, because that successor seals next, as the evidence
-change. The genesis seals as `5c4d097b…`.
+**Generate the platform's own lanes from its seeds.** The lane map holds every rule. The tool writes
+the 12 artifacts that carry the platform's name, and refuses while an answer they need is undecided:
 
 ```sh
 cd $W/pgc-ri2-platforms/local_unsigned
-python3 -I $T/tools/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+python3 -I $T/tools/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml \
+  dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/catalogs/PLATFORM_LANE_MAP_V0.md registry
+```
+
+**Draft, check, seal and accept the genesis.** The draft lists every artifact in the platform's
+registry and in the shared registry, `../registry`:
+
+```sh
+python3 -I $T/tools/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
 python3 -I $T/tools/checker/check_lanes.py construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $W/snapshots --evidence $W/evidence
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
 $B --accept $W/snapshots/$G
-```
-
-**Seal the evidence change against the genesis.** It seals as `1e228c0e…`.
-
-```sh
-python3 -I $T/tools/generator/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect \
-  construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
-$B construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
 ```
 
 `git status` in `pgc-ri2-platforms` now lists any regenerated file that differs from the committed
@@ -236,7 +234,7 @@ $W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
 
 Open http://127.0.0.1:7878/ and stop the server with Ctrl-C. To browse another snapshot, replace
 `GENESIS_LOCAL_UNSIGNED_V0` with the proposal that sealed it, such as
-`EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0`. Add `--port 7879` after `--serve` when 7878 is taken.
+`WEBMAIL_BINDING_V0`. Add `--port 7879` after `--serve` when 7878 is taken.
 
 Add `?json` to any page's address to see the answers the page used.
 
@@ -285,8 +283,8 @@ cd $W/pgc-ri2-platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/checker/check_lanes.py $G | tail -1                # ... 0 refused
-python3 -I $T/checker/parity.py $B registry $G $C/PARITY_CASES_V0.json | tail -1             # 41 cases, 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
+python3 -I $T/checker/parity.py $B registry:../registry $G $C/PARITY_CASES_V0.json | tail -1             # 41 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES_V0.json | tail -1        # 5 cases, 0 failed
 python3 -I $T/checker/census.py $SPEC construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
 python3 -I $T/tests/cel_cases.py ../../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
@@ -310,7 +308,7 @@ the conformance cases that prove it. Git ignores `views/`.
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/local_unsigned
-for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
+for c in ../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
@@ -323,24 +321,19 @@ Then redraft and reseal the genesis (section 6).
 Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
 moves the old snapshots and records aside, seals the genesis, accepts it, and seals the change
 proposal on top of it. Run "Check everything" (section 4) before it. The draft lists every
-artifact in the registry, and the `sed` line removes `PBEV_LOCAL_UNSIGNED_V1`: the genesis leaves
-out the successor, which seals next as the evidence change.
+artifact in the platform's registry and in the shared registry.
 
 ```sh
 W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/local_unsigned
-python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-sed -i '' '/PBEV_LOCAL_UNSIGNED_V1/d' construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal ../../snapshots --evidence ../../evidence
 G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
 $B --accept ../../snapshots/$G
-python3 -I $T/generator/draft_proposal.py registry EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect \
-  construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --baseline $G registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V1.md
-$B construction_proposals/EVIDENCE_HASH_CHAIN_LOCAL_UNSIGNED_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.md
