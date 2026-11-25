@@ -299,6 +299,23 @@ RUN=$(record_of "$OUT")
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
 check "every construction, check and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CONS $EVID/$R1.json $EVID/$R2.json --executions-of $EVID/$RUN.json"
 
+echo "== closure failures and rule refusals"
+mkdir -p $TMP/no_modules $TMP/probe_evidence
+probe() { $X/run $SNAP/$B collatz.sequence --caller "collatz user" step_budget= --state $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
+consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
+OUT=$(probe --fuel 100 --modules $W/modules start=7)
+check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
+check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
+OUT=$(probe --fuel $FUEL --modules $TMP/no_modules start=7)
+check "a module the store lacks stops the run (EX-14)" "the module store holds no module" printf '%s\n' "$OUT"
+check "a run stopped on a missing module records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
+OUT=$(probe --fuel $FUEL --modules $W/modules start=7 extra=1)
+check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"
+check "a refusal by the ingress records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
+OUT=$(probe --fuel $FUEL --modules $W/modules start=abc)
+check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
+check "every probe record fits the shape" "4 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
+
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
 RR=$EVID/$RUN.json
