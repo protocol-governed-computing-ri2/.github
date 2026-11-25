@@ -150,7 +150,7 @@ in order, runs every check, and serves the web page once. It prints one line per
 summary:
 
 ```
-136 passed, 0 failed · --clean · genesis 8e2c7730… · bindings 6bb3d5ca…
+141 passed, 0 failed · --clean · genesis 5c4d097b… · bindings 5efc9cdc…
 ```
 
 Then browse what it sealed, and run a domain from a browser. The runbook,

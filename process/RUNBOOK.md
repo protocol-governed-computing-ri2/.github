@@ -117,7 +117,7 @@ python3 -I $T/tools/ledger/change_request.py apply $T/catalogs/PLATFORM_LEDGER_T
 
 **Draft, check, seal and accept the genesis.** The draft lists every artifact in the registry. The
 `sed` line removes `PBEV_LOCAL_UNSIGNED_V1`, because that successor seals next, as the evidence
-change. The genesis seals as `8e2c7730…`.
+change. The genesis seals as `5c4d097b…`.
 
 ```sh
 cd $W/pgc-ri2-platforms/local_unsigned
@@ -381,7 +381,7 @@ P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDG
 python3 -I $T/ledger/ledger.py check ${=P}
 python3 -I $T/ledger/ledger.py next ${=P}
 python3 -I $T/ledger/platform_seeds.py ${=P} dossier/seeds
-python3 -I $T/ledger/implied_set.py dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+python3 -I $T/ledger/implied_set.py dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 ```
 
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
