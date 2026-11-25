@@ -160,6 +160,12 @@ if [ "$MODE" = --clean ]; then
   check "webmail policy redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_POLICY_V0.yaml --baseline $G \$(ls registry/domain-policy/*/*.md)"
 fi
 check "webmail policy seals, with its object and link types" "sealed snapshot" seal WEBMAIL_POLICY_V0
+WP=$(sealed WEBMAIL_POLICY_V0)
+if [ "$MODE" = --clean ]; then
+  check "webmail behavior generates, without bindings" "wrote" python3 -I $T/generator/generate_behavior.py $WL registry $I $SNAP/$G --before-checks
+  check "webmail behavior redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BEHAVIOR_V0.yaml --baseline $WP \$(ls registry/domain-behavior/*/*.md)"
+fi
+check "webmail behavior seals: ten operations on the platform's record store" "sealed snapshot" seal WEBMAIL_BEHAVIOR_V0
 cd $D
 
 echo "== component checks"
