@@ -45,6 +45,8 @@ K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
 PR=$PL/implementation/store_records
+WI=$WM/implementation
+WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
 # does without rust-src, so every machine builds the same module digest.
@@ -104,14 +106,19 @@ fi
 echo "== build"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "18 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "22 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "transform component builds" "^$" bash -c "cd $K && cargo build -q --target wasm32-unknown-unknown --release && cargo build -q --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop"
 check "side effect component builds" "^$" bash -c "cd $A && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform effect component builds" "^$" bash -c "cd $PM && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform store component builds" "^$" bash -c "cd $PR && cargo build -q --target wasm32-unknown-unknown --release"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
+if [ "$MODE" = --clean ]; then
+  check "webmail modules generate" "10 modules" python3 -I $T/generator/generate_modules.py $WL $WI
+fi
+check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
+check "webmail modules build" "^$" bash -c "for o in $WOPS; do (cd $WI/\$o && cargo build -q --target wasm32-unknown-unknown --release) || exit 1; done"
 mkdir -p $W/modules
-for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $PM/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm; do
+for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $PM/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm $WI/*/target/wasm32-unknown-unknown/release/webmail_*.wasm; do
   cp "$f" "$W/modules/$(shasum -a 256 "$f" | cut -c1-64).wasm"
 done
 
@@ -182,13 +189,38 @@ if [ "$MODE" = --clean ]; then
 fi
 check "Collatz bindings seal" "sealed snapshot" seal COLLATZ_CONJECTURE_BINDING_V0
 B=$(sealed COLLATZ_CONJECTURE_BINDING_V0)
+
+echo "== webmail store side effects"
+cd $WM
+WB=$(sealed WEBMAIL_BEHAVIOR_V0)
+WR=""
+for o in $WOPS; do
+  O=$(echo $o | tr a-z A-Z)
+  OUT=$($X/check-component $SNAP/$WB webmail::DBWF_${O}_V0 webmail::DBCS_${O}_V0 $WI/$o/target/wasm32-unknown-unknown/release/webmail_$o.wasm $WI/$o/INPUT_SETS.json --fuel $FUEL --evidence $EVID --platform platform::PBCS_STORE_RECORDS_V0 $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --inputs $WI/$o/INPUT_SETS.json 2>&1)
+  check "$o passes its checks" "passed, bindable" printf '%s\n' "$OUT"
+  WR="$WR $EVID/$(record_of "$OUT").json"
+done
+if [ "$MODE" = --clean ]; then
+  check "webmail bindings generate from the checks" "wrote" python3 -I $T/generator/generate_behavior.py $WL registry $I $SNAP/$G --checks $WR
+  check "webmail bindings redraft" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BINDING_V0.yaml --baseline $WB \$(ls registry/domain-behavior/RUNTIME_BINDING/*.md)"
+fi
+check "webmail bindings seal" "sealed snapshot" seal WEBMAIL_BINDING_V0
+WBB=$(sealed WEBMAIL_BINDING_V0)
+WS=$TMP/webmail_state
+wrun() { $X/run $SNAP/$WBB "$@" --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL; }
+check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wrun webmail.sign_in --caller ann
+check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
+check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS_V0#account" wrun webmail.list_contacts --caller bob
+check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
+check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
+cd $D
 for s in $SNAP/*; do
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
 done
 if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(ls $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-for d in $(grep -h "^    digest:" registry/domain-behavior/RUNTIME_BINDING/*.md | awk '{print $2}') $(grep -h "^    component:" $PL/registry/platform-behavior/PLATFORM_CAPABILITY_SIDE_EFFECT/*.md | awk '{print $2}'); do
+for d in $(grep -h "^    digest:" registry/domain-behavior/RUNTIME_BINDING/*.md $WM/registry/domain-behavior/RUNTIME_BINDING/*.md | awk '{print $2}') $(grep -h "^    component:" $PL/registry/platform-behavior/PLATFORM_CAPABILITY_SIDE_EFFECT/*.md | awk '{print $2}'); do
   check "module store holds $(echo $d | cut -c1-12)… that a binding names" "yes" bash -c "test -f $W/modules/$d.wasm && echo yes"
 done
 
