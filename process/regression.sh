@@ -46,6 +46,8 @@ A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
 PR=$PL/implementation/store_records
 WI=$WM/implementation
+WRC=$WM/verification/RUN_CASES_WEBMAIL_V0.json
+WCR=$WM/verification/CASE_REQUESTS_WEBMAIL_V0.md
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
@@ -87,7 +89,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals"
+GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -117,6 +119,8 @@ if [ "$MODE" = --clean ]; then
 fi
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail modules build" "^$" bash -c "for o in $WOPS; do (cd $WI/\$o && cargo build -q --target wasm32-unknown-unknown --release) || exit 1; done"
+# the planted defect: add contact also writes `phone`, a field the contact type does not declare
+check "webmail planted module builds" "^1$" bash -c "cp -R $WI/add_contact $TMP/planted_add_contact && rm -rf $TMP/planted_add_contact/target && cd $TMP/planted_add_contact && sed -i '' 's/(\"email_address\", req.get(\"email_address\").clone())\\])), (\"type\", t(\"contact\"))/(\"email_address\", req.get(\"email_address\").clone()), (\"phone\", t(\"555\"))])), (\"type\", t(\"contact\"))/' src/lib.rs && cargo build -q --target wasm32-unknown-unknown --release && grep -c '\"phone\"' src/lib.rs"
 mkdir -p $W/modules
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $PM/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm $WI/*/target/wasm32-unknown-unknown/release/webmail_*.wasm; do
   cp "$f" "$W/modules/$(shasum -a 256 "$f" | cut -c1-64).wasm"
@@ -173,6 +177,10 @@ if [ "$MODE" = --clean ]; then
   check "webmail behavior redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BEHAVIOR_V0.yaml --baseline $WP \$(ls registry/domain-behavior/*/*.md)"
 fi
 check "webmail behavior seals: ten operations on the platform's record store" "sealed snapshot" seal WEBMAIL_BEHAVIOR_V0
+if [ "$MODE" = --clean ]; then
+  check "webmail run cases generate" "every transition runs" python3 -I $T/generator/generate_cases.py $WL registry $WRC --requests $WCR
+fi
+check "webmail run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/webmail_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/webmail_run_cases.json $WRC && echo same"
 cd $D
 
 echo "== component checks"
@@ -212,6 +220,9 @@ check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wr
 check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
 check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS_V0#account" wrun webmail.list_contacts --caller bob
 check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
+OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $WM/verification/defects/PLANTED_UNDECLARED_FIELD.json $TMP/planted_add_contact/target/wasm32-unknown-unknown/release/webmail_add_contact.wasm 2>&1)
+check "webmail run cases pass, each from its earlier requests, with its store changes" "19 of 19 cases pass" printf '%s\n' "$OUT"
+check "a module that writes an undeclared field fails its case" "^ok   the planted defect in webmail::DBCS_ADD_CONTACT_V0 fails case 3" printf '%s\n' "$OUT"
 check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
