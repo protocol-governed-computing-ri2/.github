@@ -221,7 +221,7 @@ check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --call
 check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS_V0#account" wrun webmail.list_contacts --caller bob
 check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
 OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $WM/verification/defects/PLANTED_UNDECLARED_FIELD.json $TMP/planted_add_contact/target/wasm32-unknown-unknown/release/webmail_add_contact.wasm 2>&1)
-check "webmail run cases pass, each from its earlier requests, with its store changes" "19 of 19 cases pass" printf '%s\n' "$OUT"
+check "webmail run cases pass: earlier requests, store changes, and records with no content" "19 of 19 cases pass" printf '%s\n' "$OUT"
 check "a module that writes an undeclared field fails its case" "^ok   the planted defect in webmail::DBCS_ADD_CONTACT_V0 fails case 3" printf '%s\n' "$OUT"
 check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
 cd $D
