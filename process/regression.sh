@@ -44,19 +44,19 @@ SPEC=~/protocol-governed-computing-standards/standards/spec
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
 WM=$W/pgc-ri2-domains/webmail
-WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 K=$D/implementation/work_out_the_sequence
 PR=$PL/implementation/store_records
 WI=$WM/implementation
-WRC=$WM/verification/RUN_CASES_WEBMAIL_V0.json
-WCR=$WM/verification/CASE_REQUESTS_WEBMAIL_V0.md
+WRC=$WM/verification/RUN_CASES_WEBMAIL.json
+WCR=$WM/verification/CASE_REQUESTS_WEBMAIL.md
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
 # does without rust-src, so every machine builds the same module digest.
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
-L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
-RC=verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
+RC=verification/RUN_CASES_COLLATZ_CONJECTURE.json
 FUEL=100000000
 PASS=0
 FAIL=0
@@ -85,7 +85,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL_V0.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -114,9 +114,9 @@ G=$(printf '%s\n' "$OUT" | awk '/^genesis /{print $2}')
 check "one command refuses signed_federated at its ledger" "refused at stage 2, lanes: the cause is the designer's ledger" bash -c "python3 -I $T/build/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated; test \$? -eq 1"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
 cd $PL
-check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
+check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
 F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
-check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED_V0.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
+check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
 
 echo "== Collatz, with one command"
 OUT=$(python3 -I $T/build/build.py domain $D --platform $PL --workspace $W --into $INTO 2>&1)
@@ -136,10 +136,10 @@ check "webmail passes every run case end to end" "^21 of 21 cases pass their run
 check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
-check "the inspector names what writes a contact" '"intent":"webmail::DBIN_REMOVE_CONTACT_V0","operation":"remove_contact","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF_V0 identity=webmail::DPOT_CONTACT_V0
-check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"webmail::DBIN_REMOVE_CONTACT_V0","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF_V0 identity=webmail::DPOT_CONTACT_V0
+check "the inspector names what writes a contact" '"intent":"webmail::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF identity=webmail::DPOT_CONTACT
+check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"webmail::DBIN_REMOVE_CONTACT","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=webmail::DPOT_CONTACT
 cd $WM
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/webmail_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/webmail_run_cases.json $WRC && echo same"
@@ -155,7 +155,7 @@ WS=$TMP/webmail_state
 wrun() { $X/run $SNAP/$WBB "$@" --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL; }
 check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wrun webmail.sign_in --caller ann
 check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
-check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS_V0#account" wrun webmail.list_contacts --caller bob
+check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS#account" wrun webmail.list_contacts --caller bob
 check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
 cp $WS/webmail/records.json $TMP/records.kept
 sed -i '' 's/Carol/Mallory/' $WS/webmail/records.json
@@ -167,7 +167,7 @@ WRUN=$(record_of "$OUT")
 check "every webmail check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
 check "the runtime catches every planted defect" "^5$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
+check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
@@ -181,51 +181,51 @@ done
 
 echo "== platform"
 cd $PL
-GP=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES_V0.json
-check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES_V0.json
-check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
+check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json
+check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
-check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
-check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md $GP
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
 cd $D
-check "ledger checks clean under the ledger laws" "open: 0" python3 -I $T/ledger/ledger.py check $L --laws $T/../catalogs/DOMAIN_LEDGER_LAWS_V0.md
-check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS_V0.json
-check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS_V0.json
+check "ledger checks clean under the ledger laws" "open: 0" python3 -I $T/ledger/ledger.py check $L --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS.json
+check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS.json
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
-check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
-check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS_V0.json
-check "build defects: each cause stops the build at its stage" "5 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS_V0.json
+check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
+check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
+check "build defects: each cause stops the build at its stage" "5 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 
 echo "== webmail semantic model"
 KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
-KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V0.md"
-LL=$T/../catalogs/DOMAIN_LEDGER_LAWS_V0.md
-KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
+KS="$KD/PPKC_OBJECT_TYPE.md $KD/PPKC_LINK_TYPE.md $KD/PPKC_INTENT.md"
+LL=$T/../catalogs/DOMAIN_LEDGER_LAWS.md
+KC="$KD/PPKC_KIND_CONTRACT.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
-WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.yaml $WR/OBJECT_TYPE/DPOT_CONTACT_V0.yaml $WR/OBJECT_TYPE/DPOT_GROUP_V0.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.yaml"
-WN="$WI/DBIN_SIGN_IN_V0.yaml $WI/DBIN_ADD_CONTACT_V0.yaml $WI/DBIN_VIEW_CONTACT_V0.yaml $WI/DBIN_LIST_CONTACTS_V0.yaml $WI/DBIN_CHANGE_CONTACT_V0.yaml $WI/DBIN_REMOVE_CONTACT_V0.yaml $WI/DBIN_CREATE_GROUP_V0.yaml $WI/DBIN_REMOVE_GROUP_V0.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.yaml $WI/DBIN_LIST_GROUPS_V0.yaml $WI/DBIN_REVIEW_ACTIVITY_V0.yaml"
+WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
+WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
 check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
-check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS $LL
+check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
 check "staged contracts, webmail models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
-check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $KS $WA $WN
+check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
 
 echo "== records"
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
@@ -255,9 +255,9 @@ echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
 RR=$EVID/$RUN.json
 check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
-check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE_V0.json && echo same"
-check "webmail derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $SNAP/$G $TMP/DERIVATION_WEBMAIL.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_WEBMAIL.json verification/DERIVATION_WEBMAIL_V0.json && echo same"
-check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS_V0.json --cases $RC --checks $R --runs $RR
+check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE.json && echo same"
+check "webmail derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $SNAP/$G $TMP/DERIVATION_WEBMAIL.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_WEBMAIL.json verification/DERIVATION_WEBMAIL.json && echo same"
+check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS.json --cases $RC --checks $R --runs $RR
 
 echo "== web"
 PORT=7899
@@ -304,8 +304,8 @@ fi
 
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
-  python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS_V0.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json \
+  python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi

@@ -172,6 +172,6 @@ A system counts as complete on three measures, each reported on its own:
 ## 10. Where the architecture is explained
 
 - `pgc-ri2-transformation/doc/RI-2_ARCHITECTURE_DISCUSSION.md`: the design and every decision.
-- `pgc-ri2-transformation/doc/DOSSIER_PROCESS_V0.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `.github/process/RUNBOOK.md`: every command.
