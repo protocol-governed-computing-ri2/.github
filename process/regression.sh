@@ -40,7 +40,7 @@ SPEC=~/protocol-governed-computing-standards/standards/spec
 PL=$W/pgc-ri2-platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
 WM=$W/pgc-ri2-domains/webmail
-WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_1_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
@@ -48,7 +48,7 @@ PR=$PL/implementation/store_records
 WI=$WM/implementation
 WRC=$WM/verification/RUN_CASES_WEBMAIL_V0.json
 WCR=$WM/verification/CASE_REQUESTS_WEBMAIL_V0.md
-WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group"
+WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
 # does without rust-src, so every machine builds the same module digest.
@@ -108,19 +108,25 @@ fi
 echo "== build"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "23 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "28 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "transform component builds" "^$" bash -c "cd $K && cargo build -q --target wasm32-unknown-unknown --release && cargo build -q --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop"
 check "side effect component builds" "^$" bash -c "cd $A && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform effect component builds" "^$" bash -c "cd $PM && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform store component builds" "^$" bash -c "cd $PR && cargo build -q --target wasm32-unknown-unknown --release"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
 if [ "$MODE" = --clean ]; then
-  check "webmail modules generate" "10 modules" python3 -I $T/generator/generate_modules.py $WL $WI
+  check "webmail modules generate" "12 modules" python3 -I $T/generator/generate_modules.py $WL $WI
 fi
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail modules build" "^$" bash -c "for o in $WOPS; do (cd $WI/\$o && cargo build -q --target wasm32-unknown-unknown --release) || exit 1; done"
-# the planted defect: add contact also writes `phone`, a field the contact type does not declare
-check "webmail planted module builds" "^1$" bash -c "cp -R $WI/add_contact $TMP/planted_add_contact && rm -rf $TMP/planted_add_contact/target && cd $TMP/planted_add_contact && sed -i '' 's/(\"email_address\", req.get(\"email_address\").clone())\\])), (\"type\", t(\"contact\"))/(\"email_address\", req.get(\"email_address\").clone()), (\"phone\", t(\"555\"))])), (\"type\", t(\"contact\"))/' src/lib.rs && cargo build -q --target wasm32-unknown-unknown --release && grep -c '\"phone\"' src/lib.rs"
+# the planted defects: each makes one edit to a generated module, which the runtime must catch
+WPL=""
+for f in $WM/verification/defects/PLANTED_*.json; do
+  N=$(basename $f .json)
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $WI $TMP/$N && cd $TMP/$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/webmail_$M.wasm"
+done
 mkdir -p $W/modules
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $PM/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm $WI/*/target/wasm32-unknown-unknown/release/webmail_*.wasm; do
   cp "$f" "$W/modules/$(shasum -a 256 "$f" | cut -c1-64).wasm"
@@ -220,9 +226,14 @@ check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wr
 check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
 check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS_V0#account" wrun webmail.list_contacts --caller bob
 check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
-OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $WM/verification/defects/PLANTED_UNDECLARED_FIELD.json $TMP/planted_add_contact/target/wasm32-unknown-unknown/release/webmail_add_contact.wasm 2>&1)
-check "webmail run cases pass: earlier requests, store changes, and records with no content" "19 of 19 cases pass" printf '%s\n' "$OUT"
-check "a module that writes an undeclared field fails its case" "^ok   the planted defect in webmail::DBCS_ADD_CONTACT_V0 fails case 3" printf '%s\n' "$OUT"
+cp $WS/webmail/records.json $TMP/records.kept
+sed -i '' 's/Carol/Mallory/' $WS/webmail/records.json
+check "a store changed by hand stops the next run before any step" "differs from its last commit" wrun webmail.list_contacts --caller ann
+cp $TMP/records.kept $WS/webmail/records.json
+OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL $WPL 2>&1)
+check "webmail run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
+check "the runtime catches every planted defect" "^5$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
+check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
@@ -271,13 +282,13 @@ KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
-WN="$WI/DBIN_SIGN_IN_V0.md $WI/DBIN_ADD_CONTACT_V0.md $WI/DBIN_VIEW_CONTACT_V0.md $WI/DBIN_LIST_CONTACTS_V0.md $WI/DBIN_CHANGE_CONTACT_V0.md $WI/DBIN_REMOVE_CONTACT_V0.md $WI/DBIN_CREATE_GROUP_V0.md $WI/DBIN_REMOVE_GROUP_V0.md $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.md $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.md"
+WN="$WI/DBIN_SIGN_IN_V0.md $WI/DBIN_ADD_CONTACT_V0.md $WI/DBIN_VIEW_CONTACT_V0.md $WI/DBIN_LIST_CONTACTS_V0.md $WI/DBIN_CHANGE_CONTACT_V0.md $WI/DBIN_REMOVE_CONTACT_V0.md $WI/DBIN_CREATE_GROUP_V0.md $WI/DBIN_REMOVE_GROUP_V0.md $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.md $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.md $WI/DBIN_LIST_GROUPS_V0.md $WI/DBIN_REVIEW_ACTIVITY_V0.md"
 check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS
 check "webmail law breaches stop at the ledger" "10 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
-check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
-check "staged contracts, webmail models and intents meet their conditions" "17 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
+check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_1_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
+check "staged contracts, webmail models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
 check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $KS $WA $WN
 
 echo "== run"
@@ -305,6 +316,29 @@ for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ &
 check "web page serves its forms" "^200$" curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/
 check "web page runs start 7" "Shows the sequence" curl -s --data-urlencode operation=collatz.sequence --data-urlencode "caller=collatz user" --data-urlencode in.start=7 --data-urlencode in.step_budget= http://127.0.0.1:$PORT/run
 check "web page refuses a foreign Origin" "^403$" curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://elsewhere.example' --data-urlencode operation=collatz.sequence http://127.0.0.1:$PORT/run
+kill $SERVER 2>/dev/null
+wait $SERVER 2>/dev/null
+# the webmail page: built from the snapshot, it reaches the records only through declared operations
+PORT=7898
+$X/serve $SNAP/$WBB --modules $W/modules --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
+SERVER=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
+post() { curl -s --data-urlencode "operation=$1" --data-urlencode "caller=$2" "${@:3}" http://127.0.0.1:$PORT/run; }
+check "the front page opens a person's page" "Open your page" curl -s http://127.0.0.1:$PORT/
+check "ann's page refuses her views before she signs in" "Not authorized." curl -s "http://127.0.0.1:$PORT/home?caller=ann"
+check "ann signs in through the page" "Signed in" post webmail.sign_in ann
+check "ann adds Carol through the page" "Contact added" post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
+check "a second Carol is refused with the declared outcome" "Refused email address already used" post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
+check "ann creates Family through the page" "Group created" post webmail.create_group ann --data-urlencode in.group_name=Family
+check "ann adds Carol to Family through the page" "Contact added to group" post webmail.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
+OUT=$(curl -s "http://127.0.0.1:$PORT/home?caller=ann")
+check "ann's page shows Carol in Family" "<td>Carol</td><td>carol@example.org</td><td>Family</td>" printf '%s\n' "$OUT"
+check "ann's page shows her activity, with no content" "webmail.add_contact_to_group" printf '%s\n' "$OUT"
+check "ann's activity holds no name or address" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -o '<h2>Review activity.*</section>' | grep -c 'carol@example.org\|Carol' || true" _ "$OUT"
+post webmail.sign_in bob >/dev/null
+OUT=$(curl -s "http://127.0.0.1:$PORT/home?caller=bob")
+check "bob's page shows none of ann's records" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c 'Carol\|Family' || true" _ "$OUT"
+check "bob cannot remove ann's contact through the page" "Not authorized." post webmail.remove_contact bob --data-urlencode in.contact=1
 kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 
