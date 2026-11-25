@@ -231,6 +231,8 @@ check "a store changed by hand stops the next run before any step" "differs from
 cp $TMP/records.kept $WS/webmail/records.json
 OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL $WPL 2>&1)
 check "webmail run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
+WRUN=$(record_of "$OUT")
+check "every webmail check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WR --executions-of $EVID/$WRUN.json"
 check "the runtime catches every planted defect" "^5$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT_V0#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
@@ -295,7 +297,7 @@ OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FU
 check "run cases pass end to end" "24 of 24 cases pass their run" printf '%s\n' "$OUT"
 RUN=$(record_of "$OUT")
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
-check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CONS --executions-of $EVID/$RUN.json"
+check "every construction, check and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CONS $EVID/$R1.json $EVID/$R2.json --executions-of $EVID/$RUN.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
