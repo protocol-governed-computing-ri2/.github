@@ -275,6 +275,7 @@ check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py 
 check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS_V0.json
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
+check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS_V0.json
 
 echo "== webmail semantic model"
 KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
@@ -285,7 +286,7 @@ WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.yaml $WR/OBJECT_TYPE/DPOT_CONTACT_V0.yaml $WR/OBJECT_TYPE/DPOT_GROUP_V0.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.yaml"
 WN="$WI/DBIN_SIGN_IN_V0.yaml $WI/DBIN_ADD_CONTACT_V0.yaml $WI/DBIN_VIEW_CONTACT_V0.yaml $WI/DBIN_LIST_CONTACTS_V0.yaml $WI/DBIN_CHANGE_CONTACT_V0.yaml $WI/DBIN_REMOVE_CONTACT_V0.yaml $WI/DBIN_CREATE_GROUP_V0.yaml $WI/DBIN_REMOVE_GROUP_V0.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.yaml $WI/DBIN_LIST_GROUPS_V0.yaml $WI/DBIN_REVIEW_ACTIVITY_V0.yaml"
 check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS
-check "webmail law breaches stop at the ledger" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
+check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
@@ -314,6 +315,9 @@ check "an entry the operation does not declare is refused (EX-14)" "which this o
 check "a refusal by the ingress records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
 OUT=$(probe --fuel $FUEL --modules $W/modules start=abc)
 check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
+K4A=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --modules $W/modules --fuel $FUEL)")
+K4B=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --modules $W/modules --fuel $FUEL)")
+check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
 check "every probe record fits the shape" "4 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
 
 echo "== derivation"
