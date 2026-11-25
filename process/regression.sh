@@ -104,7 +104,7 @@ fi
 echo "== build"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "13 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "18 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "transform component builds" "^$" bash -c "cd $K && cargo build -q --target wasm32-unknown-unknown --release && cargo build -q --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop"
 check "side effect component builds" "^$" bash -c "cd $A && cargo build -q --target wasm32-unknown-unknown --release"
 check "platform effect component builds" "^$" bash -c "cd $PM && cargo build -q --target wasm32-unknown-unknown --release"
