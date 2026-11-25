@@ -147,6 +147,8 @@ echo "== seal the platform"
 cd $PL
 check "genesis seals" "sealed snapshot" "$CB" construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $SNAP --evidence $EVID
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
+check "one command builds local_unsigned to the same genesis" "^genesis $G$" python3 -I $T/build/build.py platform $PL --workspace $W --into $TMP/build
+check "one command refuses signed_federated at its ledger" "refused at stage 2, lanes: the cause is the designer's ledger" bash -c "python3 -I $T/build/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated; test \$? -eq 1"
 check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
 F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
 check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED_V0.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
