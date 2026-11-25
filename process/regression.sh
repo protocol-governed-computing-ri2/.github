@@ -198,13 +198,17 @@ check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py
 echo "== webmail semantic model"
 WM=$W/pgc-ri2-domains/webmail
 WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
-KC="$PL/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE_V0.md $PL/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE_V0.md"
+KD=$PL/registry/platform-policy/KIND_CONTRACT
+KC="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V1.md"
 WR=$WM/registry/domain-policy
+WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
+WN="$WI/DBIN_SIGN_IN_V0.md $WI/DBIN_ADD_CONTACT_V0.md $WI/DBIN_VIEW_CONTACT_V0.md $WI/DBIN_LIST_CONTACTS_V0.md $WI/DBIN_CHANGE_CONTACT_V0.md $WI/DBIN_REMOVE_CONTACT_V0.md $WI/DBIN_CREATE_GROUP_V0.md $WI/DBIN_REMOVE_GROUP_V0.md $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.md $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.md"
 check "webmail ledger checks clean" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
-check "webmail models fit their contracts and laws" "4 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $WA
-check "webmail model defects" "7 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $WA
+check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
+check "webmail models and intents fit their contracts and laws" "14 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $WA $WN
+check "webmail model defects" "11 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $WA $WN
 
 echo "== run"
 OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm 2>&1)
