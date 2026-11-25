@@ -37,7 +37,7 @@ CB=$W/pgc-ri2-construction/target/release/construct
 I=$W/pgc-ri2-snapshot/target/release/inspect
 X=$W/pgc-ri2-execution/target/release
 SPEC=~/protocol-governed-computing-standards/standards/spec
-PL=$W/pgc-ri2-platforms/local_unsigned
+PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
 WM=$W/pgc-ri2-domains/webmail
 WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
@@ -89,7 +89,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED_V0.md pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED_V0.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -101,7 +101,7 @@ if [ "$MODE" = --clean ]; then
   done
   (cd $W && tar cf - $GENERATED) | (cd $TMP/retired/before && tar xf -)
   for g in $GENERATED; do rm -rf "${W:?}/$g"; done
-  mkdir -p $W/pgc-ri2-platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals
+  mkdir -p $W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals
   find $W/pgc-ri2-* -type d \( -name target -o -name views \) -prune -exec rm -rf {} +
   check "nothing generated is left" "^none$" bash -c "cd $W && ls $GENERATED 2>/dev/null | grep -v ':$' | grep -c . | sed 's/^0$/none/'"
 fi
@@ -135,11 +135,11 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   check "platform lanes of local_unsigned generate" "wrote 12 artifacts" python3 -I $T/generator/platform_lanes.py $PL/dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml $PL/dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $PL/registry
   cd $PL
-  check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
+  check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../../registry
 fi
 
 BEFORE=$(ls $SNAP | wc -l)
@@ -147,22 +147,22 @@ echo "== seal the platform"
 cd $PL
 check "genesis seals" "sealed snapshot" "$CB" construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $SNAP --evidence $EVID
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
-check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.md; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
-F=$W/pgc-ri2-platforms/signed_federated/dossier/seeds
+check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
+F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
 check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED_V0.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED_V0.yaml $T/../catalogs/PLATFORM_LANE_MAP_V0.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
 
 echo "== seal Collatz"
 cd $D
 if [ "$MODE" = --clean ]; then
   check "domain policy regenerates" "wrote|unchanged" python3 -I $T/generator/generate_policy.py $L registry $I $SNAP/$G
-  check "policy redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G $(ls registry/domain-policy/*/*.md)
+  check "policy redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G $(ls registry/domain-policy/*/*.yaml)
 fi
 check "Collatz policy seals" "sealed snapshot" seal COLLATZ_CONJECTURE_POLICY_V0
 P=$(sealed COLLATZ_CONJECTURE_POLICY_V0)
 if [ "$MODE" = --clean ]; then
   check "domain behavior generates, without bindings" "wrote" python3 -I $T/generator/generate_behavior.py $L registry $I $SNAP/$G --before-checks
   check "run cases generate" "." python3 -I $T/generator/generate_cases.py $L registry $RC
-  check "behavior redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
+  check "behavior redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
 fi
 check "Collatz behavior seals" "sealed snapshot" seal COLLATZ_CONJECTURE_BEHAVIOR_V0
 S=$(sealed COLLATZ_CONJECTURE_BEHAVIOR_V0)
@@ -173,13 +173,13 @@ if [ "$MODE" = --clean ]; then
   check "webmail models generate" "4 artifacts" python3 -I $T/generator/generate_models.py $WL registry
   check "webmail intents generate" "wrote" python3 -I $T/generator/generate_behavior.py intents $WL registry
   check "webmail policy generates" "wrote|unchanged" python3 -I $T/generator/generate_policy.py $WL registry $I $SNAP/$G
-  check "webmail policy redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_POLICY_V0.yaml --baseline $G \$(ls registry/domain-policy/*/*.md)"
+  check "webmail policy redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_POLICY_V0.yaml --baseline $G \$(ls registry/domain-policy/*/*.yaml)"
 fi
 check "webmail policy seals, with its object and link types" "sealed snapshot" seal WEBMAIL_POLICY_V0
 WP=$(sealed WEBMAIL_POLICY_V0)
 if [ "$MODE" = --clean ]; then
   check "webmail behavior generates, without bindings" "wrote" python3 -I $T/generator/generate_behavior.py $WL registry $I $SNAP/$G --before-checks
-  check "webmail behavior redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BEHAVIOR_V0.yaml --baseline $WP \$(ls registry/domain-behavior/*/*.md)"
+  check "webmail behavior redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BEHAVIOR_V0.yaml --baseline $WP \$(ls registry/domain-behavior/*/*.yaml)"
 fi
 check "webmail behavior seals: ten operations on the platform's record store" "sealed snapshot" seal WEBMAIL_BEHAVIOR_V0
 if [ "$MODE" = --clean ]; then
@@ -198,7 +198,7 @@ R2=$(record_of "$OUT")
 
 if [ "$MODE" = --clean ]; then
   check "bindings regenerate from the new checks" "wrote" python3 -I $T/generator/generate_behavior.py $L registry $I $SNAP/$G --checks $EVID/$R1.json $EVID/$R2.json
-  check "bindings redraft" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S $(ls registry/domain-behavior/RUNTIME_BINDING/*.md)
+  check "bindings redraft" "wrote" python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S $(ls registry/domain-behavior/RUNTIME_BINDING/*.yaml)
 fi
 check "Collatz bindings seal" "sealed snapshot" seal COLLATZ_CONJECTURE_BINDING_V0
 B=$(sealed COLLATZ_CONJECTURE_BINDING_V0)
@@ -215,7 +215,7 @@ for o in $WOPS; do
 done
 if [ "$MODE" = --clean ]; then
   check "webmail bindings generate from the checks" "wrote" python3 -I $T/generator/generate_behavior.py $WL registry $I $SNAP/$G --checks $WR
-  check "webmail bindings redraft" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BINDING_V0.yaml --baseline $WB \$(ls registry/domain-behavior/RUNTIME_BINDING/*.md)"
+  check "webmail bindings redraft" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_BINDING_V0.yaml --baseline $WB \$(ls registry/domain-behavior/RUNTIME_BINDING/*.yaml)"
 fi
 check "webmail bindings seal" "sealed snapshot" seal WEBMAIL_BINDING_V0
 WBB=$(sealed WEBMAIL_BINDING_V0)
@@ -241,7 +241,7 @@ done
 if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(ls $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-for d in $(grep -h "^    digest:" registry/domain-behavior/RUNTIME_BINDING/*.md $WM/registry/domain-behavior/RUNTIME_BINDING/*.md | awk '{print $2}') $(grep -h "^    component:" $PL/registry/platform-behavior/PLATFORM_CAPABILITY_SIDE_EFFECT/*.md | awk '{print $2}'); do
+for d in $(grep -h "^    digest:" registry/domain-behavior/RUNTIME_BINDING/*.yaml $WM/registry/domain-behavior/RUNTIME_BINDING/*.yaml | awk '{print $2}') $(grep -h "^    component:" $PL/registry/platform-behavior/PLATFORM_CAPABILITY_SIDE_EFFECT/*.md | awk '{print $2}'); do
   check "module store holds $(echo $d | cut -c1-12)… that a binding names" "yes" bash -c "test -f $W/modules/$d.wasm && echo yes"
 done
 
@@ -250,20 +250,20 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../registry $GP $C/PARITY_CASES_V0.json
-check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../registry $GP $C/BASELINE_CASES_V0.json
+check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES_V0.json
+check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES_V0.json
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
 check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
-for c in ../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
+for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
@@ -280,8 +280,8 @@ KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V0.md"
 KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
-WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
-WN="$WI/DBIN_SIGN_IN_V0.md $WI/DBIN_ADD_CONTACT_V0.md $WI/DBIN_VIEW_CONTACT_V0.md $WI/DBIN_LIST_CONTACTS_V0.md $WI/DBIN_CHANGE_CONTACT_V0.md $WI/DBIN_REMOVE_CONTACT_V0.md $WI/DBIN_CREATE_GROUP_V0.md $WI/DBIN_REMOVE_GROUP_V0.md $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.md $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.md $WI/DBIN_LIST_GROUPS_V0.md $WI/DBIN_REVIEW_ACTIVITY_V0.md"
+WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.yaml $WR/OBJECT_TYPE/DPOT_CONTACT_V0.yaml $WR/OBJECT_TYPE/DPOT_GROUP_V0.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.yaml"
+WN="$WI/DBIN_SIGN_IN_V0.yaml $WI/DBIN_ADD_CONTACT_V0.yaml $WI/DBIN_VIEW_CONTACT_V0.yaml $WI/DBIN_LIST_CONTACTS_V0.yaml $WI/DBIN_CHANGE_CONTACT_V0.yaml $WI/DBIN_REMOVE_CONTACT_V0.yaml $WI/DBIN_CREATE_GROUP_V0.yaml $WI/DBIN_REMOVE_GROUP_V0.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.yaml $WI/DBIN_LIST_GROUPS_V0.yaml $WI/DBIN_REVIEW_ACTIVITY_V0.yaml"
 check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS
 check "webmail law breaches stop at the ledger" "10 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
@@ -295,7 +295,7 @@ OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FU
 check "run cases pass end to end" "24 of 24 cases pass their run" printf '%s\n' "$OUT"
 RUN=$(record_of "$OUT")
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
-check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../registry $CONS --executions-of $EVID/$RUN.json"
+check "every construction record and every run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CONS --executions-of $EVID/$RUN.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"

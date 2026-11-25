@@ -64,8 +64,8 @@ cd $W
 for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
 find $W -name .DS_Store -not -path "$W/.venv/*" -delete
 rm -rf $W/snapshots $W/evidence $W/modules $W/state
-rm -rf pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds
-rm -rf pgc-ri2-platforms/local_unsigned/construction_proposals
+rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
+rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
 rm -rf pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals
 rm -f pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json
 ```
@@ -94,11 +94,11 @@ sealed() { basename $(dirname $(grep -l "\"proposal\":\"$1\"" $W/snapshots/*/roo
 **Check the ledger and write the seeds.** Each platform's seeds come from its ledger alone.
 
 ```sh
-cd $W/pgc-ri2-platforms/local_unsigned
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
 P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
 python3 -I $T/tools/ledger/ledger.py check ${=P}
 python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
-cd $W/pgc-ri2-platforms/signed_federated
+cd $W/pgc-ri2-platforms/platforms/signed_federated
 P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md"
 python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
 ```
@@ -118,16 +118,16 @@ platform or domain is released. Until then each dossier holds one full ledger, `
 the 12 artifacts that carry the platform's name, and refuses while an answer they need is undecided:
 
 ```sh
-cd $W/pgc-ri2-platforms/local_unsigned
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/tools/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml \
   dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/catalogs/PLATFORM_LANE_MAP_V0.md registry
 ```
 
 **Draft, check, seal and accept the genesis.** The draft lists every artifact in the platform's
-registry and in the shared registry, `../registry`:
+registry and in the shared registry, `../../registry`:
 
 ```sh
-python3 -I $T/tools/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
+python3 -I $T/tools/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../../registry
 python3 -I $T/tools/checker/check_lanes.py construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $W/snapshots --evidence $W/evidence
 G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
@@ -152,7 +152,7 @@ X=$W/pgc-ri2-execution/target/release
 D=$W/pgc-ri2-domains/collatz_conjecture
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
-M=$W/pgc-ri2-platforms/local_unsigned/implementation/mutate_external
+M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
 cd $D
 L="$T/catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
@@ -164,7 +164,7 @@ python3 -I $T/tools/ledger/ledger.py check ${=L}
 ```sh
 python3 -I $T/tools/generator/generate_policy.py ${=L} registry $I $W/snapshots/$G
 python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.md
+  construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
 DP=$(sealed COLLATZ_CONJECTURE_POLICY_V0)
 ```
@@ -176,7 +176,7 @@ the policy.
 python3 -I $T/tools/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --before-checks
 python3 -I $T/tools/generator/generate_cases.py ${=L} registry $RC
 python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $DP $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
+  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $DP $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
 $B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
 S=$(sealed COLLATZ_CONJECTURE_BEHAVIOR_V0)
 ```
@@ -204,7 +204,7 @@ R2=$($X/check-component $W/snapshots/$S collatz_conjecture::DBWF_COMPUTE_SEQUENC
 ```sh
 python3 -I $T/tools/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --checks $W/evidence/$R1.json $W/evidence/$R2.json
 python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S registry/domain-behavior/RUNTIME_BINDING/*.md
+  construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S registry/domain-behavior/RUNTIME_BINDING/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
 BS=$(sealed COLLATZ_CONJECTURE_BINDING_V0)
 ```
@@ -279,16 +279,16 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/local_unsigned
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/checker/check_lanes.py $G | tail -1                # ... 0 refused
-python3 -I $T/checker/parity.py $B registry:../registry $G $C/PARITY_CASES_V0.json | tail -1             # 41 cases, 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
+python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES_V0.json | tail -1             # 41 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES_V0.json | tail -1   # 14 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES_V0.json | tail -1        # 5 cases, 0 failed
 python3 -I $T/checker/census.py $SPEC construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml | tail -1    # every requirement belongs to exactly one place
-python3 -I $T/tests/cel_cases.py ../../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
-(cd ../../pgc-ri2-construction && cargo test --release 2>&1 | grep 'test result')    # 1 passed; 0 failed
+python3 -I $T/tests/cel_cases.py ../../../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
+(cd ../../../pgc-ri2-construction && cargo test --release 2>&1 | grep 'test result')    # 1 passed; 0 failed
 ```
 
 When parity prints `DIFFERENT`, the two reports wait in the system's temporary folder:
@@ -307,8 +307,8 @@ the conformance cases that prove it. Git ignores `views/`.
 ```sh
 SPEC=~/protocol-governed-computing-standards/standards/spec
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/local_unsigned
-for c in ../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
+cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
+for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
@@ -327,16 +327,16 @@ artifact in the platform's registry and in the shared registry.
 W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/local_unsigned
-python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../registry
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
+python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../../registry
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
-$B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal ../../snapshots --evidence ../../evidence
+$B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal ../../../snapshots --evidence ../../../evidence
 G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
-$B --accept ../../snapshots/$G
+$B --accept ../../../snapshots/$G
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.md
+  construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 ```
 
@@ -352,11 +352,11 @@ A change lists only the files it changes. Replace `<NAME>` and the file list.
 W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/local_unsigned
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/<NAME>.yaml \
   --baseline $G registry/<lane>/<KIND>/<FILE>.md
-$B construction_proposals/<NAME>.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
+$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence
 ```
 
 ## 8. Platform ledgers and seeds
@@ -368,7 +368,7 @@ generates one seed per lane from the ledger. Nobody edits a seed.
 
 ```sh
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/local_unsigned
+cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
 P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
 python3 -I $T/ledger/ledger.py check ${=P}
 python3 -I $T/ledger/ledger.py next ${=P}
@@ -379,7 +379,7 @@ python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSI
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
 regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
 fourth compares the read operations and capabilities the ledger implies with those the proposal
-holds. For the other platform, work in `pgc-ri2-platforms/signed_federated` and use
+holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
 `SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply.
 
 ## 8a. Domain ledgers
@@ -424,7 +424,7 @@ proposes each one against the sealed policy.
 python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --before-checks
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY_V0"' ../../snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.md | grep -v /RUNTIME_BINDING/)
+  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
 ../../pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 python3 -I $T/tests/change_cases.py ../../pgc-ri2-construction/target/release/construct registry ../../snapshots $P $D/verification/defects/BEHAVIOR_DEFECTS_V0.json | tail -1    # 7 cases, 0 failed
 ```
@@ -469,7 +469,7 @@ export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $
 (cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
 A=$D/implementation/append_the_run
 (cd $A && cargo build --target wasm32-unknown-unknown --release)
-P=$W/pgc-ri2-platforms/local_unsigned/implementation/mutate_external
+P=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
 (cd $P && cargo build --target wasm32-unknown-unknown --release)
 ```
 
@@ -502,7 +502,7 @@ I=$W/pgc-ri2-snapshot/target/release/inspect
 G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED_V0"' $W/snapshots/*/root.json)))
 python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --checks ${=R}
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.md
+  construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.yaml
 $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
 ```
 
@@ -527,7 +527,7 @@ X=$W/pgc-ri2-execution/target/release
 D=$W/pgc-ri2-domains/collatz_conjecture
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
-M=$W/pgc-ri2-platforms/local_unsigned/implementation/mutate_external
+M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
 cd $D
 mkdir -p $W/modules $W/state
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
@@ -536,7 +536,7 @@ OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --module
 echo "$OUT"
 R=$(echo "$OUT" | awk '/^record /{print $2}')
 $X/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
-(cd $W/pgc-ri2-platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/$R.json | tail -1)
+(cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/$R.json | tail -1)
 ```
 
 The block prints:
