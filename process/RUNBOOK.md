@@ -9,8 +9,7 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 | Ask a snapshot one question | [2](#2-ask-a-snapshot-one-question) |
 | Rebuild everything and run every check, in one command | [0](#0-full-regression) |
 | Clean the workspace to ground zero | [0a](#0a-clean-to-ground-zero) |
-| Build a platform from its dossier, step by step | [0b](#0b-build-a-platform-from-its-dossier) |
-| Build a domain from its dossier, step by step | [0c](#0c-build-a-domain-from-its-dossier) |
+| Build a platform or a domain, in one command | [0b](#0b-build-a-platform-or-a-domain-with-one-command) |
 | Build everything | [3](#3-build-everything) |
 | Check everything | [4](#4-check-everything) |
 | Check the rows after changing a constitution | [5](#5-check-the-rows) |
@@ -52,11 +51,11 @@ This block deletes everything a machine wrote, and keeps everything a person wro
 - every file git ignores in every repository: the Rust build folders, the Python caches, the reading
   views and the Finder files;
 - the produced set at the workspace's top: `snapshots/`, `evidence/`, `modules/` and `state/`;
-- every generated file git tracks: each platform's seeds and proposals, and the domain's registry,
+- every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
   proposals, run cases and derivation record.
 
 It keeps the dossiers, the authored platform registry, the component source, the planted defects,
-the catalogs, the tools, the machine source and the documents. Sections 0b and 0c rebuild the rest.
+the catalogs, the tools, the machine source and the documents. Section 0b rebuilds the rest.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -68,161 +67,55 @@ rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platform
 rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
 rm -rf pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals
 rm -f pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json
+rm -rf pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals
+rm -f pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL_V0.json
 ```
 
 To bring back the committed generated files without rebuilding, run
 `git -C pgc-ri2-platforms checkout -- . && git -C pgc-ri2-domains checkout -- .` from the workspace.
 
-## 0b. Build a platform from its dossier
+## 0b. Build a platform or a domain with one command
 
-These steps start from the dossier and the authored registry alone, with no build folder, seed,
-proposal or snapshot, and run the same chain as `regression.sh --clean`, one step at a time. Paste
-the blocks in order into one shell: each block uses what the one before set.
-
-**Build the machines.** The snapshot crates build first, because construction depends on them.
+`build.py` runs the whole chain from a dossier to an executable snapshot. It calls the same tools as
+the sections below, in a fixed order, and decides nothing of its own. A domain builds its platform
+first.
 
 ```sh
 . "$HOME/.cargo/env"
 W=~/protocol-governed-computing-ri2
-T=$W/pgc-ri2-transformation
-B=$W/pgc-ri2-construction/target/release/construct
-sealed() { basename $(dirname $(grep -l "\"proposal\":\"$1\"" $W/snapshots/*/root.json)) }
-(cd $W/pgc-ri2-snapshot && cargo build --release)
-(cd $W/pgc-ri2-construction && cargo build --release)
+T=$W/pgc-ri2-transformation/tools
+PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+python3 -I $T/build/build.py platform $PL --workspace $W
+python3 -I $T/build/build.py domain $W/pgc-ri2-domains/collatz_conjecture --platform $PL --workspace $W
+python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $PL --workspace $W
 ```
 
-**Check the ledger and write the seeds.** Each platform's seeds come from its ledger alone.
+| System | Stages |
+|---|---|
+| Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
+| Domain | 1 declare: the ledger under the kind contracts · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the runtime bindings · 7 run the run cases, and write the derivation record |
 
-```sh
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
-python3 -I $T/tools/ledger/ledger.py check ${=P}
-python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
-cd $W/pgc-ri2-platforms/platforms/signed_federated
-P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md"
-python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
-```
+The build prints each identity it seals, each check record, the run record, and whether the domain
+is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
+of the workspace's. Modules always go to `modules/`, named by their digests.
+
+**A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
+generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
+stage 2 and names each answer its designer has not decided.
+
+**Every generated file comes back byte for byte.** `git status` in `pgc-ri2-platforms` and
+`pgc-ri2-domains` lists only what a ledger or a tool changed.
 
 **A change request makes the next full ledger.** The designer confirms each answer of a
 `CR_<n>_DIFF_<NAME>.md`, and the worker logs it with `cr: <n>`. The tool checks that the diff names
 its predecessor's exact bytes, reports the diff's reach, and writes the full ledger:
 
 ```sh
-python3 -I $T/tools/ledger/change_request.py apply <template> <predecessor full ledger> <out> <diff>...
+python3 -I $T/ledger/change_request.py apply <template> <predecessor full ledger> <out> <diff>...
 ```
 
 **In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
 platform or domain is released. Until then each dossier holds one full ledger, `CR_0_FULL_…`.
-
-**Generate the platform's own lanes from its seeds.** The lane map holds every rule. The tool writes
-the 12 artifacts that carry the platform's name, and refuses while an answer they need is undecided:
-
-```sh
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-python3 -I $T/tools/generator/platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED_V0.yaml \
-  dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED_V0.yaml $T/catalogs/PLATFORM_LANE_MAP_V0.md registry
-```
-
-**Draft, check, seal and accept the genesis.** The draft lists every artifact in the platform's
-registry and in the shared registry, `../../registry`:
-
-```sh
-python3 -I $T/tools/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --shared ../../registry
-python3 -I $T/tools/checker/check_lanes.py construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
-$B construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml --seal $W/snapshots --evidence $W/evidence
-G=$(sealed GENESIS_LOCAL_UNSIGNED_V0)
-$B --accept $W/snapshots/$G
-```
-
-`git status` in `pgc-ri2-platforms` now lists any regenerated file that differs from the committed
-one. Section 4 runs the platform's other checks: the rows, the census, parity and the capability map.
-
-## 0c. Build a domain from its dossier
-
-These steps continue from section 0b, in the same shell. They generate Collatz from its ledger and
-the sealed genesis, seal its policy and behavior, build and check its components, generate and
-seal the runtime bindings, run every run case, and write the derivation record.
-
-**Build the rest of the machines, and set the domain's paths.**
-
-```sh
-(cd $W/pgc-ri2-execution && cargo build --release)
-I=$W/pgc-ri2-snapshot/target/release/inspect
-X=$W/pgc-ri2-execution/target/release
-D=$W/pgc-ri2-domains/collatz_conjecture
-K=$D/implementation/work_out_the_sequence
-A=$D/implementation/append_the_run
-M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
-RC=verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
-cd $D
-L="$T/catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
-python3 -I $T/tools/ledger/ledger.py check ${=L}
-```
-
-**Generate and seal the domain policy**, as a change against the genesis.
-
-```sh
-python3 -I $T/tools/generator/generate_policy.py ${=L} registry $I $W/snapshots/$G
-python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --baseline $G registry/domain-policy/*/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_POLICY_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
-DP=$(sealed COLLATZ_CONJECTURE_POLICY_V0)
-```
-
-**Generate the domain behavior without bindings, and the run cases, and seal the behavior** against
-the policy.
-
-```sh
-python3 -I $T/tools/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --before-checks
-python3 -I $T/tools/generator/generate_cases.py ${=L} registry $RC
-python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --baseline $DP $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
-$B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
-S=$(sealed COLLATZ_CONJECTURE_BEHAVIOR_V0)
-```
-
-**Build each component, put each module in the store, and check both components.** Each check
-prints `passed, bindable` and the record it wrote.
-
-```sh
-# The same module digest on every machine: map the standard library's local paths back to /rustc/<commit>.
-export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
-(cd $K && cargo build --target wasm32-unknown-unknown --release)
-(cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
-(cd $A && cargo build --target wasm32-unknown-unknown --release)
-(cd $M && cargo build --target wasm32-unknown-unknown --release)
-mkdir -p $W/modules $W/state
-for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
-R1=$($X/check-component $W/snapshots/$S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $RC \
-  --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tee /dev/stderr | awk '/^record /{print $2}')
-R2=$($X/check-component $W/snapshots/$S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $RC \
-  --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL_V0 $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json | tee /dev/stderr | awk '/^record /{print $2}')
-```
-
-**Generate the runtime bindings from the two passing records, and seal them** against the behavior.
-
-```sh
-python3 -I $T/tools/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --checks $W/evidence/$R1.json $W/evidence/$R2.json
-python3 -I $T/tools/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --baseline $S registry/domain-behavior/RUNTIME_BINDING/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_BINDING_V0.yaml --snapshots $W/snapshots --seal $W/snapshots --evidence $W/evidence
-BS=$(sealed COLLATZ_CONJECTURE_BINDING_V0)
-```
-
-**Run every run case end to end, and write the derivation record.** The run prints `24 of 24 cases
-pass their run`, and derivation prints `collatz_conjecture is complete`.
-
-```sh
-RUN=$($X/run-cases $W/snapshots/$BS $RC --modules $W/modules --evidence $W/evidence --fuel 100000000 \
-  --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tee /dev/stderr | awk '/^record /{print $2}')
-python3 -I $T/tools/generator/derivation.py ${=L} registry $I $W/snapshots/$G verification/DERIVATION_COLLATZ_CONJECTURE_V0.json \
-  --cases $RC --checks $W/evidence/$R1.json $W/evidence/$R2.json --runs $W/evidence/$RUN.json
-```
-
-`git status` in `pgc-ri2-domains` now lists nothing: every file comes back byte for byte. The
-runtime bindings and the derivation record name each check and run by the digest of its
-determinative part, so the time of a run stays out of them. Section 8c serves the same snapshot as
-a web page.
 
 ## 1. Browse a snapshot in the web page
 
@@ -486,7 +379,7 @@ by its digest. The side effect's check also requires the platform's effect modul
 ```sh
 cd $D
 S=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BEHAVIOR_V0"' $W/snapshots/*/root.json)))
-$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
 $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCS_APPEND_THE_RUN_V0 $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL_V0 $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
 ```
 
@@ -532,7 +425,7 @@ cd $D
 mkdir -p $W/modules $W/state
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING_V0"' $W/snapshots/*/root.json)))
-OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
+OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
 echo "$OUT"
 R=$(echo "$OUT" | awk '/^record /{print $2}')
 $X/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
