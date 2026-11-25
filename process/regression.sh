@@ -34,6 +34,7 @@ MODE=${1:-scratch}
 case $MODE in scratch | --live | --clean) ;; *) echo "usage: regression.sh [--live | --clean]"; exit 2 ;; esac
 W=$(cd "$(dirname "$0")/../.." && pwd)
 TMP=$(mktemp -d -t ri2-regression)
+mkdir -p "$TMP/out"
 . "$HOME/.cargo/env"
 T=$W/pgc-ri2-transformation/tools
 CB=$W/pgc-ri2-construction/target/release/construct
@@ -69,6 +70,7 @@ check() {
   local out code
   out=$("$@" 2>&1)
   code=$?
+  printf '%s\n' "$out" > "$TMP/out/$((PASS + FAIL + 1)).txt"
   if [ $code -eq 0 ] && printf '%s\n' "$out" | grep -Eq -- "$want"; then
     PASS=$((PASS + 1))
     printf 'ok    %s\n' "$name"
@@ -134,6 +136,10 @@ check "webmail passes every run case end to end" "^21 of 21 cases pass their run
 check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "the inspector names what writes a contact" '"intent":"webmail::DBIN_REMOVE_CONTACT_V0","operation":"remove_contact","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF_V0 identity=webmail::DPOT_CONTACT_V0
+check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"webmail::DBIN_REMOVE_CONTACT_V0","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF_V0 identity=webmail::DPOT_CONTACT_V0
 cd $WM
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/webmail_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/webmail_run_cases.json $WRC && echo same"
@@ -196,24 +202,25 @@ done
 
 echo "== Collatz checks"
 cd $D
-check "ledger checks clean" "open: 0" python3 -I $T/ledger/ledger.py check $L
+check "ledger checks clean under the ledger laws" "open: 0" python3 -I $T/ledger/ledger.py check $L --laws $T/../catalogs/DOMAIN_LEDGER_LAWS_V0.md
 check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS_V0.json
 check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS_V0.json
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS_V0.json
-check "build defects: each cause stops the build at its stage" "4 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS_V0.json
+check "build defects: each cause stops the build at its stage" "5 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS_V0.json
 
 echo "== webmail semantic model"
 KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V0.md"
+LL=$T/../catalogs/DOMAIN_LEDGER_LAWS_V0.md
 KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.yaml $WR/OBJECT_TYPE/DPOT_CONTACT_V0.yaml $WR/OBJECT_TYPE/DPOT_GROUP_V0.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.yaml"
 WN="$WI/DBIN_SIGN_IN_V0.yaml $WI/DBIN_ADD_CONTACT_V0.yaml $WI/DBIN_VIEW_CONTACT_V0.yaml $WI/DBIN_LIST_CONTACTS_V0.yaml $WI/DBIN_CHANGE_CONTACT_V0.yaml $WI/DBIN_REMOVE_CONTACT_V0.yaml $WI/DBIN_CREATE_GROUP_V0.yaml $WI/DBIN_REMOVE_GROUP_V0.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.yaml $WI/DBIN_LIST_GROUPS_V0.yaml $WI/DBIN_REVIEW_ACTIVITY_V0.yaml"
-check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS
-check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
+check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
+check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS $LL
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
@@ -294,6 +301,14 @@ if [ "$MODE" = --clean ]; then
   done
   check "regenerates no file it did not have before" "^none$" bash -c "cd $W && for g in $GENERATED; do find \$g -type f -not -name .DS_Store; done | while read f; do [ -f '$TMP/retired/before/'\$f ] || echo \$f; done | grep -c . | sed 's/^0$/none/'"
 fi
+
+echo "== the four measures"
+check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
+  python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS_V0.md $TMP/out \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL_V0.json \
+  --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
+# a failed check already shows the measures; a passed one shows them here
+if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
 
 echo
 echo "$PASS passed, $FAIL failed · $MODE · genesis $G · bindings $B"
