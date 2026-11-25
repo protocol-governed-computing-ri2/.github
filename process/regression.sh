@@ -104,7 +104,7 @@ fi
 echo "== machines"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "28 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "29 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 
 echo "== the platform, with one command"
 BEFORE=$(ls $SNAP | wc -l)
@@ -152,7 +152,7 @@ for f in $WM/verification/defects/PLANTED_*.json; do
   WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/webmail_$M.wasm"
 done
 WS=$TMP/webmail_state
-wrun() { $X/run $SNAP/$WBB "$@" --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL; }
+wrun() { $X/run $SNAP/$WBB "$@" --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL; }
 check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wrun webmail.sign_in --caller ann
 check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
 check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS#account" wrun webmail.list_contacts --caller bob
@@ -161,13 +161,13 @@ cp $WS/webmail/records.json $TMP/records.kept
 sed -i '' 's/Carol/Mallory/' $WS/webmail/records.json
 check "a store changed by hand stops the next run before any step" "differs from its last commit" wrun webmail.list_contacts --caller ann
 cp $TMP/records.kept $WS/webmail/records.json
-OUT=$($X/run-cases $SNAP/$WBB $WRC --modules $W/modules --evidence $EVID --fuel $FUEL $WPL 2>&1)
+OUT=$($X/run-cases $SNAP/$WBB $WRC --evidence $EVID --fuel $FUEL $WPL 2>&1)
 check "webmail run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
 WRUN=$(record_of "$OUT")
 check "every webmail check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
-check "the runtime catches every planted defect" "^5$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
+check "the runtime catches every planted defect" "^6$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --modules $W/modules --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
+check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
@@ -175,9 +175,8 @@ done
 if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(ls $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-for d in $(grep -h "^    digest:" registry/domain-behavior/RUNTIME_BINDING/*.yaml $WM/registry/domain-behavior/RUNTIME_BINDING/*.yaml | awk '{print $2}') $(grep -h "^    component:" $PL/registry/platform-behavior/PLATFORM_CAPABILITY_SIDE_EFFECT/*.md | awk '{print $2}'); do
-  check "module store holds $(echo $d | cut -c1-12)… that a binding names" "yes" bash -c "test -f $W/modules/$d.wasm && echo yes"
-done
+check "the Collatz binding holds each module it binds as a component leaf" "^4$" bash -c "ls $SNAP/$B/components/*/*.wasm | wc -l | tr -d ' '"
+check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $SNAP/$B collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 
 echo "== platform"
 cd $PL
@@ -185,8 +184,9 @@ GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
 check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
-check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json
-check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json
+check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/modules
+check "construction cases: what holds by construction's own code" "6 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/modules
+check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/modules
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
@@ -232,24 +232,23 @@ CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
 check "every construction, check and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CONS $EVID/$R1.json $EVID/$R2.json --executions-of $EVID/$RUN.json"
 
 echo "== closure failures and rule refusals"
-mkdir -p $TMP/no_modules $TMP/probe_evidence
+mkdir -p $TMP/probe_evidence
 probe() { $X/run $SNAP/$B collatz.sequence --caller "collatz user" step_budget= --state $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
-OUT=$(probe --fuel 100 --modules $W/modules start=7)
+OUT=$(probe --fuel 100 start=7)
 check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
 check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
-OUT=$(probe --fuel $FUEL --modules $TMP/no_modules start=7)
-check "a module the store lacks stops the run (EX-14)" "the module store holds no module" printf '%s\n' "$OUT"
-check "a run stopped on a missing module records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
-OUT=$(probe --fuel $FUEL --modules $W/modules start=7 extra=1)
+mkdir -p $TMP/no_component && cp -R $SNAP/$B $TMP/no_component/$B && rm $TMP/no_component/$B/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
+check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $TMP/no_component/$B collatz.sequence --caller 'collatz user' --state $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
+OUT=$(probe --fuel $FUEL start=7 extra=1)
 check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"
 check "a refusal by the ingress records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
-OUT=$(probe --fuel $FUEL --modules $W/modules start=abc)
+OUT=$(probe --fuel $FUEL start=abc)
 check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
-K4A=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --modules $W/modules --fuel $FUEL)")
-K4B=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --modules $W/modules --fuel $FUEL)")
+K4A=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
+K4B=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
-check "every probe record fits the shape" "4 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
+check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
@@ -261,7 +260,7 @@ check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_ca
 
 echo "== web"
 PORT=7899
-$X/serve $SNAP/$B --modules $W/modules --state $TMP/state --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
+$X/serve $SNAP/$B --state $TMP/state --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "web page serves its forms" "^200$" curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/
@@ -271,7 +270,7 @@ kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 # the webmail page: built from the snapshot, it reaches the records only through declared operations
 PORT=7898
-$X/serve $SNAP/$WBB --modules $W/modules --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
+$X/serve $SNAP/$WBB --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 post() { curl -s --data-urlencode "operation=$1" --data-urlencode "caller=$2" "${@:3}" http://127.0.0.1:$PORT/run; }

@@ -97,7 +97,8 @@ python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $PL --
 
 The build prints each identity it seals, each check record, the run record, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
-of the workspace's. Modules always go to `modules/`, named by their digests.
+of the workspace's. Modules always go to `modules/`, named by their digests. Construction reads
+each module a binding names from there when it seals, and keeps it as a component leaf.
 
 **A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
 generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
@@ -224,13 +225,13 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
-$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence
+$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
 G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
 $B --accept ../../../snapshots/$G
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --baseline $G registry/domain-policy/*/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
+$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
 ```
 
 The block prints the temporary folder that holds the old snapshots and records. The system clears
@@ -249,7 +250,7 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
   --baseline $G registry/<lane>/<KIND>/<FILE>.md
-$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence
+$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
 ```
 
 ## 8. Platform ledgers and seeds
@@ -318,7 +319,7 @@ python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLA
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY"' ../../snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
-../../pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
+../../pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
 python3 -I $T/tests/change_cases.py ../../pgc-ri2-construction/target/release/construct registry ../../snapshots $P $D/verification/defects/BEHAVIOR_DEFECTS.json | tail -1    # 7 cases, 0 failed
 ```
 
@@ -396,15 +397,15 @@ G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNE
 python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --checks ${=R}
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.yaml
-$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence
+$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
 ```
 
 ## 8c. Run
 
 Each block below sets its own paths, so you can paste it into a new terminal from any folder.
 
-The runtime loads each module by the digest its binding names, from `modules/` (D25). The block
-copies each built module in under its digest. `run-cases` runs every run case end to end, each on
+The runtime loads each module from the snapshot's component leaf, and checks it against the digest
+its binding names (D25, RP1). Construction copied each module in when it sealed the binding. `run-cases` runs every run case end to end, each on
 fresh state, and writes one `run_cases` record for derivation's `--runs` (section 8a). The runtime
 reads the snapshot's execution plan and dispatches by integer address (D21). It checks the plan's
 structure before it runs anything, and refuses a plan that fails (D27). `run` serves one request
@@ -425,10 +426,10 @@ cd $D
 mkdir -p $W/modules $W/state
 for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING"' $W/snapshots/*/root.json)))
-OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --modules $W/modules --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
+OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
 echo "$OUT"
 R=$(echo "$OUT" | awk '/^record /{print $2}')
-$X/run $B collatz.sequence --caller "collatz user" --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+$X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
 (cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/$R.json | tail -1)
 ```
 
@@ -447,7 +448,7 @@ its entry in `state/`. Stop it with Ctrl-C.
 ```sh
 W=~/protocol-governed-computing-ri2
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING"' $W/snapshots/*/root.json)))
-$W/pgc-ri2-execution/target/release/serve $B --modules $W/modules --state $W/state --evidence $W/evidence --fuel 100000000
+$W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
 ```
 
 ## 9. Cut an instance
@@ -510,7 +511,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as four Rust crates |
-| `modules/` | Each built module, named `<digest>.wasm` |
+| `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
 | `state/` | What runs keep: the platform's intent log and debug log, and each domain's bound places |
 | `snapshots/` | Sealed snapshots, each in a folder named by its identity |
 | `evidence/` | Determination records, each named by its digest |
@@ -540,7 +541,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
-| `record_shapes.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE` defines |
+| `record_shapes.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 
