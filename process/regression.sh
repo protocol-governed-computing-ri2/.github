@@ -39,9 +39,15 @@ X=$W/pgc-ri2-execution/target/release
 SPEC=~/protocol-governed-computing-standards/standards/spec
 PL=$W/pgc-ri2-platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
+WM=$W/pgc-ri2-domains/webmail
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
+# A component's bytes must not depend on the machine. With the rust-src component installed, rustc
+# writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
+# does without rust-src, so every machine builds the same module digest.
+export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json
 FUEL=100000000
@@ -78,7 +84,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json"
+GENERATED="pgc-ri2-platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/signed_federated/dossier/seeds pgc-ri2-platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE_V0.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -90,7 +96,7 @@ if [ "$MODE" = --clean ]; then
   done
   (cd $W && tar cf - $GENERATED) | (cd $TMP/retired/before && tar xf -)
   for g in $GENERATED; do rm -rf "${W:?}/$g"; done
-  mkdir -p $W/pgc-ri2-platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals
+  mkdir -p $W/pgc-ri2-platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals
   find $W/pgc-ri2-* -type d \( -name target -o -name views \) -prune -exec rm -rf {} +
   check "nothing generated is left" "^none$" bash -c "cd $W && ls $GENERATED 2>/dev/null | grep -v ':$' | grep -c . | sed 's/^0$/none/'"
 fi
@@ -109,7 +115,7 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   cd $PL
   check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
@@ -141,6 +147,17 @@ if [ "$MODE" = --clean ]; then
 fi
 check "Collatz behavior seals" "sealed snapshot" seal COLLATZ_CONJECTURE_BEHAVIOR_V0
 S=$(sealed COLLATZ_CONJECTURE_BEHAVIOR_V0)
+
+echo "== seal webmail"
+cd $WM
+if [ "$MODE" = --clean ]; then
+  check "webmail models generate" "4 artifacts" python3 -I $T/generator/generate_models.py $WL registry
+  check "webmail intents generate" "wrote" python3 -I $T/generator/generate_behavior.py intents $WL registry
+  check "webmail policy generates" "wrote|unchanged" python3 -I $T/generator/generate_policy.py $WL registry $I $SNAP/$G
+  check "webmail policy redrafts" "wrote" bash -c "python3 -I $T/generator/draft_proposal.py registry WEBMAIL_POLICY_V0 platform::PPNP_LOCAL_UNSIGNED_V0 domain_designer construction_proposals/WEBMAIL_POLICY_V0.yaml --baseline $G \$(ls registry/domain-policy/*/*.md)"
+fi
+check "webmail policy seals, with its object and link types" "sealed snapshot" seal WEBMAIL_POLICY_V0
+cd $D
 
 echo "== component checks"
 OUT=$($X/check-component $SNAP/$S collatz_conjecture::DBWF_COMPUTE_SEQUENCE_V0 collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE_V0 $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $RC --fuel $FUEL --evidence $EVID --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm 2>&1)
@@ -176,15 +193,15 @@ check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.p
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
-check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
-check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
@@ -196,11 +213,9 @@ check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator
 check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
 
 echo "== webmail semantic model"
-WM=$W/pgc-ri2-domains/webmail
-WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 KD=$PL/registry/platform-policy/KIND_CONTRACT
-KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V1.md"
-KC="$KD/PPKC_KIND_CONTRACT_V1.md $KS"
+KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V0.md"
+KC="$KD/PPKC_KIND_CONTRACT_V0.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
