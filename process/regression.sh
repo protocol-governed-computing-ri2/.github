@@ -40,7 +40,7 @@ SPEC=~/protocol-governed-computing-standards/standards/spec
 PL=$W/pgc-ri2-platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
 WM=$W/pgc-ri2-domains/webmail
-WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_1_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 K=$D/implementation/work_out_the_sequence
 A=$D/implementation/append_the_run
 PM=$PL/implementation/mutate_external
@@ -135,7 +135,7 @@ done
 if [ "$MODE" = --clean ]; then
   for sys in local_unsigned signed_federated; do
     NAME=$(echo $sys | tr a-z A-Z)
-    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
+    check "seeds of $sys generate" "items" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds"
   done
   cd $PL
   check "genesis redrafts" "wrote" python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED_V0 platform::PPNP_LOCAL_UNSIGNED_V0 platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
@@ -256,15 +256,15 @@ check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.p
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
-check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
-check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_2_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
+check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
-  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_2_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
+  check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/$sys && python3 -I $T/ledger/platform_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
 done
 
 echo "== Collatz checks"
@@ -287,7 +287,7 @@ check "webmail ledger checks clean under its laws" "23 of 23 questions answered"
 check "webmail law breaches stop at the ledger" "10 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
-check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_1_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
+check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
 check "staged contracts, webmail models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
 check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $KS $WA $WN
 

@@ -95,25 +95,24 @@ sealed() { basename $(dirname $(grep -l "\"proposal\":\"$1\"" $W/snapshots/*/roo
 
 ```sh
 cd $W/pgc-ri2-platforms/local_unsigned
-P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
+P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
 python3 -I $T/tools/ledger/ledger.py check ${=P}
 python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
 cd $W/pgc-ri2-platforms/signed_federated
-P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md"
+P="$T/catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_SIGNED_FEDERATED.md dossier/PLATFORM_DECISIONS_SIGNED_FEDERATED.md"
 python3 -I $T/tools/ledger/platform_seeds.py ${=P} dossier/seeds
 ```
 
 **A change request makes the next full ledger.** The designer confirms each answer of a
 `CR_<n>_DIFF_<NAME>.md`, and the worker logs it with `cr: <n>`. The tool checks that the diff names
-its predecessor's exact bytes, reports the diff's reach, and writes the full ledger. Platform `CR_1`
-admitted object types and link types:
+its predecessor's exact bytes, reports the diff's reach, and writes the full ledger:
 
 ```sh
-cd $W/pgc-ri2-platforms/local_unsigned
-python3 -I $T/tools/ledger/change_request.py apply $T/catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md \
-  dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md \
-  dossier/CR_1_DIFF_ADMIT_OBJECT_AND_LINK_TYPES.md
+python3 -I $T/tools/ledger/change_request.py apply <template> <predecessor full ledger> <out> <diff>...
 ```
+
+**In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
+platform or domain is released. Until then each dossier holds one full ledger, `CR_0_FULL_…`.
 
 **Draft, check, seal and accept the genesis.** The draft lists every artifact in the registry. The
 `sed` line removes `PBEV_LOCAL_UNSIGNED_V1`, because that successor seals next, as the evidence
@@ -377,11 +376,11 @@ generates one seed per lane from the ledger. Nobody edits a seed.
 ```sh
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/local_unsigned
-P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V1.md dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
+P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V2.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
 python3 -I $T/ledger/ledger.py check ${=P}
 python3 -I $T/ledger/ledger.py next ${=P}
 python3 -I $T/ledger/platform_seeds.py ${=P} dossier/seeds
-python3 -I $T/ledger/implied_set.py dossier/CR_1_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
+python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V1.md construction_proposals/GENESIS_LOCAL_UNSIGNED_V0.yaml
 ```
 
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
