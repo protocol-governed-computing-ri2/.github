@@ -283,7 +283,7 @@ WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.yaml $WR/OBJECT_TYPE/DPOT_CONTACT_V0.yaml $WR/OBJECT_TYPE/DPOT_GROUP_V0.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.yaml"
 WN="$WI/DBIN_SIGN_IN_V0.yaml $WI/DBIN_ADD_CONTACT_V0.yaml $WI/DBIN_VIEW_CONTACT_V0.yaml $WI/DBIN_LIST_CONTACTS_V0.yaml $WI/DBIN_CHANGE_CONTACT_V0.yaml $WI/DBIN_REMOVE_CONTACT_V0.yaml $WI/DBIN_CREATE_GROUP_V0.yaml $WI/DBIN_REMOVE_GROUP_V0.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP_V0.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP_V0.yaml $WI/DBIN_LIST_GROUPS_V0.yaml $WI/DBIN_REVIEW_ACTIVITY_V0.yaml"
 check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS
-check "webmail law breaches stop at the ledger" "10 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
+check "webmail law breaches stop at the ledger" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS_V0.json --laws $KS
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
@@ -327,9 +327,10 @@ check "the front page opens a person's page" "Open your page" curl -s http://127
 check "ann's page refuses her views before she signs in" "Not authorized." curl -s "http://127.0.0.1:$PORT/home?caller=ann"
 check "ann signs in through the page" "Signed in" post webmail.sign_in ann
 check "ann adds Carol through the page" "Contact added" post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
-check "a second Carol is refused with the declared outcome" "Refused email address already used" post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
+check "a second Carol is refused with its declared message" "Another contact already uses this email address." post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
 check "ann creates Family through the page" "Group created" post webmail.create_group ann --data-urlencode in.group_name=Family
 check "ann adds Carol to Family through the page" "Contact added to group" post webmail.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
+check "adding Carol again says no change" "No change: the contact is already in this group." post webmail.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
 OUT=$(curl -s "http://127.0.0.1:$PORT/home?caller=ann")
 check "ann's page shows Carol in Family" "<td>Carol</td><td>carol@example.org</td><td>Family</td>" printf '%s\n' "$OUT"
 check "ann's page shows her activity, with no content" "webmail.add_contact_to_group" printf '%s\n' "$OUT"
