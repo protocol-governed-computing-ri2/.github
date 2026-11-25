@@ -175,7 +175,7 @@ check "parity" "41 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry
 check "baseline cases" "14 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry $GP $C/BASELINE_CASES_V0.json
 check "acceptance cases" "5 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES_V0.json
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
-check "condition language cases" "51 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
+check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE_V0.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
 check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP_V0.md $GP
 for c in registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
@@ -199,7 +199,8 @@ echo "== webmail semantic model"
 WM=$W/pgc-ri2-domains/webmail
 WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 KD=$PL/registry/platform-policy/KIND_CONTRACT
-KC="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V1.md"
+KS="$KD/PPKC_OBJECT_TYPE_V0.md $KD/PPKC_LINK_TYPE_V0.md $KD/PPKC_INTENT_V1.md"
+KC="$KD/PPKC_KIND_CONTRACT_V1.md $KS"
 WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
@@ -207,8 +208,8 @@ WN="$WI/DBIN_SIGN_IN_V0.md $WI/DBIN_ADD_CONTACT_V0.md $WI/DBIN_VIEW_CONTACT_V0.m
 check "webmail ledger checks clean" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL
 check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
-check "webmail models and intents fit their contracts and laws" "14 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $WA $WN
-check "webmail model defects" "11 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $WA $WN
+check "staged contracts, webmail models and intents meet their conditions" "17 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
+check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $KS $WA $WN
 
 echo "== run"
 OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm 2>&1)
