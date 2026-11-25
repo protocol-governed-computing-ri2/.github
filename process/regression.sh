@@ -195,6 +195,17 @@ check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L 
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS_V0.json
 
+echo "== webmail semantic model"
+WM=$W/pgc-ri2-domains/webmail
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE_V1.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+KC="$PL/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE_V0.md $PL/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE_V0.md"
+WR=$WM/registry/domain-policy
+WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT_V0.md $WR/OBJECT_TYPE/DPOT_CONTACT_V0.md $WR/OBJECT_TYPE/DPOT_GROUP_V0.md $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP_V0.md"
+check "webmail ledger checks clean" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL
+check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
+check "webmail models fit their contracts and laws" "4 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $WA
+check "webmail model defects" "7 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS_V0.json $KC -- $WA
+
 echo "== run"
 OUT=$($X/run-cases $SNAP/$B $RC --modules $W/modules --evidence $EVID --fuel $FUEL --planted $K/PLANTED_LOOP.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm 2>&1)
 check "run cases pass end to end" "24 of 24 cases pass their run" printf '%s\n' "$OUT"
