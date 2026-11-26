@@ -123,7 +123,7 @@ F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
 check "signed_federated's lanes wait on its 7 undecided answers" "^7$" bash -c "python3 -I $T/generator/platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes | grep -c 'is not decided yet' || true"
 
 echo "== Collatz, with one command"
-OUT=$(python3 -I $T/build/build.py domain $D --platform $PL --workspace $W --into $INTO 2>&1)
+OUT=$(python3 -I $T/build/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
 check "one command builds Collatz to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
 check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n' "$OUT"
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
@@ -132,6 +132,7 @@ field() { printf '%s\n' "$OUT" | awk -v k="$1" '$1 == k {print $2}'; }
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
 R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
+check "the Collatz package reruns every case from an empty folder, its planted module with it" "11 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
 
 echo "== address_book, with one command"
 OUT=$(python3 -I $T/build/build.py domain $WM --platform $PL --workspace $W --into $INTO 2>&1)
@@ -191,7 +192,7 @@ check "each webmail component passes its checks" "^4$" bash -c "printf '%s\n' \"
 WEB=$(field binding)
 REL=$(field release)
 check "the webmail build packages its release" "^[0-9a-f]{64}$" printf '%s\n' "$REL"
-check "the release package verifies and runs from an empty folder, and verification refuses each altered member" "10 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$REL --fuel $FUEL
+check "the release package verifies, runs from an empty folder, traces each artifact to its ledger, and refuses each altered member" "11 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$REL --fuel $FUEL
 check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $REL' && echo same"
 check "webmail behavior defects: each side effect asks what its door declares" "3 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
@@ -229,16 +230,17 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "58 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "68 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/modules
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/modules
 check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^34 of 34 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
-check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^9 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^20 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
 check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/modules
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
 check "platform ledger rules refuse what construction would refuse" "5 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md $C/LEDGER_DEFECTS.json
+check "a platform variant builds from planted answers: no external effects, and no doors" "1 cases, 0 failed" python3 -I $T/tests/platform_build_cases.py $PL $W $C/PLATFORM_BUILD_CASES.json
 check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md $GP
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
@@ -259,7 +261,7 @@ check "ledger checks clean under the ledger laws" "open: 0" python3 -I $T/ledger
 check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS.json
 check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS.json
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
-check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
+check "behavior defects" "8 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "6 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 

@@ -539,6 +539,7 @@ mkdir -p /tmp/releases
 python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc-ri2-platforms/platforms/local_unsigned --workspace $W --package /tmp/releases
 R=/tmp/releases/<release identity>
 $W/pgc-ri2-snapshot/target/release/inspect --release $R
+$W/pgc-ri2-snapshot/target/release/inspect --release $R --trace webmail::DBCS_SEND_MESSAGE
 H=$(python3 -c "import json;print(json.load(open('$R/release.json'))['head'])")
 $W/pgc-ri2-execution/target/release/run-cases $R/snapshots/$H $R/verification/RUN_CASES_WEBMAIL.json --evidence /tmp/release_evidence --fuel 100000000
 python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
