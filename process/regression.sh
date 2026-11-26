@@ -204,6 +204,8 @@ SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "the webmail page serves its own snapshot" "serving snapshot $WEB" cat $TMP/serve_webmail.log
 check "at first start the page asks for the mailbox" "App password" curl -s http://127.0.0.1:$PORT/
+check "the setup page refuses a password that is no app password" "Gmail takes an app password" curl -s --data-urlencode name=Me --data-urlencode address=me@example.org --data-urlencode password=short1234 http://127.0.0.1:$PORT/setup
+check "a refused setup writes no secrets file" "^none$" bash -c "[ -f $TMP/mail_state/webmail/mailbox.secrets ] && echo written || echo none"
 $X/stand-in $TMP/mailbox.json --secrets $TMP/mail_state/webmail/mailbox.secrets >$TMP/stand_in.log 2>&1 &
 STANDIN=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f $TMP/mail_state/webmail/mailbox.secrets ] && break; sleep 0.3; done

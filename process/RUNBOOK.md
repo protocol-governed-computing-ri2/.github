@@ -456,7 +456,9 @@ $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evid
 
 ## 8d. Webmail
 
-Webmail reads and sends mail from one Gmail account. Its four operations reach the mailbox through
+Webmail reads and sends mail from one Gmail account. The old contacts domain also sealed snapshots
+under the proposal name `WEBMAIL_BINDING`, so each block below picks the snapshot whose baseline the
+committed binding proposal names. Its four operations reach the mailbox through
 the platform's two doors to the outside: `PBCS_OBSERVE_EXTERNAL` lists and opens, and
 `PBCS_MUTATE_EXTERNAL` marks and sends. The runtime opens the mailbox from its secrets file,
 `state/webmail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Build it with
@@ -469,7 +471,8 @@ live `state/` keeps no stand-in:
 ```sh
 W=~/protocol-governed-computing-ri2
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"WEBMAIL_BINDING"' $W/snapshots/*/root.json)))
+P=$W/pgc-ri2-domains/webmail/construction_proposals/WEBMAIL_BINDING.yaml
+B=$(dirname $(grep -l "\"baseline\":\"$(awk '/^baseline:/{print $2}' $P)\",\"proposal\":\"WEBMAIL_BINDING\"" $W/snapshots/*/root.json))
 S=$(mktemp -d)
 cat > $S/mailbox.json <<'EOF'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
@@ -488,7 +491,8 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
 
    ```sh
    W=~/protocol-governed-computing-ri2
-   B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"WEBMAIL_BINDING"' $W/snapshots/*/root.json)))
+   P=$W/pgc-ri2-domains/webmail/construction_proposals/WEBMAIL_BINDING.yaml
+   B=$(dirname $(grep -l "\"baseline\":\"$(awk '/^baseline:/{print $2}' $P)\",\"proposal\":\"WEBMAIL_BINDING\"" $W/snapshots/*/root.json))
    $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
    ```
 
