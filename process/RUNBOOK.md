@@ -5,28 +5,96 @@ finds the snapshot it needs by the proposal that sealed it. Only the one-time se
 
 | Task | Section |
 |---|---|
-| Browse a snapshot in the web page | [1](#1-browse-a-snapshot-in-the-web-page) |
-| Ask a snapshot one question | [2](#2-ask-a-snapshot-one-question) |
-| Rebuild everything and run every check, in one command | [0](#0-full-regression) |
-| Clean the workspace to ground zero | [0a](#0a-clean-to-ground-zero) |
-| Build a platform or a domain, in one command | [0b](#0b-build-a-platform-or-a-domain-with-one-command) |
-| Build everything | [3](#3-build-everything) |
-| Check everything | [4](#4-check-everything) |
-| Check the rows after changing a constitution | [5](#5-check-the-rows) |
-| Redraft and reseal the genesis after a policy change | [6](#6-redraft-and-reseal-the-genesis) |
-| Seal a change against the genesis | [7](#7-seal-a-change-against-the-genesis) |
-| Check a platform ledger, regenerate its seeds, and compare it with a proposal | [8](#8-platform-ledgers-and-seeds) |
-| Check a domain ledger, or digest one answer | [8a](#8a-domain-ledgers) |
-| Cut an instance | [9](#9-cut-an-instance) |
-| Set up a new machine | [10](#10-set-up-a-new-machine) |
+| Set up a new machine | [1](#1-set-up-a-new-machine) |
+| Build the machines | [2](#2-build-the-machines) |
+| Build a platform or a domain, in one command | [3](#3-build-a-platform-or-a-domain) |
+| Rebuild everything and run every check, in one command | [4](#4-rebuild-and-check-everything) |
+| Check the platform: parity, baseline, acceptance, census and rows | [5](#5-check-the-platform) |
+| Look inside a snapshot, in the web page or one question at a time | [6](#6-look-inside-a-snapshot) |
+| Run a domain: its run cases, one request, the web page, webmail | [7](#7-run-a-domain) |
+| Release a domain, and build a change request on a release | [8](#8-release-a-domain) |
+| Work step by step: ledgers, seeds, lanes, components and bindings | [9](#9-step-by-step) |
+| Clean the workspace to ground zero | [10](#10-clean-to-ground-zero) |
+| Cut an instance | [11](#11-cut-an-instance) |
 
 The reference at the end describes the workspace, what each check proves, and the git rules.
 
-## 0. Full regression
+## 1. Set up a new machine
 
-`regression.sh` builds everything, seals every proposal in order, and runs every check in sections
-4 to 8c, the record shape check and a web smoke test. It prints one line per check, and exits 1
-when any fails. Choose one of the three commands.
+Set `N` to the current development branch, `dev/<N>`.
+
+```sh
+N=3
+mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
+for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
+  git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
+done
+mkdir -p snapshots evidence modules state
+/opt/homebrew/opt/python@3.12/bin/python3.12 -m venv .venv
+curl https://sh.rustup.rs -sSf | sh
+mkdir -p ~/protocol-governed-computing-standards && cd ~/protocol-governed-computing-standards
+git clone git@github.com:protocol-governed-computing-standards/standards.git
+```
+
+Then build the machines (section 2), and build everything (section 3). The Python tools use only the
+standard library, so the environment needs no package.
+
+## 2. Build the machines
+
+```sh
+. "$HOME/.cargo/env"
+W=~/protocol-governed-computing-ri2
+(cd $W/pgc-ri2-snapshot && cargo build --release && cargo test --release)
+(cd $W/pgc-ri2-construction && cargo build --release && cargo test --release)
+(cd $W/pgc-ri2-execution && cargo build --release && cargo test --release)
+```
+
+Construction and execution depend on the format and conditions crates in `pgc-ri2-snapshot`, so the
+snapshot workspace builds first. The build tool builds each component itself (section 3).
+
+## 3. Build a platform or a domain
+
+`build.py` runs the whole chain from a dossier to an executable snapshot. It calls the same tools as
+section 9, in a fixed order, and decides nothing of its own. A domain builds its platform first.
+
+```sh
+. "$HOME/.cargo/env"
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+python3 -I $T/build/build.py platform $PL --workspace $W
+for d in collatz_conjecture address_book webmail book_library; do
+  python3 -I $T/build/build.py domain $W/pgc-ri2-domains/$d --platform $PL --workspace $W
+done
+```
+
+crypto_wallet holds a change request, so it builds as a release chain (section 8).
+
+| System | Stages |
+|---|---|
+| Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
+| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the runtime bindings · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+
+The build prints each identity it seals, each check record, the run record, and whether the domain
+is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
+of the workspace's. Modules always go to `modules/`, named by their digests. Construction reads
+each module a binding names from there when it seals, and keeps it as a component leaf.
+
+**A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
+generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
+stage 2 and names each answer its designer has not decided.
+
+**Every generated file comes back byte for byte.** `git status` in `pgc-ri2-platforms` and
+`pgc-ri2-domains` lists only what a ledger or a tool changed.
+
+**In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
+platform or domain is released (section 8).
+
+## 4. Rebuild and check everything
+
+`regression.sh` builds everything, seals every proposal in order, builds and verifies the releases,
+runs every check in sections 5 to 9, and serves the web page once. It prints one line per check,
+and exits 1 when any fails. Choose one of the three commands.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
@@ -42,134 +110,13 @@ bash .github/process/regression.sh --clean
 | `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `modules/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
 
 The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
-and every file it deleted.
+and every file it deleted. The last line counts the checks, and the four measures above it report
+law coverage, defect detection, mutation detection and escapes.
 
-## 0a. Clean to ground zero
+## 5. Check the platform
 
-This block deletes everything a machine wrote, and keeps everything a person wrote. It deletes:
-
-- every file git ignores in every repository: the Rust build folders, the Python caches, the reading
-  views and the Finder files;
-- the produced set at the workspace's top: `snapshots/`, `evidence/`, `modules/` and `state/`;
-- every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
-  proposals, run cases and derivation record.
-
-It keeps the dossiers, the authored platform registry, the component source, the planted defects,
-the catalogs, the tools, the machine source and the documents. Section 0b rebuilds the rest.
-
-```sh
-W=~/protocol-governed-computing-ri2
-cd $W
-for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
-find $W -name .DS_Store -not -path "$W/.venv/*" -delete
-rm -rf $W/snapshots $W/evidence $W/modules $W/state
-rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
-rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
-rm -rf pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals
-rm -f pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json
-rm -rf pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals
-rm -f pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json
-rm -rf pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals
-rm -f pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json
-```
-
-To bring back the committed generated files without rebuilding, run
-`git -C pgc-ri2-platforms checkout -- . && git -C pgc-ri2-domains checkout -- .` from the workspace.
-
-## 0b. Build a platform or a domain with one command
-
-`build.py` runs the whole chain from a dossier to an executable snapshot. It calls the same tools as
-the sections below, in a fixed order, and decides nothing of its own. A domain builds its platform
-first.
-
-```sh
-. "$HOME/.cargo/env"
-W=~/protocol-governed-computing-ri2
-T=$W/pgc-ri2-transformation/tools
-PL=$W/pgc-ri2-platforms/platforms/local_unsigned
-python3 -I $T/build/build.py platform $PL --workspace $W
-python3 -I $T/build/build.py domain $W/pgc-ri2-domains/collatz_conjecture --platform $PL --workspace $W
-python3 -I $T/build/build.py domain $W/pgc-ri2-domains/address_book --platform $PL --workspace $W
-python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $PL --workspace $W
-```
-
-| System | Stages |
-|---|---|
-| Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind contracts · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the runtime bindings · 7 run the run cases, and write the derivation record |
-
-The build prints each identity it seals, each check record, the run record, and whether the domain
-is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
-of the workspace's. Modules always go to `modules/`, named by their digests. Construction reads
-each module a binding names from there when it seals, and keeps it as a component leaf.
-
-**A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
-generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
-stage 2 and names each answer its designer has not decided.
-
-**Every generated file comes back byte for byte.** `git status` in `pgc-ri2-platforms` and
-`pgc-ri2-domains` lists only what a ledger or a tool changed.
-
-**A change request makes the next full ledger.** The designer confirms each answer of a
-`CR_<n>_DIFF_<NAME>.md`, and the worker logs it with `cr: <n>`. The tool checks that the diff names
-its predecessor's exact bytes, reports the diff's reach, and writes the full ledger:
-
-```sh
-python3 -I $T/ledger/change_request.py apply <template> <predecessor full ledger> <out> <diff>...
-```
-
-**In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
-platform or domain is released. Until then each dossier holds one full ledger, `CR_0_FULL_…`.
-
-## 1. Browse a snapshot in the web page
-
-```sh
-W=~/protocol-governed-computing-ri2
-S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
-$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
-```
-
-Open http://127.0.0.1:7878/ and stop the server with Ctrl-C. To browse another snapshot, replace
-`GENESIS_LOCAL_UNSIGNED` with the proposal that sealed it, such as
-`ADDRESS_BOOK_BINDING`. Add `--port 7879` after `--serve` when 7878 is taken.
-
-Add `?json` to any page's address to see the answers the page used.
-
-## 2. Ask a snapshot one question
-
-```sh
-W=~/protocol-governed-computing-ri2
-I=$W/pgc-ri2-snapshot/target/release/inspect
-S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
-$I $S --reads                                                         # the questions this snapshot declares
-$I $S platform::PBRO_ARTIFACTS_BY_KIND kind=authority               # identities of one kind
-$I $S platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
-$I $S platform::PBRO_SNAPSHOT_SELF
-$I $S --evidence $W/evidence platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
-$I $S --show platform::PPAU_OWNER                                  # one leaf, indented for people
-```
-
-Pick the lines you need. Each answer prints in canonical JSON on one line, with exit status 0. A
-refusal prints `refused:` and the reason, with exit status 1. A program calls the same command and
-reads standard output.
-
-## 3. Build everything
-
-```sh
-. "$HOME/.cargo/env"
-W=~/protocol-governed-computing-ri2
-(cd $W/pgc-ri2-snapshot && cargo build --release && cargo test --release)
-(cd $W/pgc-ri2-construction && cargo build --release)
-(cd $W/pgc-ri2-execution && cargo build --release)
-```
-
-Construction and execution depend on the format and conditions crates in `pgc-ri2-snapshot`, so the
-snapshot workspace builds first. Section 8b builds the components.
-
-## 4. Check everything
-
-Run this after any change and before any commit. Each line must print what its comment shows.
+Run this after any platform change and before any commit. Each line must print what its comment
+shows.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -179,13 +126,13 @@ T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
-python3 -I $T/checker/check_lanes.py $G | tail -1                # ... 0 refused
-python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1             # 41 cases, 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json | tail -1   # 14 cases, 0 failed
-python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json | tail -1        # 5 cases, 0 failed
-python3 -I $T/checker/census.py $SPEC construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml | tail -1    # every requirement belongs to exactly one place
-python3 -I $T/tests/cel_cases.py ../../../pgc-ri2-construction/tests/cel_cases.txt | tail -1    # 51 cases, 0 failed
-(cd ../../../pgc-ri2-construction && cargo test --release 2>&1 | grep 'test result')    # 1 passed; 0 failed
+python3 -I $T/checker/check_lanes.py $G | tail -1                                                        # ... 0 refused
+python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 78 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --modules $W/modules | tail -1   # 15 cases, 0 failed
+python3 -I $T/tests/construction_cases.py $B $G --modules $W/modules | tail -1                             # 12 cases, 0 failed
+python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --modules $W/modules | tail -1      # 6 cases, 0 failed
+python3 -I $T/checker/census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
+python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # 58 cases, 0 failed
 ```
 
 When parity prints `DIFFERENT`, the two reports wait in the system's temporary folder:
@@ -194,12 +141,11 @@ When parity prints `DIFFERENT`, the two reports wait in the system's temporary f
 diff "$(python3 -c 'import tempfile;print(tempfile.gettempdir())')"/parity_py.txt "$(python3 -c 'import tempfile;print(tempfile.gettempdir())')"/parity_rs.txt
 ```
 
-## 5. Check the rows
-
-A constitution's rows decide its requirements, and each row is the rule for its requirement. This
-tool checks each constitution's rows against the part of the standard it restates. It also writes
-a reading view per constitution into `views/`, which joins each row with the standard's text and
-the conformance cases that prove it. Git ignores `views/`.
+**Check the rows after changing a constitution.** A constitution's rows decide its requirements, and
+each row is the rule for its requirement. This block checks each constitution's rows against the
+part of the standard it restates, and writes a reading view per constitution into `views/`, which
+joins each row with the standard's text. Git ignores `views/`. Then redraft and reseal the genesis
+(section 9b).
 
 ```sh
 SPEC=~/protocol-governed-computing-standards/standards/spec
@@ -211,11 +157,9 @@ for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
 done
 ```
 
-Then redraft and reseal the genesis (section 6).
-
-`reading_views.py` writes a reading view of every artifact a proposal lists, from its machine
-block alone. With `--compare` it reports each person's `.md` whose prose names an identity or a
-field that its block does not hold. It reports drift and refuses nothing.
+**Reading views.** `reading_views.py` writes a view of every artifact a proposal lists, from its
+machine block alone. With `--compare` it reports each `.md` whose prose names an identity or a field
+that its block does not hold. It reports drift and refuses nothing.
 
 ```sh
 python3 -I $T/checker/reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
@@ -223,240 +167,73 @@ cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/webmail
 python3 -I $T/checker/reading_views.py views construction_proposals/WEBMAIL_POLICY.yaml construction_proposals/WEBMAIL_BEHAVIOR.yaml construction_proposals/WEBMAIL_BINDING.yaml
 ```
 
-## 6. Redraft and reseal the genesis
+## 6. Look inside a snapshot
 
-Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
-moves the old snapshots and records aside, seals the genesis, accepts it, and seals the change
-proposal on top of it. Run "Check everything" (section 4) before it. The draft lists every
-artifact in the platform's registry and in the shared registry.
+**In the web page:**
 
 ```sh
 W=~/protocol-governed-computing-ri2
-B=$W/pgc-ri2-construction/target/release/construct
-T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry
-OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
-mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
-$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
-G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
-$B --accept ../../../snapshots/$G
-cd $W/pgc-ri2-domains/collatz_conjecture
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --baseline $G registry/domain-policy/*/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
+S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
+$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
 ```
 
-The block prints the temporary folder that holds the old snapshots and records. The system clears
-it in time. Then update the genesis identity in the workspace `CLAUDE.md` and in the newest SOTU
-entry.
+Open http://127.0.0.1:7878/ and stop the server with Ctrl-C. To browse another snapshot, replace
+`GENESIS_LOCAL_UNSIGNED` with the proposal that sealed it, such as `ADDRESS_BOOK_BINDING`. Add
+`--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
+answers the page used.
 
-## 7. Seal a change against the genesis
-
-A change lists only the files it changes. Replace `<NAME>` and the file list.
+**One question at a time:**
 
 ```sh
 W=~/protocol-governed-computing-ri2
-B=$W/pgc-ri2-construction/target/release/construct
-T=$W/pgc-ri2-transformation/tools
-cd $W/pgc-ri2-platforms/platforms/local_unsigned
-G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
-python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
-  --baseline $G registry/<lane>/<KIND>/<FILE>.md
-$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
-```
-
-## 8. Platform ledgers and seeds
-
-A platform designer answers one platform ledger per platform, copied from the platform template,
-and a worker records each confirmed answer in the decision log beside it. `doc/DOSSIER_PROCESS.md`
-is the process. Every platform ledger asks the same questions with the same options. A tool
-generates one seed per lane from the ledger. Nobody edits a seed.
-
-```sh
-T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
-P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
-python3 -I $T/ledger/ledger.py check ${=P}
-python3 -I $T/ledger/ledger.py next ${=P}
-python3 -I $T/ledger/platform_seeds.py ${=P} dossier/seeds
-python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
-```
-
-The first line checks the ledger. The second tells a worker where the ledger stands. The third
-regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
-fourth compares the read operations and capabilities the ledger implies with those the proposal
-holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
-`SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply.
-
-## 8a. Domain ledgers
-
-A designer answers one domain ledger per domain, copied from
-`$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md`, and a worker records each confirmed answer in the
-decision log beside it (`doc/DOSSIER_PROCESS.md`). The first command checks a ledger against its template and its log, and prints its state. The second
-prints the digest of one answer, or one item of a list answer, for a new log entry. The third
-plants one defect at a time, from the domain's own case file, and checks that the checker finds
-each. Every tool below takes its content as arguments and holds none (Architecture §21).
-
-```sh
-T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
-cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/collatz_conjecture
-D=.
-python3 -I $T/ledger/ledger.py check $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md
-python3 -I $T/ledger/ledger.py digest $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md O-5 3      # item 3 of O-5
-python3 -I $T/tests/ledger_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md $D/verification/defects/LEDGER_DEFECTS.json | tail -1    # 11 cases, 0 failed
-```
-
-A clean ledger generates its domain's policy lane under `registry/domain-policy/`: the profile, and
-the constitution with one row per rule. The tool refuses unless the ledger checks clean, and the
-same ledger always gives the same bytes. A domain arrives policy first: its policy is a change
-against the genesis, and its behavior a later change against that. Both generators read the
-platform only from the sealed genesis, through the inspector: the profile it claims, and its one
-interaction binding.
-
-```sh
-I=../../pgc-ri2-snapshot/target/release/inspect
-G=../../snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' ../../snapshots/*/root.json)))
-python3 -I $T/generator/generate_policy.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G
-```
-
-The same ledger generates the behavior lane under `registry/domain-behavior/`. The baseline's
-binding tells the generator how the platform identifies a caller, and each workflow step declares
-where its inputs come from (D24). Seal the behavior as a change against the domain's sealed policy,
-`$P` from section 6. `--before-checks` leaves out the runtime bindings: they arrive after the component
-checks, as a change of their own (section 8b). The third command plants step-input defects and
-proposes each one against the sealed policy.
-
-```sh
-python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --before-checks
-P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY"' ../../snapshots/*/root.json)))
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
-../../pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
-python3 -I $T/tests/change_cases.py ../../pgc-ri2-construction/target/release/construct registry ../../snapshots $P $D/verification/defects/BEHAVIOR_DEFECTS.json | tail -1    # 7 cases, 0 failed
-```
-
-Generate the run cases. The tool checks every case against the generated rules first, and the
-second command plants mistranslated rules one at a time.
-
-```sh
-python3 -I $T/generator/generate_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $D/verification/RUN_CASES_COLLATZ_CONJECTURE.json
-python3 -I $T/tests/case_defects.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $D/verification/defects/CASE_DEFECTS.json | tail -1    # 6 cases, 0 failed
-```
-
-After generating, write the derivation record and read the three measures. The first command
-refuses when the registry holds an element that differs from its regeneration, or one no generator
-wrote, or a record whose bytes do not match its name. The second plants those defects one at a
-time. `R` names each component-check record that section 8b printed, such as
-`R="../../evidence/<transform record>.json ../../evidence/<side effect record>.json"`, and `RR`
-the `run_cases` record section 8c printed, as `RR=../../evidence/<record>.json`. `--cases` names
-the run cases that derivation regenerates and compares. In zsh, write
-`${=R}` so the shell splits it. Derivation prints `collatz_conjecture is complete` once every
-measure is full.
-
-```sh
-python3 -I $T/generator/derivation.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G $D/verification/DERIVATION_COLLATZ_CONJECTURE.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
-python3 -I $T/tests/derivation_cases.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $D/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $D/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G $D/verification/defects/DERIVATION_DEFECTS.json --cases $D/verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
-```
-
-## 8b. Components
-
-Each component is a Rust crate beside its owner, built as a core WebAssembly module (D22). Its
-`rust-toolchain.toml` pins the compiler, so a rebuild gives the same digest. A planted defect builds
-from the same crate with a feature, into its own target folder.
-
-```sh
-. "$HOME/.cargo/env"
-W=~/protocol-governed-computing-ri2
-D=$W/pgc-ri2-domains/collatz_conjecture
-K=$D/implementation/work_out_the_sequence
-# The same module digest on every machine: map the standard library's local paths back to /rustc/<commit>.
-export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
-(cd $K && cargo build --target wasm32-unknown-unknown --release)
-(cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
-A=$D/implementation/append_the_run
-(cd $A && cargo build --target wasm32-unknown-unknown --release)
-P=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
-(cd $P && cargo build --target wasm32-unknown-unknown --release)
-```
-
-A side effect reaches the world only through the platform's effect module (D23), so its check
-takes that module too. It runs the input sets the side effect's owner gives, each on fresh scratch
-stores. The run cases will reach it through the workflow's step inputs (D24).
-
-The component checks run the module against its declaration in the domain's sealed behavior
-snapshot `S` and against every run case that reaches it, then write a record to `evidence/` named
-by its digest. The side effect's check also requires the platform's effect module to be the one
-`PBCS_MUTATE_EXTERNAL` binds. Fuel caps each run. Each command prints `6 of 6 checks hold` and
-`passed, bindable`, and exits 0 only on a pass.
-
-```sh
-cd $D
-S=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BEHAVIOR"' $W/snapshots/*/root.json)))
-$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
-$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCS_APPEND_THE_RUN $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL $P/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
-```
-
-The machine asks M-1 once both components pass. The generator then writes one runtime binding per
-M-1 answer, from the passing record `R` names for that capability (section 8a). Each binding names
-the module digest, and the record as provenance. Construction admits it on its declaration alone,
-and never reads evidence (AI-15). The derivation measure proves each binding matches a record that
-passed (D20). Seal the bindings as a change against the behavior.
-
-```sh
-T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
-G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
-python3 -I $T/generator/generate_behavior.py $T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md registry $I $G --checks ${=R}
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.yaml
-$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
+S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
+$I $S --reads                                                         # the questions this snapshot declares
+$I $S platform::PBRO_ARTIFACTS_BY_KIND kind=authority                 # identities of one kind
+$I $S platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
+$I $S platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
+$I $S platform::PBRO_SNAPSHOT_SELF
+$I $S --evidence $W/evidence platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
+$I $S --show platform::PPAU_OWNER                                     # one leaf, indented for people
 ```
 
-## 8c. Run
+Pick the lines you need. Each answer prints in canonical JSON on one line, with exit status 0. A
+refusal prints `refused:` and the reason, with exit status 1. A program calls the same command and
+reads standard output.
 
-Each block below sets its own paths, so you can paste it into a new terminal from any folder.
+## 7. Run a domain
 
-The runtime loads each module from the snapshot's component leaf, and checks it against the digest
-its binding names (D25, RP1). Construction copied each module in when it sealed the binding. `run-cases` runs every run case end to end, each on
-fresh state, and writes one `run_cases` record for derivation's `--runs` (section 8a). The runtime
-reads the snapshot's execution plan and dispatches by integer address (D21). It checks the plan's
-structure before it runs anything, and refuses a plan that fails (D27). `run` serves one request
-against the workspace `state/`, and reconciles any intent without a receipt first. Every run writes
-an execution record, also a refusal and a run that stops with a closure failure, such as a module
-that runs out of fuel. The last command checks that each execution record of the run fits the shape
-the platform defines.
+Build the domain first (section 3). The runtime loads each module from the snapshot's component
+leaf, and checks it against the digest its binding names (D25, RP1). It reads the snapshot's
+execution plan, dispatches by integer address (D21), and checks the plan's structure before it runs
+anything (D27). Every run writes an execution record, also a refusal and a run that stops with a
+closure failure, such as a module that runs out of fuel.
+
+**The run cases, one request, and the record shapes.** `run-cases` runs every run case end to end,
+each on fresh state, and writes one `run_cases` record. `run` serves one request against the
+workspace `state/`, and reconciles any intent without a receipt first. The last command checks that
+each execution record of the run fits the shape the platform defines.
 
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
-D=$W/pgc-ri2-domains/collatz_conjecture
-K=$D/implementation/work_out_the_sequence
-A=$D/implementation/append_the_run
-M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
-cd $D
-mkdir -p $W/modules $W/state
-for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
+cd $W/pgc-ri2-domains/collatz_conjecture
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING"' $W/snapshots/*/root.json)))
-OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm | tail -2)
-echo "$OUT"
+OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 | tail -2)
+echo "$OUT"                                                                                 # 24 of 24 cases pass their run
 R=$(echo "$OUT" | awk '/^record /{print $2}')
 $X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
-(cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py registry --executions-of $W/evidence/$R.json | tail -1)
+(cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
 ```
 
-The block prints:
+`run` prints `collatz.sequence: shows_the_sequence (accepted)`, with `largest_value: 9232`.
 
-- `24 of 24 cases pass their run`;
-- `collatz.sequence: shows_the_sequence (accepted)`, with `largest_value: 9232`;
-- `24 records, 0 misses`.
-
-To run Collatz from the web, serve the same snapshot and open `http://127.0.0.1:7879/`. The server
-listens on this host only, as the platform's interaction binding says, and answers only its own
-pages: it refuses a request whose `Host` or `Origin` names another site. The name field offers the
-names the domain's actors declare. Each run writes its execution record to `evidence/` and keeps
-its entry in `state/`. Stop it with Ctrl-C.
+**From the web.** Serve the same snapshot and open http://127.0.0.1:7879/. The server listens on
+this host only, as the platform's interaction binding says, and answers only its own pages: it
+refuses a request whose `Host` or `Origin` names another site. The name field offers the names the
+domain's actors declare. Each run writes its execution record to `evidence/` and keeps its entry in
+`state/`. Stop it with Ctrl-C.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -464,15 +241,15 @@ B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BI
 $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
 ```
 
-## 8d. Webmail
+### 7a. Webmail
 
-Webmail reads and sends mail from one Gmail account. The old contacts domain also sealed snapshots
-under the proposal name `WEBMAIL_BINDING`, so each block below picks the snapshot whose baseline the
-committed binding proposal names. Its four operations reach the mailbox through
+Webmail reads and sends mail from one Gmail account. Its four operations reach the mailbox through
 the platform's two doors to the outside: `PBCS_OBSERVE_EXTERNAL` lists and opens, and
 `PBCS_MUTATE_EXTERNAL` marks and sends. The runtime opens the mailbox from its secrets file,
-`state/webmail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Build it with
-section 0b. Its run cases reach a stand-in mail server on `127.0.0.1`, so they need no network.
+`state/webmail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Its run cases
+reach a stand-in mail server on `127.0.0.1`, so they need no network. The old contacts domain also
+sealed snapshots under the proposal name `WEBMAIL_BINDING`, so each block below picks the snapshot
+whose baseline the committed binding proposal names.
 
 **Try it offline.** `stand-in` serves a mailbox from a JSON file and writes the secrets file that
 reaches it. It refuses to overwrite an existing secrets file. Use a scratch state folder, so the
@@ -526,11 +303,13 @@ To set the mailbox up again, delete `state/webmail/mailbox.secrets` and reload t
 outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
 `state/`, never in `evidence/`.
 
-## 8e. Release a domain
+## 8. Release a domain
 
-The build packages a domain with `--package`. The package holds the chain of seals, the dossier,
-the run cases, the derivation record, the reading views and the records. The inspector verifies it,
-and the run cases run from it with nothing else.
+**Package a release.** The build packages a domain with `--package`. The package holds the chain of
+seals, the dossier, the run cases, the derivation record, the reading views and the records. The
+inspector verifies it and traces an artifact to its ledger question, and the run cases run from it
+with nothing else. `public_copy.py` writes a copy that withholds the decision logs and keeps their
+digests.
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -547,11 +326,10 @@ $W/pgc-ri2-execution/target/release/run-cases $R/snapshots/$H $R/verification/RU
 python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
 ```
 
-## 8f. Build a change request on a release
-
-A change request builds on the release before it. The build applies the diff, writes
-`CR_<n>_FULL_…`, seals each lane against the snapshot before it, and packages the new release with
-its predecessor. crypto_wallet's first two releases:
+**Build a change request on a release.** A change request, `CR_<n>_DIFF_<NAME>.md`, builds on the
+release before it. The designer confirms each answer of the diff, and the worker logs it with
+`cr: <n>`. The build applies the diff, writes `CR_<n>_FULL_…`, seals each lane against the snapshot
+before it, and packages the new release with its predecessor. crypto_wallet's first two releases:
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -589,26 +367,249 @@ python3 -I $T/ledger/ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
 an event no operation announces, the build lists it under `removes` in the behavior proposal, and
 deletes its registry file after the seal. Construction refuses a removal that something still names.
 
-**Publish each release's identity.** `tag.py` prints the signed tag command. Run it in the domains
-repository:
+**Publish each release's identity.** `tag.py` prints the signed tag command. The owner runs it in
+the domains repository:
 
 ```sh
 python3 -I $T/release/tag.py /tmp/releases/<identity> $W/pgc-ri2-domains
 ```
 
-## 9. Cut an instance
+## 9. Step by step
+
+`build.py` (section 3) runs each step below in order. Run them by hand to see one step at a time,
+or to find why a step refuses. Each tool takes its content as arguments and holds none.
+
+### 9a. Platform ledgers and seeds
+
+A platform designer answers one platform ledger per platform, copied from the platform template,
+and a worker records each confirmed answer in the decision log beside it
+(`pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`). Every platform ledger asks the same questions
+with the same options. A tool generates one seed per lane from the ledger. Nobody edits a seed.
+
+```sh
+T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
+cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
+P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
+python3 -I $T/ledger/ledger.py check ${=P}
+python3 -I $T/ledger/ledger.py next ${=P}
+python3 -I $T/ledger/platform_seeds.py ${=P} dossier/seeds
+python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
+```
+
+The first line checks the ledger. The second tells a worker where the ledger stands. The third
+regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
+fourth compares the read operations and capabilities the ledger implies with those the proposal
+holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
+`SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply. In bash,
+write `$P` where zsh writes `${=P}`.
+
+### 9b. Redraft and reseal the genesis
+
+Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
+moves the old snapshots and records aside, seals the genesis, accepts it, and seals Collatz's policy
+on top of it. Run section 5 before it. The draft lists every artifact in the platform's registry
+and in the shared registry.
+
+```sh
+W=~/protocol-governed-computing-ri2
+B=$W/pgc-ri2-construction/target/release/construct
+T=$W/pgc-ri2-transformation/tools
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
+python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry
+OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
+mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
+$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+$B --accept ../../../snapshots/$G
+cd $W/pgc-ri2-domains/collatz_conjecture
+python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
+  construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --baseline $G registry/domain-policy/*/*.yaml
+$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
+```
+
+The block prints the temporary folder that holds the old snapshots and records. The system clears
+it in time. Then update the genesis identity in the workspace `CLAUDE.md` and in the SOTU, and
+rebase each domain's drafted change request (section 8).
+
+### 9c. Seal a change against the genesis
+
+A change lists only the files it changes. Replace `<NAME>` and the file list. Add `--removes` and
+the identities after the files to remove artifacts.
+
+```sh
+W=~/protocol-governed-computing-ri2
+B=$W/pgc-ri2-construction/target/release/construct
+T=$W/pgc-ri2-transformation/tools
+cd $W/pgc-ri2-platforms/platforms/local_unsigned
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
+  --baseline $G registry/<lane>/<KIND>/<FILE>.md
+$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
+```
+
+### 9d. Domain ledgers and lanes
+
+A designer answers one domain ledger per domain, copied from
+`catalogs/DOMAIN_LEDGER_TEMPLATE.md`, and a worker records each confirmed answer in the decision
+log beside it (`doc/DOSSIER_PROCESS.md`). The first command checks a ledger against its template,
+its log and the ledger laws, and prints its state. The second prints the digest of one answer, or
+one item of a list answer, for a new log entry. The third plants one defect at a time and checks
+that the checker finds each.
+
+```sh
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+cd $W/pgc-ri2-domains/collatz_conjecture
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
+python3 -I $T/ledger/ledger.py check ${=L} --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md          # open: 0
+python3 -I $T/ledger/ledger.py digest dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md O-5 3   # item 3 of O-5
+python3 -I $T/tests/ledger_cases.py ${=L} verification/defects/LEDGER_DEFECTS.json | tail -1      # 11 cases, 0 failed
+```
+
+A clean ledger generates the domain's policy lane under `registry/domain-policy/`: the profile, and
+the constitution with one row per rule. A domain arrives policy first: its policy is a change
+against the genesis, and its behavior a later change against that. The generators read the platform
+only from the sealed genesis, through the inspector.
+
+```sh
+I=$W/pgc-ri2-snapshot/target/release/inspect
+B=$W/pgc-ri2-construction/target/release/construct
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+python3 -I $T/generator/generate_policy.py ${=L} registry $I $W/snapshots/$G
+python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/defects/POLICY_DEFECTS.json | tail -1    # 2 cases, 0 failed
+```
+
+The same ledger generates the behavior lane under `registry/domain-behavior/`. `--before-checks`
+leaves out the runtime bindings, which arrive after the component checks (section 9e). Seal the
+behavior against the domain's sealed policy, `P`. The last command plants behavior defects and
+proposes each one against the sealed policy.
+
+```sh
+python3 -I $T/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --before-checks
+P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY"' $W/snapshots/*/root.json)))
+python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
+  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
+$B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
+python3 -I $T/tests/change_cases.py $B registry $W/snapshots $P verification/defects/BEHAVIOR_DEFECTS.json | tail -1  # 8 cases, 0 failed
+```
+
+Generate the run cases. The tool checks every case against the generated rules first, and the
+second command plants mistranslated rules one at a time.
+
+```sh
+python3 -I $T/generator/generate_cases.py ${=L} registry verification/RUN_CASES_COLLATZ_CONJECTURE.json
+python3 -I $T/tests/case_defects.py ${=L} registry verification/defects/CASE_DEFECTS.json | tail -1    # 6 cases, 0 failed
+```
+
+After the bindings and the run (sections 9e and 7), write the derivation record and read the three
+measures. Derivation refuses an element that differs from its regeneration, one no generator
+wrote, and a record whose bytes do not match its name. `R` names each component-check record
+section 9e printed, as `R="$W/evidence/<record>.json …"`, and `RR` the `run_cases` record section 7
+printed, as `RR=$W/evidence/<record>.json`. Derivation prints `collatz_conjecture is complete` once
+every measure is full.
+
+```sh
+python3 -I $T/generator/derivation.py ${=L} registry $I $W/snapshots/$G verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
+python3 -I $T/tests/derivation_cases.py ${=L} registry $I $W/snapshots/$G verification/defects/DERIVATION_DEFECTS.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
+```
+
+### 9e. Components and bindings
+
+Each component is a Rust crate beside its owner, built as a core WebAssembly module (D22). Its
+`rust-toolchain.toml` pins the compiler, so a rebuild gives the same digest. A planted defect builds
+from the same crate with a feature, into its own target folder.
+
+```sh
+. "$HOME/.cargo/env"
+W=~/protocol-governed-computing-ri2
+D=$W/pgc-ri2-domains/collatz_conjecture
+K=$D/implementation/work_out_the_sequence
+# The same module digest on every machine: map the standard library's local paths back to /rustc/<commit>.
+export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
+(cd $K && cargo build --target wasm32-unknown-unknown --release)
+(cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
+A=$D/implementation/append_the_run
+(cd $A && cargo build --target wasm32-unknown-unknown --release)
+M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
+(cd $M && cargo build --target wasm32-unknown-unknown --release)
+```
+
+The component checks run each module against its declaration in the domain's sealed behavior
+snapshot `S`, and against every run case that reaches it, then write a record to `evidence/` named
+by its digest. A side effect reaches the world only through the platform's effect module (D23), so
+its check takes that module too, and runs the input sets its owner gives, each on fresh scratch
+stores. Fuel caps each run. Each command prints `passed, bindable`, and exits 0 only on a pass.
+
+```sh
+cd $D
+S=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BEHAVIOR"' $W/snapshots/*/root.json)))
+$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
+$W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCS_APPEND_THE_RUN $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
+```
+
+Once both components pass, the generator writes one runtime binding per M-1 answer, from the
+passing record `R` names for that capability. Each binding names the module digest, and the record
+as provenance. Construction admits it on its declaration alone, and never reads evidence (AI-15).
+Construction copies each module from `modules/` into the snapshot as a component leaf, so copy the
+modules there first. Seal the bindings as a change against the behavior.
+
+```sh
+mkdir -p $W/modules
+for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/modules/$(shasum -a 256 $f | cut -c1-64).wasm; done
+T=$W/pgc-ri2-transformation/tools
+I=$W/pgc-ri2-snapshot/target/release/inspect
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
+G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+python3 -I $T/generator/generate_behavior.py ${=L} registry $I $G --checks ${=R}
+python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
+  construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.yaml
+$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
+```
+
+## 10. Clean to ground zero
+
+This block deletes everything a machine wrote, and keeps everything a person wrote. It deletes:
+
+- every file git ignores in every repository: the Rust build folders, the Python caches, the reading
+  views and the Finder files;
+- the produced set at the workspace's top: `snapshots/`, `evidence/`, `modules/` and `state/`;
+- every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
+  proposals, run cases and derivation record.
+
+It keeps the dossiers, the authored platform registry, the component source, the case requests, the
+planted defects, the catalogs, the tools, the machine source and the documents. Section 3 rebuilds
+the rest.
+
+```sh
+W=~/protocol-governed-computing-ri2
+cd $W
+for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
+find $W -name .DS_Store -not -path "$W/.venv/*" -delete
+rm -rf $W/snapshots $W/evidence $W/modules $W/state
+rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
+rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
+for d in collatz_conjecture address_book webmail book_library crypto_wallet; do
+  D=$(echo $d | tr a-z A-Z)
+  rm -rf pgc-ri2-domains/$d/registry pgc-ri2-domains/$d/construction_proposals
+  rm -f pgc-ri2-domains/$d/verification/RUN_CASES_$D.json pgc-ri2-domains/$d/verification/DERIVATION_$D.json
+done
+```
+
+To bring back the committed generated files without rebuilding, run
+`git -C pgc-ri2-platforms checkout -- . && git -C pgc-ri2-domains checkout -- .` from the workspace.
+
+## 11. Cut an instance
 
 An instance is one consistent state of every repository (`.github/INSTANCES.md`). Cutting instance
 `N` gives `main` one more commit holding `dev/<N>`'s tree, tags it `instance-<N>` in every
 repository, and moves development to `dev/<N+1>`. First add the instance's section to
 `.github/INSTANCES.md` on `dev/<N>`, and commit it. Then set `N`, and `D` to the one-line
-description that section starts with, and run the block.
-`git read-tree -u --reset` makes the files and the index match `dev/<N>` exactly, including the
-files it deleted.
+description that section starts with, and run the block. `git read-tree -u --reset` makes the files
+and the index match `dev/<N>` exactly, including the files it deleted.
 
 ```sh
-N=2
-D="the platform local_unsigned and the domain collatz_conjecture, claiming the profile platform::PPNP_LOCAL_UNSIGNED"
+N=3
+D="<the one-line description from .github/INSTANCES.md>"
 cd ~/protocol-governed-computing-ri2
 for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
 git -C $r checkout -q main
@@ -623,23 +624,6 @@ git -C $r push origin --delete dev/$N
 done
 ```
 
-## 10. Set up a new machine
-
-```sh
-mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
-for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
-  git clone -b dev/1 https://github.com/protocol-governed-computing-ri2/$r.git
-done
-mkdir -p snapshots evidence
-/opt/homebrew/opt/python@3.12/bin/python3.12 -m venv .venv
-curl https://sh.rustup.rs -sSf | sh
-mkdir -p ~/protocol-governed-computing-standards && cd ~/protocol-governed-computing-standards
-git clone git@github.com:protocol-governed-computing-standards/standards.git
-```
-
-Then build everything (section 3), and redraft and reseal the genesis (section 6). The Python tools
-use only the standard library, so the environment needs no package.
-
 ## Reference
 
 ### The workspace
@@ -649,16 +633,16 @@ git, and nobody runs `git` at the workspace root.
 
 | Folder | Holds |
 |---|---|
-| `.github/` | This runbook, and what applies to every repository |
-| `pgc-ri2-transformation/` | The architecture, the SOTU, the shared catalogs and the Python tools. The tools hold no content |
-| `pgc-ri2-platforms/` | One folder per platform, such as `local_unsigned/`, in the five folders below |
+| `.github/` | The architecture, this runbook, the regression, and what applies to every repository |
+| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, and the documents: the design, the roadmap and the SOTU. The tools hold no content |
+| `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-domains/` | One folder per domain, such as `collatz_conjecture/`, in the five folders below |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
-| `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as four Rust crates |
+| `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
 | `state/` | What runs keep: the platform's intent log and debug log, and each domain's bound places |
-| `snapshots/` | Sealed snapshots, each in a folder named by its identity |
+| `snapshots/` | Sealed snapshots, each in a folder named by its identity, and `successors/`, the one head of each chain |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 
@@ -666,11 +650,11 @@ Every platform and every domain folder has the same five folders, grouped by who
 
 | Folder | Holds | Who writes it |
 |---|---|---|
-| `dossier/` | The definition: a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
+| `dossier/` | The definition: a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The capability implementer |
+| `implementation/` | One folder per component, holding its Rust source | The generators for a store module. The capability implementer for the rest |
 | `construction_proposals/` | What construction takes, one file per sealing | `draft_proposal.py` |
-| `verification/` | The proof: a domain's run cases and derivation record, and `defects/`, the planted defects | The tools, from the dossier and registry. People write the defects |
+| `verification/` | The proof: a domain's case requests, run cases and derivation record, and `defects/`, the planted defects | The tools, from the dossier and registry. People write the case requests and the defects |
 
 Construction writes `snapshots/` and `evidence/`. Nobody edits or commits them, and anyone can
 rebuild them from the proposals. The standard lives outside the workspace, in its own
@@ -683,16 +667,23 @@ organization. RI-2 cites it by revision and never copies it.
 | `check_lanes.py` | The Python reference checker admits the genesis proposal |
 | `parity.py` | The Python checker and the Rust construction write the same report for the genesis and for every planted defect, and each defect is refused under the row it should name |
 | `baseline_cases.py` | A change against a sealed snapshot is admitted or refused as the baseline rules say |
+| `construction_cases.py` | What holds by construction's own code holds |
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
 | `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
+| `refusal_coverage.py` | Each condition has a planted defect it refuses, and a lookalike it admits |
+| `ledger_cases.py` | The ledger checker finds each planted ledger defect, and admits each lookalike |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `record_shapes.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
-| `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
+| `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted module |
+| `release_cases.py` | A release verifies, runs from an empty folder, and refuses each altered or missing member, down its chain |
+| `head_cases.py` | Construction reseals the same successor, and refuses a second head |
+| `measures.py` | The four measures: law coverage, defect detection, mutation detection and escapes |
 
 ### Git
 
-- Development happens on `dev/<N>` in every repository, for instance `N`. Nobody commits to
-  `main` directly: `main` holds one commit per instance, tagged `instance-<N>` (section 9).
+- Development happens on `dev/<N>` in every repository. Nobody commits to `main` directly: `main`
+  holds one commit per instance, tagged `instance-<N>` (section 11).
+- A release tag, `release/<domain>/cr-<n>`, is signed by the owner (section 8).
 - A commit message carries no co-author or tool line. Attribution lives once, in the README of
   `pgc-ri2-transformation`.
