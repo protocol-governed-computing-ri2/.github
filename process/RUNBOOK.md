@@ -213,6 +213,16 @@ done
 
 Then redraft and reseal the genesis (section 6).
 
+`reading_views.py` writes a reading view of every artifact a proposal lists, from its machine
+block alone. With `--compare` it reports each person's `.md` whose prose names an identity or a
+field that its block does not hold. It reports drift and refuses nothing.
+
+```sh
+python3 -I $T/checker/reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
+cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/webmail
+python3 -I $T/checker/reading_views.py views construction_proposals/WEBMAIL_POLICY.yaml construction_proposals/WEBMAIL_BEHAVIOR.yaml construction_proposals/WEBMAIL_BINDING.yaml
+```
+
 ## 6. Redraft and reseal the genesis
 
 Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
