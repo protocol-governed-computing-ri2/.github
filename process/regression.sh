@@ -274,7 +274,7 @@ check "one command builds crypto_wallet's first release, the participants" "^20 
 check "the first release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
 CWR0=$(field release)
 check "the first release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWR0 --fuel $FUEL
-check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md$" bash -c "ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
+check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md$" bash -c "LC_ALL=C ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
 OUT=$(python3 -I $T/build/build.py domain $CW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $TMP/releases/$CWR0 2>&1)
 check "change request 1 builds the wallets on the first release" "^executable snapshot " printf '%s\n' "$OUT"
 check "the change request passes every run case, old and new" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
