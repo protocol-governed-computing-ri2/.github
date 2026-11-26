@@ -50,6 +50,9 @@ PR=$PL/implementation/store_records
 WI=$WM/implementation
 WRC=$WM/verification/RUN_CASES_ADDRESS_BOOK.json
 WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
+WE=$W/pgc-ri2-domains/webmail
+WEL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WE/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WE/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+WEOPS="list_inbox open_message mark_message send_message"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
@@ -85,7 +88,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -97,7 +100,7 @@ if [ "$MODE" = --clean ]; then
   done
   (cd $W && tar cf - $GENERATED) | (cd $TMP/retired/before && tar xf -)
   for g in $GENERATED; do rm -rf "${W:?}/$g"; done
-  mkdir -p $W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals
+  mkdir -p $W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals $WE/registry $WE/construction_proposals
   find $W/pgc-ri2-* -type d \( -name target -o -name views \) -prune -exec rm -rf {} +
   check "nothing generated is left" "^none$" bash -c "cd $W && ls $GENERATED 2>/dev/null | grep -v ':$' | grep -c . | sed 's/^0$/none/'"
 fi
@@ -105,6 +108,7 @@ echo "== machines"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
 check "execution builds and tests" "29 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "the mail client passes its tests against the stand-in" "11 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
 echo "== the platform, with one command"
 BEFORE=$(ls $SNAP | wc -l)
@@ -175,8 +179,43 @@ done
 if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(ls $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-check "the Collatz binding holds each module it binds as a component leaf" "^4$" bash -c "ls $SNAP/$B/components/*/*.wasm | wc -l | tr -d ' '"
+check "the Collatz binding holds each module it binds as a component leaf" "^5$" bash -c "ls $SNAP/$B/components/*/*.wasm | wc -l | tr -d ' '"
 check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $SNAP/$B collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
+
+echo "== webmail, with one command"
+OUT=$(python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $INTO 2>&1)
+check "one command builds webmail to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
+check "webmail passes every run case against the stand-in mail server" "^19 of 19 cases pass their run" printf '%s\n' "$OUT"
+check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
+check "each webmail component passes its checks" "^4$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* webmail::DBCS_'" _ "$OUT"
+WEB=$(field binding)
+check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
+check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
+check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/generator/generate_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
+check "a webmail list reads the inbox through the observing door" '"serves":"observe_external"' \
+  $I $SNAP/$WEB --evidence $EVID platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
+# the webmail page: first start, then the inbox, a message, a mark and a send, against a stand-in
+PORT=7897
+cat > $TMP/mailbox.json <<'JSON'
+{"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
+JSON
+$X/serve $SNAP/$WEB --state $TMP/mail_state --evidence $TMP/mail_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
+SERVER=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
+check "the webmail page serves its own snapshot" "serving snapshot $WEB" cat $TMP/serve_webmail.log
+check "at first start the page asks for the mailbox" "App password" curl -s http://127.0.0.1:$PORT/
+$X/stand-in $TMP/mailbox.json --secrets $TMP/mail_state/webmail/mailbox.secrets >$TMP/stand_in.log 2>&1 &
+STANDIN=$!
+for _ in 1 2 3 4 5 6 7 8 9 10; do [ -f $TMP/mail_state/webmail/mailbox.secrets ] && break; sleep 0.3; done
+check "the inbox lists Ann's message as unread" '<tr class="unread"><td>Ann &lt;ann@example.org&gt;</td>' curl -s http://127.0.0.1:$PORT/
+check "a message shows its text" "<pre>Shall we meet at noon" curl -s "http://127.0.0.1:$PORT/message?message=1"
+mpost() { curl -s --data-urlencode "operation=$1" --data-urlencode caller=Owner "${@:2}" http://127.0.0.1:$PORT/run; }
+check "marking it read is accepted" "<strong>Marked</strong>" mpost webmail.mark_message --data-urlencode in.message=1 --data-urlencode in.mark=read
+check "marking it read again changes nothing" "No change: the message already has that mark." mpost webmail.mark_message --data-urlencode in.message=1 --data-urlencode in.mark=read
+check "a message is sent" "<strong>Sent</strong>" mpost webmail.send_message --data-urlencode in.to=friend@example.org --data-urlencode in.subject=Hi --data-urlencode "in.text=Hello there"
+check "no webmail record holds message content" "^0$" bash -c "grep -l 'Shall we meet\|Lunch on Friday\|Hello there\|friend@example.org' $TMP/mail_evidence/*.json | wc -l | tr -d ' '"
+kill $SERVER $STANDIN 2>/dev/null
+wait $SERVER $STANDIN 2>/dev/null
 
 echo "== platform"
 cd $PL
@@ -219,7 +258,7 @@ WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
-check "address_book ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
+check "address_book ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
 check "address_book law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/address_book_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
@@ -304,7 +343,7 @@ fi
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi

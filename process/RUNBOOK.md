@@ -69,6 +69,8 @@ rm -rf pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conje
 rm -f pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json
 rm -rf pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals
 rm -f pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json
+rm -rf pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals
+rm -f pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json
 ```
 
 To bring back the committed generated files without rebuilding, run
@@ -88,6 +90,7 @@ PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/build/build.py platform $PL --workspace $W
 python3 -I $T/build/build.py domain $W/pgc-ri2-domains/collatz_conjecture --platform $PL --workspace $W
 python3 -I $T/build/build.py domain $W/pgc-ri2-domains/address_book --platform $PL --workspace $W
+python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $PL --workspace $W
 ```
 
 | System | Stages |
@@ -450,6 +453,64 @@ W=~/protocol-governed-computing-ri2
 B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_BINDING"' $W/snapshots/*/root.json)))
 $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
 ```
+
+## 8d. Webmail
+
+Webmail reads and sends mail from one Gmail account. Its four operations reach the mailbox through
+the platform's two doors to the outside: `PBCS_OBSERVE_EXTERNAL` lists and opens, and
+`PBCS_MUTATE_EXTERNAL` marks and sends. The runtime opens the mailbox from its secrets file,
+`state/webmail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Build it with
+section 0b. Its run cases reach a stand-in mail server on `127.0.0.1`, so they need no network.
+
+**Try it offline.** `stand-in` serves a mailbox from a JSON file and writes the secrets file that
+reaches it. It refuses to overwrite an existing secrets file. Use a scratch state folder, so the
+live `state/` keeps no stand-in:
+
+```sh
+W=~/protocol-governed-computing-ri2
+X=$W/pgc-ri2-execution/target/release
+B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"WEBMAIL_BINDING"' $W/snapshots/*/root.json)))
+S=$(mktemp -d)
+cat > $S/mailbox.json <<'EOF'
+{"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
+EOF
+$X/stand-in $S/mailbox.json --secrets $S/state/webmail/mailbox.secrets &
+$X/serve $B --state $S/state --evidence $S/evidence --fuel 100000000
+```
+
+Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
+
+**Smoke test against Gmail.** This is manual, because it needs a real account and the network.
+
+1. In the Google Account, turn on 2-Step Verification, and create an app password under Security,
+   then App passwords. Check that IMAP is on in Gmail's settings.
+2. Serve webmail against the live state. A new state has no `state/webmail/mailbox.secrets`:
+
+   ```sh
+   W=~/protocol-governed-computing-ri2
+   B=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"WEBMAIL_BINDING"' $W/snapshots/*/root.json)))
+   $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
+   ```
+
+3. Open http://127.0.0.1:7879/. The first-start page asks for your name, Gmail address and app
+   password, and writes the secrets file, readable by you alone.
+4. Check each operation:
+   - the inbox lists the newest 50 messages, with their unread, flagged and attachment marks;
+   - opening a message shows its text, and the message stays unread in Gmail;
+   - **Mark read** marks it read in Gmail, and a second **Mark read** says no change;
+   - sending a message to yourself puts it in Gmail's Sent folder and in the inbox.
+5. Check that no record holds content. Replace the words with a subject and an address you used:
+
+   ```sh
+   grep -l 'Lunch on Friday\|you@gmail.com' $W/evidence/*.json | wc -l    # prints 0
+   ```
+
+To set the mailbox up again, delete `state/webmail/mailbox.secrets` and reload the page.
+
+**The intent log holds what a send asked.** The platform writes each change's intent to
+`state/platform/intents_and_receipts` before it reaches Gmail, so it can reconcile an uncertain
+outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
+`state/`, never in `evidence/`.
 
 ## 9. Cut an instance
 
