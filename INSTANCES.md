@@ -166,3 +166,119 @@ Every constitution restates the standard at revision `06749db`.
   waits for the owner.
 - **24 rows whose proof is still a test to write,** and the independent conformance checker,
   `pgc-ri2-conformance`.
+
+---
+
+## Instance 3
+
+`instance-3`: the platforms `local_unsigned` and `signed_federated`, and the domains
+`collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet`.
+
+**Two profiles from one template, five domains, releases in a chain, and signed snapshots.** Every
+domain is generated from its ledger. crypto_wallet ships two releases, the second built on the
+first. `signed_federated` signs every snapshot with the operator's key, and crypto_wallet's first
+release builds on it unchanged.
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The design (`doc/DESIGN.md`, decisions D1 to D40), the dossier process, the release package, the ledger templates, the lane map and the capability map, and the tools: `ledger/`, `generator/`, `checker/`, `tests/`, `build/` and `release/` |
+| `pgc-ri2-platforms` | The shared policy registry. `local_unsigned`: one machine, no signing. `signed_federated`: several node roles, no external effects, every snapshot signed. Each platform's 19 lane artifacts are generated from its seeds |
+| `pgc-ri2-domains` | `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet`, each generated from its ledger. crypto_wallet holds change request 1 |
+| `pgc-ri2-construction` | Admission, the baseline rules with removal, sealing, one head per system, signing, and acceptance |
+| `pgc-ri2-snapshot` | The snapshot format with the operator's signature, the inspector with release verification and tracing, and the condition language |
+| `pgc-ri2-execution` | The WebAssembly host, the component checks, run cases end to end, the runtime with its record store and its identity and link checks, the mail client, and the web edge. Every node verifies a signed snapshot |
+| `.github` | The architecture, the runbook, the regression and this manifest |
+
+### Snapshots
+
+Each snapshot seals against the one named before it. A clean rebuild must give every identity
+below. `signed_federated`'s snapshots also carry the operator's signature, which a new key changes
+and which no identity covers.
+
+| Proposal | Snapshot identity | Leaves |
+|---|---|---|
+| `GENESIS_LOCAL_UNSIGNED` | `32129a78cf384c15c54c37a0c39054ee8240ebcd3be1f81b85e1ad60740d7941` | 102 |
+| `COLLATZ_CONJECTURE_POLICY` | `a28d471214a0bdbcde00ecded4ea413fdf4ff158463b9f861c6df1157d495943` | 104 |
+| `COLLATZ_CONJECTURE_BEHAVIOR` | `f540776324fee21486a49a02f8a27da111ea8b17b2d8da3f9c40bcba632f55ec` | 114 |
+| `COLLATZ_CONJECTURE_BINDING` | `60d9b105fa7d8160d22ef8eea92cb5329919eda79942c7fab12b208e4bb5a0e8` | 118 |
+| `ADDRESS_BOOK_POLICY` | `0dc2f20e9a27d7f6260346b3173a7a7f6f6cbe86e2710823c02fc530fcfada21` | 108 |
+| `ADDRESS_BOOK_BEHAVIOR` | `9ad0cfcf7e6357a078b4f2ee9dabacf8479514ffe5a730f343a53e0c083587c9` | 184 |
+| `ADDRESS_BOOK_BINDING` | `6bc802d08feed8af05c5e3657b935d4328590f51e8b876211c0e40ba9763b580` | 208 |
+| `WEBMAIL_POLICY` | `40974425e006afd411560c4504ed4e463332af86ad6438449c608c5ea3f84544` | 104 |
+| `WEBMAIL_BEHAVIOR` | `b29d70e3d951f7ff60da8929637b6d45814e8eba69e5138c43e71784706a56d7` | 131 |
+| `WEBMAIL_BINDING` | `ebc92f467502c2e0bcd1e7e244b1f1b977f4cd9a5bb68b6d3b94df23cbfccf26` | 139 |
+| `BOOK_LIBRARY_POLICY` | `0ad6bc82dc0ebfeedbca8746b849b2a4077c6dfd3eaac0f489d4ac3a3ef636cd` | 109 |
+| `BOOK_LIBRARY_BEHAVIOR` | `7e51bf60010be73a3b6defc4a20ce4bfe2c83cea96092d5436a17568a2505a05` | 184 |
+| `BOOK_LIBRARY_BINDING` | `c5e4cd2a9869ada1a68e5de364687a18ab4d73bdb6058d7da096c4dbec56ffce` | 204 |
+| `CRYPTO_WALLET_POLICY`, change request 0 | `b1ce239c89b14a129f318129e6803bdbb2ae19c832a88f8fac3bf1ea627a6b5b` | 105 |
+| `CRYPTO_WALLET_BEHAVIOR`, change request 0 | `dcf8802eaecce8395a441849366568f1e92815bf6ccf0e6d6884000c27fe863d` | 136 |
+| `CRYPTO_WALLET_BINDING`, change request 0 | `49901ba838f7cc392ef1b268a882c26453d30ed90b2c3026a4793f0319a58a95` | 144 |
+| `CRYPTO_WALLET_POLICY`, change request 1 | `f80c1b53000e9b806389b258b689e78e4e78c454e6481e180bb21a308d1340ea` | 146 |
+| `CRYPTO_WALLET_BEHAVIOR`, change request 1 | `c73b53e29c5dec5bc7c0861757586694afc124025ff904b1b164d445671970e8` | 156 |
+| `CRYPTO_WALLET_BINDING`, change request 1 | `2a13e276062f5dcc75f795c2045fcb817ac82b5c1c489ec743204faf2bb26beb` | 160 |
+| `GENESIS_SIGNED_FEDERATED` | `5b781b9acc02fba5f3d4a6587a83aab70e671ef170d3c75ee450ff9db0a1d04f` | 98 |
+
+### Modules
+
+| Component | Module digest |
+|---|---|
+| `platform::PBCS_MUTATE_EXTERNAL` | `4d8c622ec2c4ade0c7c12f5dfa656d43ef9dc870d51f67f4a3e32cd0c1c923e8` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `platform::PBCS_STORE_RECORDS` | `8210c24f928d869abfde0fd8fd67b54cebc9099b5975c7fc5034f2074595b285` |
+| `collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE` | `40c35645816fee421576f7418f6fbafd0a2551e209a8f0389cd1dde24bffcdef` |
+| `collatz_conjecture::DBCS_APPEND_THE_RUN` | `df41baa91434ebe38b08e257ac5731b556ac02c9d36234ba06e74b867148ef50` |
+| `address_book::DBCS_SIGN_IN` | `9fee68e83858add9be930650c84b9760858cf516b2a45b18f23c70fdee5000ce` |
+| `address_book::DBCS_ADD_CONTACT` | `1b50478a0d2684119135d40bb3048d7559d143a6a9473a5411835d63293b3733` |
+| `address_book::DBCS_VIEW_CONTACT` | `f5ea4e966f648598aaa72715bd1992312047a0646c3d20e9ae208ad07875ae35` |
+| `address_book::DBCS_LIST_CONTACTS` | `d12ed8efa542809516d7185b724d3ae285c4650115d2b8b1137434ab029bac08` |
+| `address_book::DBCS_CHANGE_CONTACT` | `2e7965df39654183dbbfc9614aba359d0e4dc90d22d57edc1f521dbe8e131406` |
+| `address_book::DBCS_REMOVE_CONTACT` | `ff279bf671061b5451144f1eb0c649ac69bb4ac5d4541dd7907c36e8ab16ab43` |
+| `address_book::DBCS_CREATE_GROUP` | `a615f1fbb52ea94073bc7037ccbd3a79432acf905acb4f44029df1716b4ff417` |
+| `address_book::DBCS_REMOVE_GROUP` | `0df9e49ba52812d6e09a2fe302cc7323a3110062bf747a77c70ce409e24000d4` |
+| `address_book::DBCS_ADD_CONTACT_TO_GROUP` | `1244974255a74714f969a5efb2f38ba8aa2d25a565c789ebfac4f88e9f67a298` |
+| `address_book::DBCS_REMOVE_CONTACT_FROM_GROUP` | `0d9530e711e8962fa3e3636adc67a05a5ea624badc252748c7f55ba8c5e61b08` |
+| `address_book::DBCS_LIST_GROUPS` | `eb0dcedfc320c4369ed668895f6bc481708c813ab51d27406137fb917af3fd97` |
+| `address_book::DBCS_REVIEW_ACTIVITY` | `811bc77719edc0cb04f0014bd447912caf87e95f435e0d17dbd20e5f76153aa1` |
+| `webmail::DBCS_LIST_INBOX` | `90bb632fac5cff54d7752e4094fc8d3290a6b23700da12f151872af6dd59e5a8` |
+| `webmail::DBCS_OPEN_MESSAGE` | `6c348b470b461c8bad8966a48a835c4abcc412e3caa48546d08ad295c3ee375d` |
+| `webmail::DBCS_MARK_MESSAGE` | `b31363041e02ccfc492aadbd4c923fbea21930edebd479b8a77d1db480fec8f8` |
+| `webmail::DBCS_SEND_MESSAGE` | `0e620fd3264a75f141ef71e1a10e121325e2c76544db6b98c7aed9e39f0857a6` |
+| `book_library::DBCS_REGISTER_BOOK` | `11ba986d6d211f0a4c403658a95193a87e3e4a17ece930a16232de8886aee26d` |
+| `book_library::DBCS_REGISTER_ADDITIONAL_EDITION` | `e4dce39439c9900cf0c8448412cfe95ee38b78fc92a8d05139877f1f211cc4fc` |
+| `book_library::DBCS_REGISTER_PHYSICAL_COPY` | `ae63c9f1f685e9de4c0f17513ac5dabec31f92cd1a5fe36ddb19be0e9f905c28` |
+| `book_library::DBCS_RETRIEVE_BOOK_DETAILS` | `8554a2f489631aba9e76e4c7c1d2dbf4b252491c16c5dc31fe006573b7db0c77` |
+| `book_library::DBCS_SEARCH_CATALOG` | `ae8c7b37b0d0d8482e47b1ab4ae4727df4656cfd54eedabdf7168c9867d25622` |
+| `book_library::DBCS_UPDATE_BIBLIOGRAPHIC_INFORMATION` | `c475a801a5c53ff7fe6944d6fc6d46e2e798d495b9c0d43979990c977dbe715f` |
+| `book_library::DBCS_RETIRE_BOOK_RECORD` | `517de43881bbaa50c785e9993ea1e2c3b35a12442531446953f881d85a0f7ef0` |
+| `book_library::DBCS_REINSTATE_BOOK_RECORD` | `8506555cbb0ba53fc23ceebb9a343e8905b1c09451af96d5b745f4c0005332b8` |
+| `book_library::DBCS_RETIRE_PHYSICAL_COPY` | `bf43d16847b5f89d2023f3b5f16d01f6e11554a3a94e322f68dc2dd76d58bbf3` |
+| `book_library::DBCS_REINSTATE_PHYSICAL_COPY` | `98bab771be26b1bdc4b08a92316f9473ec99aaee9b2e850a9c88c7585c41a4c3` |
+| `crypto_wallet::DBCS_REGISTER_PARTICIPANT` | `c0c82745cd6bf99d9c390dad6bea9d9efe54d51f87737022e86313e4e9758914` |
+| `crypto_wallet::DBCS_ACCEPT_PARTICIPANT` | `5026afe89eeb85653868f104423d01598a3f6b77b2dbda218d1428e1433c760a` |
+| `crypto_wallet::DBCS_REJECT_PARTICIPANT` | `45038d4af5135c3f809ac75a747a917acbf07d020cf7cc72f29245724891c4e2` |
+| `crypto_wallet::DBCS_LIST_PARTICIPANTS` | `be4a0dbb55b9ba30d081a9149f1a2969aa0e64658412755d03d91a6ab3dd22dd` |
+| `crypto_wallet::DBCS_CREATE_WALLET` | `1f86b621716296351aa2b0a9e2bc1b0df320c6f0774f3228ebaab552dffe11d1` |
+| `crypto_wallet::DBCT_DERIVE_THE_ADDRESS` | `113ccf32a60d990a6c650a68ebeffccf45671f9d39199a6e7726f18981ff73d4` |
+
+Each component's `rust-toolchain.toml` pins its compiler, so a rebuild gives the same digest.
+
+### Standard
+
+Every constitution restates the standard at revision `06749db`.
+
+### Regression
+
+| Mode | Result |
+|---|---|
+| scratch | 215 of 215 |
+
+The four measures: 13 of 13 laws have a planted defect, 372 of 372 planted defects are refused, 43
+of 43 removed rules are noticed, and no defect escapes unplanned.
+
+### Not in this instance
+
+- **A real federation.** `signed_federated` runs every node role in one process.
+- **Signed releases.** A release package does not carry the signatures yet.
+- **The independent conformance checker,** `pgc-ri2-conformance`, and standard revision `v2`.
