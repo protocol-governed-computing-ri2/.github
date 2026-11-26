@@ -70,6 +70,22 @@ done
 
 crypto_wallet holds a change request, so it builds as a release chain (section 8).
 
+**A signed platform.** `signed_federated`'s profile asks for a signed manifest (A-7, A-15). Its
+build makes the operator key the first time, in the store's `state/keys/signed_federated.key`, and
+signs every snapshot it seals. Each runtime binary and `construct --accept` then verifies the
+signature against `--trust state/keys/signed_federated.pub`. A domain builds on it as on any
+platform, unchanged, when the platform offers every capability the domain uses:
+
+```sh
+python3 -I $T/build/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
+mkdir -p /tmp/promoted/crypto_wallet/registry /tmp/promoted/crypto_wallet/construction_proposals
+rsync -a --exclude target $W/pgc-ri2-domains/crypto_wallet/dossier $W/pgc-ri2-domains/crypto_wallet/implementation \
+  $W/pgc-ri2-domains/crypto_wallet/verification /tmp/promoted/crypto_wallet/
+rm /tmp/promoted/crypto_wallet/dossier/CR_1_*
+python3 -I $T/build/build.py domain /tmp/promoted/crypto_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
+  --workspace $W --into /tmp/signed
+```
+
 | System | Stages |
 |---|---|
 | Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
@@ -641,8 +657,8 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
-| `state/` | What runs keep: the platform's intent log and debug log, and each domain's bound places |
-| `snapshots/` | Sealed snapshots, each in a folder named by its identity, and `successors/`, the one head of each chain |
+| `state/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
+| `snapshots/` | Sealed snapshots, each in a folder named by its identity; `successors/`, the one head of each chain; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 

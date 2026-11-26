@@ -183,6 +183,8 @@ cd $D
 for s in $SNAP/*; do
   # the store keeps each chain's successors beside the snapshots (RP7); they are no snapshot
   [ "$(basename $s)" = successors ] && continue
+  # and the operator's signatures, each over a snapshot's identity (A-7, A-15)
+  [ "$(basename $s)" = signatures ] && continue
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
 done
 if [ "$MODE" = --live ]; then
@@ -340,6 +342,30 @@ for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT
   check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $SNAP --evidence $TMP/removes/evidence; true"
 done
 check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
+
+echo "== signed_federated: signed snapshots, and a domain promoted unchanged"
+SF=$W/pgc-ri2-platforms/platforms/signed_federated
+PM=$TMP/promoted/crypto_wallet
+mkdir -p $PM/registry $PM/construction_proposals
+rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $PM/
+rm -f $PM/dossier/CR_1_*
+OUT=$(python3 -I $T/build/build.py domain $PM --platform $SF --workspace $W --into $TMP/signed 2>&1)
+check "crypto_wallet's first release builds on the signed platform, and passes every run case" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
+check "the promoted release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
+PB=$TMP/signed/snapshots/$(field binding)
+check "every snapshot on the signed platform carries the operator's signature" "^4$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
+check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DBRB_ACCEPT_PARTICIPANT DBRB_LIST_PARTICIPANTS DBRB_REGISTER_PARTICIPANT DBRB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
+check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
+$CB --keygen $TMP/other_operator >/dev/null
+check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
+check "acceptance verifies the signature against the trusted key" "^accepted snapshot" bash -c "$CB --accept $PB --trust $TMP/signed/state/keys/signed_federated.pub | tail -1"
+check "acceptance refuses a signed snapshot without a trusted key" "give --trust" bash -c "$CB --accept $PB; true"
+mkdir -p $TMP/forged/snapshots/signatures && cp -R $PB $TMP/forged/snapshots/ && python3 -I -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['signature']=s['signature'][::-1]; open(sys.argv[2],'w').write(json.dumps(s, separators=(',',':'), sort_keys=True))" $TMP/signed/snapshots/signatures/$(basename $PB).json $TMP/forged/snapshots/signatures/$(basename $PB).json
+check "acceptance refuses a signature that does not hold" "does not hold" bash -c "$CB --accept $TMP/forged/snapshots/$(basename $PB) --trust $TMP/signed/state/keys/signed_federated.pub; true"
+CZ=$TMP/promoted/collatz_conjecture
+mkdir -p $CZ/registry $CZ/construction_proposals
+rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
+check "a domain that needs a capability the platform lacks is refused before anything runs" "imports mutate_external, and 0 platform capabilities serve it" bash -c "python3 -I $T/build/build.py domain $CZ --platform $SF --workspace $W --into $TMP/signed_collatz 2>&1; true"
 
 echo "== platform"
 cd $PL
