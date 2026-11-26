@@ -43,13 +43,13 @@ X=$W/pgc-ri2-execution/target/release
 SPEC=~/protocol-governed-computing-standards/standards/spec
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 D=$W/pgc-ri2-domains/collatz_conjecture
-WM=$W/pgc-ri2-domains/webmail
-WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WM/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
+WM=$W/pgc-ri2-domains/address_book
+WL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md $WM/dossier/DOMAIN_DECISIONS_ADDRESS_BOOK.md"
 K=$D/implementation/work_out_the_sequence
 PR=$PL/implementation/store_records
 WI=$WM/implementation
-WRC=$WM/verification/RUN_CASES_WEBMAIL.json
-WCR=$WM/verification/CASE_REQUESTS_WEBMAIL.md
+WRC=$WM/verification/RUN_CASES_ADDRESS_BOOK.json
+WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
@@ -85,7 +85,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -129,45 +129,45 @@ P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
 R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
 
-echo "== webmail, with one command"
+echo "== address_book, with one command"
 OUT=$(python3 -I $T/build/build.py domain $WM --platform $PL --workspace $W --into $INTO 2>&1)
-check "one command builds webmail to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
-check "webmail passes every run case end to end" "^21 of 21 cases pass their run" printf '%s\n' "$OUT"
-check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
+check "one command builds address_book to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
+check "address_book passes every run case end to end" "^21 of 21 cases pass their run" printf '%s\n' "$OUT"
+check "address_book is complete on all three measures" "^address_book is complete$" printf '%s\n' "$OUT"
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
-check "the inspector names what writes a contact" '"intent":"webmail::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF identity=webmail::DPOT_CONTACT
-check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"webmail::DBIN_REMOVE_CONTACT","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=webmail::DPOT_CONTACT
+check "the inspector names what writes a contact" '"intent":"address_book::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
+check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"address_book::DBIN_REMOVE_CONTACT","to":"removed"' \
+  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
-check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/webmail_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
-check "webmail run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/webmail_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/webmail_run_cases.json $WRC && echo same"
+check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
+check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
 # the planted defects: each makes one edit to a generated module, which the runtime must catch
 WPL=""
 for f in $WM/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
   M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
   check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $WI $TMP/$N && cd $TMP/$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
-  WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/webmail_$M.wasm"
+  WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/address_book_$M.wasm"
 done
-WS=$TMP/webmail_state
-wrun() { $X/run $SNAP/$WBB "$@" --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL; }
-check "ann signs in, and her account is created" "webmail.sign_in: signed_in" wrun webmail.sign_in --caller ann
-check "ann adds Carol" "contact_added .accepted" wrun webmail.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
-check "bob, who never signed in, is refused" "refused by webmail::DBTI_LIST_CONTACTS#account" wrun webmail.list_contacts --caller bob
-check "ann lists her contacts" "Carol" wrun webmail.list_contacts --caller ann
-cp $WS/webmail/records.json $TMP/records.kept
-sed -i '' 's/Carol/Mallory/' $WS/webmail/records.json
-check "a store changed by hand stops the next run before any step" "differs from its last commit" wrun webmail.list_contacts --caller ann
-cp $TMP/records.kept $WS/webmail/records.json
+WS=$TMP/address_book_state
+wrun() { $X/run $SNAP/$WBB "$@" --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL; }
+check "ann signs in, and her account is created" "address_book.sign_in: signed_in" wrun address_book.sign_in --caller ann
+check "ann adds Carol" "contact_added .accepted" wrun address_book.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
+check "bob, who never signed in, is refused" "refused by address_book::DBTI_LIST_CONTACTS#account" wrun address_book.list_contacts --caller bob
+check "ann lists her contacts" "Carol" wrun address_book.list_contacts --caller ann
+cp $WS/address_book/records.json $TMP/records.kept
+sed -i '' 's/Carol/Mallory/' $WS/address_book/records.json
+check "a store changed by hand stops the next run before any step" "differs from its last commit" wrun address_book.list_contacts --caller ann
+cp $TMP/records.kept $WS/address_book/records.json
 OUT=$($X/run-cases $SNAP/$WBB $WRC --evidence $EVID --fuel $FUEL $WPL 2>&1)
-check "webmail run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
+check "address_book run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
 WRUN=$(record_of "$OUT")
-check "every webmail check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
+check "every address_book check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
 check "the runtime catches every planted defect" "^6$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "bob signs in, and cannot see Carol" "refused by webmail::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB webmail.sign_in --caller bob --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB webmail.view_contact --caller bob contact=1 --state $WS --evidence $TMP/webmail_evidence --fuel $FUEL"
+check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB address_book.sign_in --caller bob --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB address_book.view_contact --caller bob contact=1 --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
@@ -210,7 +210,7 @@ check "behavior defects" "7 cases, 0 failed" python3 -I $T/tests/change_cases.py
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "5 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 
-echo "== webmail semantic model"
+echo "== address_book semantic model"
 KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
 KS="$KD/PPKC_OBJECT_TYPE.md $KD/PPKC_LINK_TYPE.md $KD/PPKC_INTENT.md"
 LL=$T/../catalogs/DOMAIN_LEDGER_LAWS.md
@@ -219,13 +219,13 @@ WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
-check "webmail ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
-check "webmail law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
-check "webmail models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/webmail_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/webmail_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
-check "webmail intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/webmail_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/webmail_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
-check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
-check "staged contracts, webmail models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
-check "webmail model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
+check "address_book ledger checks clean under its laws" "23 of 23 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
+check "address_book law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
+check "address_book intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/address_book_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
+check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
+check "staged contracts, address_book models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
+check "address_book model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
 
 echo "== records"
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
@@ -255,7 +255,7 @@ R="$EVID/$R1.json $EVID/$R2.json"
 RR=$EVID/$RUN.json
 check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
 check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE.json && echo same"
-check "webmail derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $SNAP/$G $TMP/DERIVATION_WEBMAIL.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_WEBMAIL.json verification/DERIVATION_WEBMAIL.json && echo same"
+check "address_book derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $SNAP/$G $TMP/DERIVATION_ADDRESS_BOOK.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_ADDRESS_BOOK.json verification/DERIVATION_ADDRESS_BOOK.json && echo same"
 check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS.json --cases $RC --checks $R --runs $RR
 
 echo "== web"
@@ -268,28 +268,28 @@ check "web page runs start 7" "Shows the sequence" curl -s --data-urlencode oper
 check "web page refuses a foreign Origin" "^403$" curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://elsewhere.example' --data-urlencode operation=collatz.sequence http://127.0.0.1:$PORT/run
 kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
-# the webmail page: built from the snapshot, it reaches the records only through declared operations
+# the address_book page: built from the snapshot, it reaches the records only through declared operations
 PORT=7898
-$X/serve $SNAP/$WBB --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
+$X/serve $SNAP/$WBB --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_address_book.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 post() { curl -s --data-urlencode "operation=$1" --data-urlencode "caller=$2" "${@:3}" http://127.0.0.1:$PORT/run; }
 check "the front page opens a person's page" "Open your page" curl -s http://127.0.0.1:$PORT/
 check "ann's page refuses her views before she signs in" "Not authorized." curl -s "http://127.0.0.1:$PORT/home?caller=ann"
-check "ann signs in through the page" "Signed in" post webmail.sign_in ann
-check "ann adds Carol through the page" "Contact added" post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
-check "a second Carol is refused with its declared message" "Another contact already uses this email address." post webmail.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
-check "ann creates Family through the page" "Group created" post webmail.create_group ann --data-urlencode in.group_name=Family
-check "ann adds Carol to Family through the page" "Contact added to group" post webmail.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
-check "adding Carol again says no change" "No change: the contact is already in this group." post webmail.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
+check "ann signs in through the page" "Signed in" post address_book.sign_in ann
+check "ann adds Carol through the page" "Contact added" post address_book.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
+check "a second Carol is refused with its declared message" "Another contact already uses this email address." post address_book.add_contact ann --data-urlencode in.contact_name=Carol --data-urlencode in.email_address=carol@example.org
+check "ann creates Family through the page" "Group created" post address_book.create_group ann --data-urlencode in.group_name=Family
+check "ann adds Carol to Family through the page" "Contact added to group" post address_book.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
+check "adding Carol again says no change" "No change: the contact is already in this group." post address_book.add_contact_to_group ann --data-urlencode in.contact=1 --data-urlencode in.group=1
 OUT=$(curl -s "http://127.0.0.1:$PORT/home?caller=ann")
 check "ann's page shows Carol in Family" "<td>Carol</td><td>carol@example.org</td><td>Family</td>" printf '%s\n' "$OUT"
-check "ann's page shows her activity, with no content" "webmail.add_contact_to_group" printf '%s\n' "$OUT"
+check "ann's page shows her activity, with no content" "address_book.add_contact_to_group" printf '%s\n' "$OUT"
 check "ann's activity holds no name or address" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -o '<h2>Review activity.*</section>' | grep -c 'carol@example.org\|Carol' || true" _ "$OUT"
-post webmail.sign_in bob >/dev/null
+post address_book.sign_in bob >/dev/null
 OUT=$(curl -s "http://127.0.0.1:$PORT/home?caller=bob")
 check "bob's page shows none of ann's records" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c 'Carol\|Family' || true" _ "$OUT"
-check "bob cannot remove ann's contact through the page" "Not authorized." post webmail.remove_contact bob --data-urlencode in.contact=1
+check "bob cannot remove ann's contact through the page" "Not authorized." post address_book.remove_contact bob --data-urlencode in.contact=1
 kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 
@@ -304,7 +304,7 @@ fi
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi

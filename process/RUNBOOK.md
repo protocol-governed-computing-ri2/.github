@@ -67,8 +67,8 @@ rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platform
 rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
 rm -rf pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals
 rm -f pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json
-rm -rf pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals
-rm -f pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json
+rm -rf pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals
+rm -f pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json
 ```
 
 To bring back the committed generated files without rebuilding, run
@@ -87,7 +87,7 @@ T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/build/build.py platform $PL --workspace $W
 python3 -I $T/build/build.py domain $W/pgc-ri2-domains/collatz_conjecture --platform $PL --workspace $W
-python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $PL --workspace $W
+python3 -I $T/build/build.py domain $W/pgc-ri2-domains/address_book --platform $PL --workspace $W
 ```
 
 | System | Stages |
@@ -128,7 +128,7 @@ $W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
 
 Open http://127.0.0.1:7878/ and stop the server with Ctrl-C. To browse another snapshot, replace
 `GENESIS_LOCAL_UNSIGNED` with the proposal that sealed it, such as
-`WEBMAIL_BINDING`. Add `--port 7879` after `--serve` when 7878 is taken.
+`ADDRESS_BOOK_BINDING`. Add `--port 7879` after `--serve` when 7878 is taken.
 
 Add `?json` to any page's address to see the answers the page used.
 
