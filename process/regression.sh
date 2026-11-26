@@ -305,6 +305,42 @@ check "every crypto_wallet check record and run record fits the shape" " 0 misse
 check "the runtime catches every crypto_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no crypto_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 
+echo "== events with one operation, a rebase, a removal, and the release tag"
+# a copy of Collatz whose one operation announces an event
+EV=$TMP/with_event/collatz_conjecture
+mkdir -p $EV/registry $EV/construction_proposals
+rsync -a --exclude target $D/dossier $D/implementation $D/verification $EV/
+printf -- '- operation: compute sequence\n  event: sequence computed\n  carries: []\n' > $TMP/event.yaml
+python3 -I $T/tests/answer.py set $EV/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md $EV/dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md O-4 $TMP/event.yaml >/dev/null
+OUT=$(python3 -I $T/build/build.py domain $EV --platform $PL --workspace $W --into $TMP/with_event_into 2>&1)
+check "a domain with one operation announces an event, and passes every run case" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
+check "its run records name the event" "^announced$" python3 -I -c "import json,sys; from pathlib import Path; print('announced' if any('DBEV_SEQUENCE_COMPUTED' in str(json.loads(f.read_text()).get('determinative', {}).get('announced')) for f in Path(sys.argv[1]).glob('*.json')) else 'none')" $TMP/with_event_into/evidence
+# a change request drafted before a platform change points at the release again
+mkdir -p $TMP/rebase
+python3 -I -c "import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(); Path(sys.argv[2]).write_text(re.sub(r'(· baseline \x60)[0-9a-f]{64}', r'\g<1>' + '0'*64, t))" $CW/dossier/CR_1_DIFF_WALLET.md $TMP/rebase/CR_1_DIFF_WALLET.md
+check "rebase points a change request at its predecessor release, and changes nothing else" "^same$" bash -c "python3 -I $T/ledger/ledger.py rebase $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $TMP/releases/$CWR0 >/dev/null && cmp -s $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_1_DIFF_WALLET.md && echo same"
+# a change request that removes an event, built on the wallets' release
+RM=$TMP/removal/crypto_wallet
+mkdir -p $RM
+rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW/registry $CW/construction_proposals $RM/
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'participant rejected' not in i).rstrip())" $T/ledger $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md > $TMP/quiet.yaml
+CWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWREL/release.json)
+python3 -I $T/tests/answer.py diff $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $RM/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md O-4 $TMP/quiet.yaml QUIET_REJECTION $CWH1 >/dev/null
+OUT=$(python3 -I $T/build/build.py domain $RM --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $RM/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$CWREL 2>&1)
+check "a change request removes the event its ledger no longer names" "^4. the behavior changes 1 artifacts and removes 1$" printf '%s\n' "$OUT"
+check "the release after the removal passes every run case" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
+check "the release after the removal is complete" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
+CWR2=$(field release)
+check "the release after the removal verifies down its chain, and lists the removed event as changed" "^verified crypto_wallet::DBEV_PARTICIPANT_REJECTED$" bash -c "$I --release $TMP/releases/$CWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_PARTICIPANT_REJECTED')))\" $TMP/releases/$CWR2/release.json"
+CWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWR2/release.json)
+mkdir -p $TMP/removes
+for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_INTENT|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
+  IFS='|' read -r what gone says <<< "$case"
+  printf 'proposal: REMOVE\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
+  check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $SNAP --evidence $TMP/removes/evidence; true"
+done
+check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
+
 echo "== platform"
 cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml

@@ -576,6 +576,26 @@ in `<snapshots>/successors/<baseline>/<domain>`, and refuses a second. So while 
 still being drafted, build it into a scratch store such as `/tmp/cw`. A store that already holds an
 earlier draft refuses the new one as a second head. Start that store again from empty.
 
+**A platform change re-identifies every snapshot.** A change request drafted before it then names a
+baseline that no longer exists, and the build refuses it. Point it at the rebuilt predecessor
+release:
+
+```sh
+python3 -I $T/ledger/ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
+  $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $R0
+```
+
+**A change request may remove an artifact.** When the ledger no longer implies an artifact, such as
+an event no operation announces, the build lists it under `removes` in the behavior proposal, and
+deletes its registry file after the seal. Construction refuses a removal that something still names.
+
+**Publish each release's identity.** `tag.py` prints the signed tag command. Run it in the domains
+repository:
+
+```sh
+python3 -I $T/release/tag.py /tmp/releases/<identity> $W/pgc-ri2-domains
+```
+
 ## 9. Cut an instance
 
 An instance is one consistent state of every repository (`.github/INSTANCES.md`). Cutting instance
