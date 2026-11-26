@@ -145,7 +145,7 @@ check "the inspector names what writes a contact" '"intent":"address_book::DBIN_
 check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"address_book::DBIN_REMOVE_CONTACT","to":"removed"' \
   $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
-check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
+check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules $I $SNAP/$G >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
 check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
 # the planted defects: each makes one edit to a generated module, which the runtime must catch
 WPL=""
@@ -189,8 +189,9 @@ check "webmail passes every run case against the stand-in mail server" "^19 of 1
 check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
 check "each webmail component passes its checks" "^4$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* webmail::DBCS_'" _ "$OUT"
 WEB=$(field binding)
+check "webmail behavior defects: each side effect asks what its door declares" "3 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
-check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
+check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules $I $SNAP/$G >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/generator/generate_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
 check "a webmail list reads the inbox through the observing door" '"serves":"observe_external"' \
   $I $SNAP/$WEB --evidence $EVID platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
@@ -224,20 +225,22 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "49 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "58 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/modules
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/modules
-check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^34 of 34 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^34 of 34 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^9 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
 check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/modules
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
+check "platform ledger rules refuse what construction would refuse" "5 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md $C/LEDGER_DEFECTS.json
 check "the capability map implies what the genesis lists" "implies" python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md $GP
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
-check "reading views from the machine blocks; prose drift does not grow" "^2 of 82 artifacts with prose" python3 -I $T/checker/reading_views.py views/blocks $GP --compare
+check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 82 artifacts with prose" python3 -I $T/checker/reading_views.py views/blocks $GP --compare
 for d in collatz_conjecture address_book webmail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/checker/reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
 done
