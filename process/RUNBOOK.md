@@ -526,6 +526,24 @@ To set the mailbox up again, delete `state/webmail/mailbox.secrets` and reload t
 outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
 `state/`, never in `evidence/`.
 
+## 8e. Release a domain
+
+The build packages a domain with `--package`. The package holds the chain of seals, the dossier,
+the run cases, the derivation record, the reading views and the records. The inspector verifies it,
+and the run cases run from it with nothing else.
+
+```sh
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+mkdir -p /tmp/releases
+python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc-ri2-platforms/platforms/local_unsigned --workspace $W --package /tmp/releases
+R=/tmp/releases/<release identity>
+$W/pgc-ri2-snapshot/target/release/inspect --release $R
+H=$(python3 -c "import json;print(json.load(open('$R/release.json'))['head'])")
+$W/pgc-ri2-execution/target/release/run-cases $R/snapshots/$H $R/verification/RUN_CASES_WEBMAIL.json --evidence /tmp/release_evidence --fuel 100000000
+python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
+```
+
 ## 9. Cut an instance
 
 An instance is one consistent state of every repository (`.github/INSTANCES.md`). Cutting instance

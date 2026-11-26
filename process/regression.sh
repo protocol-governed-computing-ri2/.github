@@ -183,12 +183,16 @@ check "the Collatz binding holds each module it binds as a component leaf" "^5$"
 check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $SNAP/$B collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 
 echo "== webmail, with one command"
-OUT=$(python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $INTO 2>&1)
+OUT=$(python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
 check "one command builds webmail to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
 check "webmail passes every run case against the stand-in mail server" "^19 of 19 cases pass their run" printf '%s\n' "$OUT"
 check "webmail is complete on all three measures" "^webmail is complete$" printf '%s\n' "$OUT"
 check "each webmail component passes its checks" "^4$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* webmail::DBCS_'" _ "$OUT"
 WEB=$(field binding)
+REL=$(field release)
+check "the webmail build packages its release" "^[0-9a-f]{64}$" printf '%s\n' "$REL"
+check "the release package verifies and runs from an empty folder, and verification refuses each altered member" "10 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$REL --fuel $FUEL
+check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $REL' && echo same"
 check "webmail behavior defects: each side effect asks what its door declares" "3 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules $I $SNAP/$G >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
