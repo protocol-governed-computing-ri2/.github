@@ -540,10 +540,41 @@ python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc
 R=/tmp/releases/<release identity>
 $W/pgc-ri2-snapshot/target/release/inspect --release $R
 $W/pgc-ri2-snapshot/target/release/inspect --release $R --trace webmail::DBCS_SEND_MESSAGE
+python3 -I $T/release/public_copy.py $R --out /tmp/public_releases
+$W/pgc-ri2-snapshot/target/release/inspect --release /tmp/public_releases/$(basename $R)
 H=$(python3 -c "import json;print(json.load(open('$R/release.json'))['head'])")
 $W/pgc-ri2-execution/target/release/run-cases $R/snapshots/$H $R/verification/RUN_CASES_WEBMAIL.json --evidence /tmp/release_evidence --fuel 100000000
 python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
 ```
+
+## 8f. Build a change request on a release
+
+A change request builds on the release before it. The build applies the diff, writes
+`CR_<n>_FULL_…`, seals each lane against the snapshot before it, and packages the new release with
+its predecessor. crypto_wallet's first two releases:
+
+```sh
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+CW=$W/pgc-ri2-domains/crypto_wallet
+PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+mkdir -p /tmp/releases /tmp/cw /tmp/first/crypto_wallet/registry /tmp/first/crypto_wallet/construction_proposals
+rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification /tmp/first/crypto_wallet/
+python3 -I $T/build/build.py domain /tmp/first/crypto_wallet --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases
+R0=/tmp/releases/<the first release's identity>
+python3 -I $T/build/build.py domain $CW --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases \
+  --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $R0
+$W/pgc-ri2-snapshot/target/release/inspect --release /tmp/releases/<the second release's identity>
+```
+
+The domain folder holds the latest change request. So an earlier release builds from a copy of the
+domain whose registry and proposals start empty, as above. The verifier needs each earlier release
+beside the one it verifies, in the same folder.
+
+**Each system has one head.** Construction keeps one successor of each snapshot in a domain's chain,
+in `<snapshots>/successors/<baseline>/<domain>`, and refuses a second. So while a change request is
+still being drafted, build it into a scratch store such as `/tmp/cw`. A store that already holds an
+earlier draft refuses the new one as a second head. Start that store again from empty.
 
 ## 9. Cut an instance
 

@@ -53,6 +53,12 @@ WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
 WE=$W/pgc-ri2-domains/webmail
 WEL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WE/dossier/CR_0_FULL_DOMAIN_LEDGER_WEBMAIL.md $WE/dossier/DOMAIN_DECISIONS_WEBMAIL.md"
 WEOPS="list_inbox open_message mark_message send_message"
+BL=$W/pgc-ri2-domains/book_library
+BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
+BLOPS="register_book register_additional_edition register_physical_copy update_bibliographic_information retire_book_record reinstate_book_record retire_physical_copy reinstate_physical_copy retrieve_book_details search_catalog"
+CW=$W/pgc-ri2-domains/crypto_wallet
+CWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $CW/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $CW/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md"
+CWOPS="register_participant accept_participant reject_participant list_participants create_wallet"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
@@ -88,7 +94,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/webmail/registry pgc-ri2-domains/webmail/construction_proposals pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json pgc-ri2-domains/webmail/verification/DERIVATION_WEBMAIL.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/crypto_wallet/registry pgc-ri2-domains/crypto_wallet/construction_proposals pgc-ri2-domains/crypto_wallet/verification/RUN_CASES_CRYPTO_WALLET.json pgc-ri2-domains/crypto_wallet/verification/DERIVATION_CRYPTO_WALLET.json pgc-ri2-domains/crypto_wallet/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -100,7 +106,7 @@ if [ "$MODE" = --clean ]; then
   done
   (cd $W && tar cf - $GENERATED) | (cd $TMP/retired/before && tar xf -)
   for g in $GENERATED; do rm -rf "${W:?}/$g"; done
-  mkdir -p $W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals $WE/registry $WE/construction_proposals
+  mkdir -p $W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds $W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds $W/pgc-ri2-platforms/platforms/local_unsigned/construction_proposals $D/registry $D/construction_proposals $WM/registry $WM/construction_proposals $WE/registry $WE/construction_proposals $BL/registry $BL/construction_proposals $CW/registry $CW/construction_proposals
   find $W/pgc-ri2-* -type d \( -name target -o -name views \) -prune -exec rm -rf {} +
   check "nothing generated is left" "^none$" bash -c "cd $W && ls $GENERATED 2>/dev/null | grep -v ':$' | grep -c . | sed 's/^0$/none/'"
 fi
@@ -132,7 +138,7 @@ field() { printf '%s\n' "$OUT" | awk -v k="$1" '$1 == k {print $2}'; }
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
 R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
-check "the Collatz package reruns every case from an empty folder, its planted module with it" "11 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
+check "the Collatz package reruns every case from an empty folder, its planted module with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
 
 echo "== address_book, with one command"
 OUT=$(python3 -I $T/build/build.py domain $WM --platform $PL --workspace $W --into $INTO 2>&1)
@@ -175,6 +181,8 @@ check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c 
 check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB address_book.sign_in --caller bob --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB address_book.view_contact --caller bob contact=1 --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
 cd $D
 for s in $SNAP/*; do
+  # the store keeps each chain's successors beside the snapshots (RP7); they are no snapshot
+  [ "$(basename $s)" = successors ] && continue
   check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
 done
 if [ "$MODE" = --live ]; then
@@ -192,7 +200,7 @@ check "each webmail component passes its checks" "^4$" bash -c "printf '%s\n' \"
 WEB=$(field binding)
 REL=$(field release)
 check "the webmail build packages its release" "^[0-9a-f]{64}$" printf '%s\n' "$REL"
-check "the release package verifies, runs from an empty folder, traces each artifact to its ledger, and refuses each altered member" "11 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$REL --fuel $FUEL
+check "the release package verifies, runs from an empty folder, traces each artifact, attests its runtime, makes a public copy, and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$REL --fuel $FUEL
 check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $REL' && echo same"
 check "webmail behavior defects: each side effect asks what its door declares" "3 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
@@ -225,16 +233,88 @@ check "no webmail record holds message content" "^0$" bash -c "grep -l 'Shall we
 kill $SERVER $STANDIN 2>/dev/null
 wait $SERVER $STANDIN 2>/dev/null
 
+echo "== book_library, with one command"
+OUT=$(python3 -I $T/build/build.py domain $BL --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds book_library to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
+check "book_library passes every run case: sameness, lookups, states, filters, links and events" "^40 of 40 cases pass their run" printf '%s\n' "$OUT"
+check "book_library is complete on all three measures" "^book_library is complete$" printf '%s\n' "$OUT"
+check "each book_library component passes its checks" "^10$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* book_library::DBCS_'" _ "$OUT"
+BLB=$(field binding)
+BLREL=$(field release)
+BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
+check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "book_library ledger defects: lookups, filters, links, sameness and events, and their lookalikes" "19 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json
+check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $BLL $TMP/book_library_modules $I $SNAP/$G >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
+check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/generator/generate_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
+# the planted defects: each makes one edit to a generated module, which a run case must catch
+BPL=""
+for f in $BL/verification/defects/PLANTED_*.json; do
+  N=$(basename $f .json)
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $BL/implementation $TMP/bl_$N && cd $TMP/bl_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  BPL="$BPL --planted $f $TMP/bl_$N/$M/target/wasm32-unknown-unknown/release/book_library_$M.wasm"
+done
+OUT=$(cd $BL && $X/run-cases $SNAP/$BLB verification/RUN_CASES_BOOK_LIBRARY.json --evidence $EVID --fuel $FUEL $BPL 2>&1)
+check "book_library run cases pass: earlier requests, store changes, events, and records with no content" "40 of 40 cases pass" printf '%s\n' "$OUT"
+BLRUN=$(record_of "$OUT")
+check "every book_library check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $BLCK --executions-of $EVID/$BLRUN.json"
+check "the runtime catches every book_library planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
+check "no book_library planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
+check "a registration's record names the three events it announced" "^book_library::DBEV_BOOK_REGISTERED book_library::DBEV_PHYSICAL_COPY_REGISTERED book_library::DBEV_WORK_REGISTERED$" python3 -I -c "import json,sys; from pathlib import Path; print(next(' '.join(e['event'] for e in r['determinative']['announced']) for r in map(lambda f: json.loads(f.read_text()), sorted(Path(sys.argv[1]).glob('*.json'))) if 'WORK_REGISTERED' in str(r.get('determinative', {}).get('announced'))))" $EVID
+
+echo "== crypto_wallet: a first release, then a change request built on it"
+# the domain folder holds the latest change request, so the first release builds as it stood: from a
+# copy whose registry and proposals start empty
+CW0=$TMP/first_release/crypto_wallet
+mkdir -p $CW0/registry $CW0/construction_proposals
+rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW0/
+OUT=$(python3 -I $T/build/build.py domain $CW0 --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds crypto_wallet's first release, the participants" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
+check "the first release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
+CWR0=$(field release)
+check "the first release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWR0 --fuel $FUEL
+check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md$" bash -c "ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
+OUT=$(python3 -I $T/build/build.py domain $CW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $TMP/releases/$CWR0 2>&1)
+check "change request 1 builds the wallets on the first release" "^executable snapshot " printf '%s\n' "$OUT"
+check "the change request passes every run case, old and new" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
+check "the change request is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
+check "each of the three proposals lists only what changed" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^[346]\. the [a-z]* changes [0-9]* artifacts'" _ "$OUT"
+check "the address comes from a transform a developer wrote, checked against the run cases" "^check [0-9a-f]* crypto_wallet::DBCT_DERIVE_THE_ADDRESS$" printf '%s\n' "$OUT"
+CWB=$(field binding)
+CWREL=$(field release)
+CWCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "the change request's release names the first as its predecessor" "^$CWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$CWREL/release.json
+check "the release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWREL --fuel $FUEL
+check "construction seals one successor in a domain's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $CW $SNAP $W/modules CRYPTO_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_CRYPTO_WALLET.yaml "Grounds are required to reject a participant." "Grounds are needed to reject a participant."
+check "crypto_wallet's ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "crypto_wallet ledger defects: computations, finds in a state, one to one links, patterns, and their lookalikes" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $CWL $CW/verification/defects/LEDGER_DEFECTS.json
+check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $CWL $TMP/crypto_wallet_modules $I $SNAP/$G >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
+check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/generator/generate_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
+CPL=""
+for f in $CW/verification/defects/PLANTED_*.json; do
+  N=$(basename $f .json)
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $CW/implementation $TMP/cw_$N && cd $TMP/cw_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  CPL="$CPL --planted $f $TMP/cw_$N/$M/target/wasm32-unknown-unknown/release/crypto_wallet_$M.wasm"
+done
+OUT=$(cd $CW && $X/run-cases $SNAP/$CWB verification/RUN_CASES_CRYPTO_WALLET.json --evidence $EVID --fuel $FUEL $CPL 2>&1)
+check "crypto_wallet run cases pass with its planted modules beside them" "30 of 30 cases pass" printf '%s\n' "$OUT"
+CWRUN=$(record_of "$OUT")
+check "every crypto_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CWCK --executions-of $EVID/$CWRUN.json"
+check "the runtime catches every crypto_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
+check "no crypto_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
+
 echo "== platform"
 cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "68 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "78 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/modules
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/modules
 check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^34 of 34 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
-check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^20 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^31 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
 check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/modules
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
@@ -359,7 +439,7 @@ fi
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/webmail/verification/RUN_CASES_WEBMAIL.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/crypto_wallet/verification/RUN_CASES_CRYPTO_WALLET.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
