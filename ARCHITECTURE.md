@@ -4,8 +4,7 @@ This document describes what RI-2 is, how its repositories compose, and the rule
 follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
 
 Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
-design, with every decision and its reason, lives in
-`pgc-ri2-transformation/doc/RI-2_ARCHITECTURE_DISCUSSION.md`.
+design, with every decision and its reason, lives in `pgc-ri2-transformation/doc/DESIGN.md`.
 
 ---
 
@@ -88,13 +87,21 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
 Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
 and get the same identities.
 
+**A domain ships as releases.** The build packages each release into one folder whose root lists
+every member by digest: the chain of seals with every module, the dossier, the run cases, the
+derivation record and the records. The inspector verifies a package, and the run cases run from it
+with nothing else. Each later change request is a diff against the ledger before it. It seals each
+lane against the previous release's head, lists only the artifacts that changed, and may remove
+one the ledger no longer implies. Construction keeps one head per system, so a chain never forks.
+The owner publishes each release's identity as a signed tag.
+
 ## 6. Where everything lives
 
 | Repository | Holds |
 |---|---|
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
-| `pgc-ri2-platforms` | One folder per platform |
-| `pgc-ri2-domains` | One folder per domain |
+| `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
+| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet` |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
@@ -116,7 +123,7 @@ The workspace that holds the repositories also holds the produced set, outside e
 |---|---|
 | `snapshots/` | Each sealed snapshot, in a folder named by its identity |
 | `evidence/` | Each determination record, named by its digest |
-| `modules/` | Each built module, named `<digest>.wasm` |
+| `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
 | `state/` | What runs keep: the platform's logs and each domain's bound places |
 
 ## 7. Rules every repository follows
@@ -145,12 +152,12 @@ cd ~/protocol-governed-computing-ri2
 bash .github/process/regression.sh
 ```
 
-It builds the machines and the components, seals the genesis, the platform change and the domain
-in order, runs every check, and serves the web page once. It prints one line per check and a
-summary:
+It builds the machines and the components, seals the genesis and every domain in order, builds
+and verifies the releases, runs every check, and serves the web page once. It prints one line per
+check and a summary:
 
 ```
-141 passed, 0 failed · --clean · genesis 5c4d097b… · bindings 5efc9cdc…
+205 passed, 0 failed · scratch · genesis 32129a78… · bindings 60d9b105…
 ```
 
 Then browse what it sealed, and run a domain from a browser. The runbook,
@@ -169,9 +176,15 @@ A system counts as complete on three measures, each reported on its own:
 - **derivation:** every generated element matches its regeneration;
 - **verification:** every component passes its checks, and every run case passes its run.
 
+The regression also reports four measures of prevention: each coherence law has a planted defect,
+every planted defect is refused, removing any generated rule makes a run case notice, and no defect
+passes unplanned.
+
 ## 10. Where the architecture is explained
 
-- `pgc-ri2-transformation/doc/RI-2_ARCHITECTURE_DISCUSSION.md`: the design and every decision.
-- `pgc-ri2-transformation/doc/DOSSIER_PROCESS_V0.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/doc/DESIGN.md`: the design and every decision.
+- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/doc/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
+- `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `.github/process/RUNBOOK.md`: every command.

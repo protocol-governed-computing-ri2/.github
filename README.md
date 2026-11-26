@@ -16,7 +16,7 @@ the ledgers · the authored registry · the component source
 |---|---|
 | `ARCHITECTURE.md` | How RI-2's repositories compose, and the rules every one of them follows |
 | `INSTANCES.md` | Each instance: what it holds, its snapshot identities, its module digests and its regression result |
-| `process/RUNBOOK.md` | Every command: setup, build, check, seal, run and close |
+| `process/RUNBOOK.md` | Every command: set up, build, check, look inside, run, release and cut an instance |
 | `process/regression.sh` | One command that rebuilds everything and runs every check |
 | `process/ri2_sloc.py` | How much of RI-2 is declared behavior and how much is code, per repository and layer |
 
@@ -42,7 +42,7 @@ Each prints one line per check and exits 1 when any check fails.
 
 | Repository | Role |
 |---|---|
-| `pgc-ri2-transformation` | ledgers and lanes → artifacts: the tools, the shared catalogs and the design documents |
+| `pgc-ri2-transformation` | ledgers → artifacts and releases: the tools, the shared catalogs and the design documents |
 | `pgc-ri2-platforms` | every platform: its dossier, registry, components and proposals |
 | `pgc-ri2-domains` | every domain: its dossier, generated registry, components and proposals |
 | `pgc-ri2-construction` | proposal → admitted, refused or sealed snapshot |
@@ -50,7 +50,8 @@ Each prints one line per check and exits 1 when any check fails.
 | `pgc-ri2-execution` | sealed snapshot → checked components and governed runs |
 
 Each repository's `README.md` says how to build and use it, and its `ARCHITECTURE.md` says what it
-owns.
+owns. `pgc-ri2-transformation/doc/DESIGN.md` holds the whole design, with every decision and its
+reason, and `pgc-ri2-transformation/doc/ROADMAP.md` the open work.
 
 ## Branches and instances
 
