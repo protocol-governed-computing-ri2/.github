@@ -123,7 +123,7 @@ The workspace that holds the repositories also holds the produced set, outside e
 |---|---|
 | `snapshots/` | Each sealed snapshot, in a folder named by its identity |
 | `evidence/` | Each determination record, named by its digest |
-| `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
+| `module_cache/` | A build cache, not part of the produced set: each built module, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
 | `state/` | What runs keep: the platform's logs and each domain's bound places |
 
 ## 7. Rules every repository follows
