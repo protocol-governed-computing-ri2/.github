@@ -82,7 +82,7 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
    business content.
 2. **A platform change seals against the genesis**, as a successor snapshot.
 3. **A domain arrives as three governed changes** against the platform's snapshot: its policy, then
-   its behavior, then the runtime bindings that name each checked module.
+   its behavior, then the execution runtime bindings that name each checked module.
 
 Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
 and get the same identities.

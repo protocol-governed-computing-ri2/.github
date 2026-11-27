@@ -89,7 +89,7 @@ python3 -I $T/build/build.py domain /tmp/promoted/crypto_wallet --platform $W/pg
 | System | Stages |
 |---|---|
 | Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the runtime bindings · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
 
 The build prints each identity it seals, each check record, the run record, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
@@ -496,7 +496,7 @@ python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/def
 ```
 
 The same ledger generates the behavior lane under `registry/domain-behavior/`. `--before-checks`
-leaves out the runtime bindings, which arrive after the component checks (section 9e). Seal the
+leaves out the execution runtime bindings, which arrive after the component checks (section 9e). Seal the
 behavior against the domain's sealed policy, `P`. The last command plants behavior defects and
 proposes each one against the sealed policy.
 
@@ -504,7 +504,7 @@ proposes each one against the sealed policy.
 python3 -I $T/generator/generate_behavior.py ${=L} registry $I $W/snapshots/$G --before-checks
 P=$(basename $(dirname $(grep -l '"proposal":"COLLATZ_CONJECTURE_POLICY"' $W/snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --baseline $P $(ls registry/domain-behavior/*/*.yaml | grep -v /RUNTIME_BINDING/)
+  construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --baseline $P registry/domain-behavior/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $P verification/defects/BEHAVIOR_DEFECTS.json | tail -1  # 8 cases, 0 failed
 ```
@@ -563,7 +563,7 @@ $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_
 $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCS_APPEND_THE_RUN $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
 ```
 
-Once both components pass, the generator writes one runtime binding per M-1 answer, from the
+Once both components pass, the generator writes one execution runtime binding (`DERB`) per M-1 answer, from the
 passing record `R` names for that capability. Each binding names the module digest, and the record
 as provenance. Construction admits it on its declaration alone, and never reads evidence (AI-15).
 Construction copies each module from `modules/` into the snapshot as a component leaf, so copy the
@@ -578,7 +578,7 @@ L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLL
 G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
 python3 -I $T/generator/generate_behavior.py ${=L} registry $I $G --checks ${=R}
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
-  construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-behavior/RUNTIME_BINDING/*.yaml
+  construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml
 $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../modules
 ```
 

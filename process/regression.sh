@@ -354,7 +354,7 @@ check "crypto_wallet's first release builds on the signed platform, and passes e
 check "the promoted release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
 PB=$TMP/signed/snapshots/$(field binding)
 check "every snapshot on the signed platform carries the operator's signature" "^4$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
-check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DBRB_ACCEPT_PARTICIPANT DBRB_LIST_PARTICIPANTS DBRB_REGISTER_PARTICIPANT DBRB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
+check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_PARTICIPANT DERB_LIST_PARTICIPANTS DERB_REGISTER_PARTICIPANT DERB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
 check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
 $CB --keygen $TMP/other_operator >/dev/null
 check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
@@ -388,7 +388,7 @@ for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
-check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 75 artifacts with prose" python3 -I $T/checker/reading_views.py views/blocks $GP --compare
+check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 79 artifacts with prose" python3 -I $T/checker/reading_views.py views/blocks $GP --compare
 for d in collatz_conjecture address_book webmail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/checker/reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
 done
@@ -417,7 +417,7 @@ WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
-check "address_book law breaches stop at the ledger" "15 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book law breaches stop at the ledger" "16 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/address_book_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
