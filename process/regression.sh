@@ -135,9 +135,9 @@ check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n'
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "Collatz is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
 # the folder of the snapshot an identity names, through its store's names index (D42)
-at() { python3 -I -c "import json,sys; s,i=sys.argv[1],sys.argv[2]; n=next(e['name'] for e in json.load(open(s+'/names.json')) if e['identity']==i); r,p=n.rsplit(':',1); o,_,f=r.partition('@'); print('/'.join([s]+([f] if f else [])+[o,p]))" "$1" "$2"; }
+at() { python3 -I -c "import json,sys; s,i=sys.argv[1],sys.argv[2]; n=next(e['name'] for e in json.load(open(s+'/names.json')) if e['identity']==i); r,p=n.rsplit(':',1); o,_,f=r.partition('@'); print('/'.join([s]+([f,o] if f else [o,'genesis'])+[p]))" "$1" "$2"; }
 # every snapshot folder a store's names index lists
-folders() { python3 -I -c "import json,sys; s=sys.argv[1]; [print('/'.join([s]+([r.partition('@')[2]] if '@' in r else [])+[r.partition('@')[0],p])) for r,p in (e['name'].rsplit(':',1) for e in json.load(open(s+'/names.json')))]" "$1"; }
+folders() { python3 -I -c "import json,sys; s=sys.argv[1]; [print('/'.join([s]+([r.partition('@')[2],r.partition('@')[0]] if '@' in r else [r,'genesis'])+[p])) for r,p in (e['name'].rsplit(':',1) for e in json.load(open(s+'/names.json')))]" "$1"; }
 field() { printf '%s\n' "$OUT" | awk -v k="$1" '$1 == k {print $2}'; }
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
@@ -321,14 +321,15 @@ check "its run records name the event" "^announced$" python3 -I -c "import json,
 mkdir -p $TMP/rebase
 python3 -I -c "import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(); Path(sys.argv[2]).write_text(re.sub(r'(· baseline \x60)[0-9a-f]{64}', r'\g<1>' + '0'*64, t))" $CW/dossier/CR_1_DIFF_WALLET.md $TMP/rebase/CR_1_DIFF_WALLET.md
 check "rebase points a change request at its predecessor release, and changes nothing else" "^same$" bash -c "python3 -I $T/ledger/ledger.py rebase $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $TMP/releases/$CWR0 >/dev/null && cmp -s $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_1_DIFF_WALLET.md && echo same"
-# a change request that removes an event, built on the wallets' release
-RM=$TMP/removal/crypto_wallet
-mkdir -p $RM
+# a change request that removes an event, built on the wallets' release, in a copy of the store, so the
+# live store keeps only the dossier's own releases
+RM=$TMP/removal/crypto_wallet RMI=$TMP/removal_into
+mkdir -p $RM $RMI && cp -R $SNAP $EVID $RMI/
 rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW/registry $CW/construction_proposals $RM/
 python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'participant rejected' not in i).rstrip())" $T/ledger $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md > $TMP/quiet.yaml
 CWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWREL/release.json)
 python3 -I $T/tests/answer.py diff $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $RM/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md O-4 $TMP/quiet.yaml QUIET_REJECTION $CWH1 >/dev/null
-OUT=$(python3 -I $T/build/build.py domain $RM --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $RM/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$CWREL 2>&1)
+OUT=$(python3 -I $T/build/build.py domain $RM --platform $PL --workspace $W --into $RMI --package $TMP/releases --change $RM/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$CWREL 2>&1)
 check "a change request removes the event its ledger no longer names" "^4. the behavior changes 1 artifacts and removes 1$" printf '%s\n' "$OUT"
 check "the release after the removal passes every run case" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
 check "the release after the removal is complete" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
@@ -338,8 +339,8 @@ CWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'
 mkdir -p $TMP/removes
 for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_INTENT|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
-  printf 'proposal: REMOVE\nname: crypto_wallet.0@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
-  check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $SNAP --evidence $TMP/removes/evidence; true"
+  printf 'proposal: REMOVE\nname: crypto_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
+  check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $RMI/snapshots --evidence $TMP/removes/evidence; true"
 done
 check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
 
