@@ -653,7 +653,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
 | `state/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
-| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture.0/binding/`; `names.json`, which binds each name to its identity; `successors/`, the one head of each chain; and `signatures/`, a signed platform's signature over each identity |
+| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture.0/binding/`, holding its root and projections, inside a release folder that stores each artifact and component once (D43); `names.json`, which binds each name to its identity; `successors/`, the one head of each chain; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 

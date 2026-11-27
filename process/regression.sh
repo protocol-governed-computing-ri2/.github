@@ -190,7 +190,9 @@ done
 if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(folders $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-check "the Collatz binding holds each module it binds as a component leaf" "^5$" bash -c "ls $(at $SNAP $B)/components/*/*.wasm | wc -l | tr -d ' '"
+check "the Collatz binding holds each module it binds as a component leaf" "^5$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
+# D43: a store holds each artifact and component once, in the release folder that first sealed it
+check "the store holds each artifact and component once" "^once$" python3 -I -c "import hashlib,sys; from pathlib import Path; s=Path(sys.argv[1]); fs=[f for f in s.glob('*/*/*/**/*') if f.is_file() and f.relative_to(s).parts[2] in ('artifacts','components')]; seen=[(f.relative_to(s).parts[3:], hashlib.sha256(f.read_bytes()).hexdigest()) for f in fs]; print('once' if fs and len(seen)==len(set(seen)) else f'{len(seen)-len(set(seen))} stored again')" $SNAP
 check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 
 echo "== webmail, with one command"
@@ -437,7 +439,7 @@ consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1
 OUT=$(probe --fuel 100 start=7)
 check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
 check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
-mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm $NB/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
+mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm $(dirname $NB)/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
 check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --state $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
 check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"
