@@ -189,7 +189,7 @@ python3 -I $T/checker/reading_views.py views construction_proposals/WEBMAIL_POLI
 
 ```sh
 W=~/protocol-governed-computing-ri2
-S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
+S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json))
 $W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
 ```
 
@@ -203,7 +203,7 @@ answers the page used.
 ```sh
 W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
-S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json))
+S=$(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json))
 $I $S --reads                                                         # the questions this snapshot declares
 $I $S platform::PBRO_ARTIFACTS_BY_KIND kind=authority                 # identities of one kind
 $I $S platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
@@ -435,7 +435,7 @@ python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED platfo
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
-G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json)))
 $B --accept ../../../snapshots/$G
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
@@ -457,7 +457,7 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
-G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json)))
 python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
   --baseline $G registry/<lane>/<KIND>/<FILE>.md
 $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../modules
@@ -490,7 +490,7 @@ only from the sealed genesis, through the inspector.
 ```sh
 I=$W/pgc-ri2-snapshot/target/release/inspect
 B=$W/pgc-ri2-construction/target/release/construct
-G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+G=$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json)))
 python3 -I $T/generator/generate_policy.py ${=L} registry $I $W/snapshots/$G
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/defects/POLICY_DEFECTS.json | tail -1    # 2 cases, 0 failed
 ```
@@ -575,7 +575,7 @@ for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.
 T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
-G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED"' $W/snapshots/*/root.json)))
+G=$W/snapshots/$(basename $(dirname $(grep -l '"proposal":"GENESIS_LOCAL_UNSIGNED","proposed_by":"platform_architect","seals":\["platform.binding"\]' $W/snapshots/*/root.json)))
 python3 -I $T/generator/generate_behavior.py ${=L} registry $I $G --checks ${=R}
 python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --baseline $(basename $S) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml

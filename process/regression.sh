@@ -353,7 +353,7 @@ OUT=$(python3 -I $T/build/build.py domain $PM --platform $SF --workspace $W --in
 check "crypto_wallet's first release builds on the signed platform, and passes every run case" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
 check "the promoted release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
 PB=$TMP/signed/snapshots/$(field binding)
-check "every snapshot on the signed platform carries the operator's signature" "^4$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
+check "every snapshot on the signed platform carries the operator's signature" "^6$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
 check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_PARTICIPANT DERB_LIST_PARTICIPANTS DERB_REGISTER_PARTICIPANT DERB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
 check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
 $CB --keygen $TMP/other_operator >/dev/null
