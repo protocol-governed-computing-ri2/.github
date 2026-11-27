@@ -117,7 +117,7 @@ check "execution builds and tests" "31 passed" bash -c "cd $W/pgc-ri2-execution 
 check "the mail client passes its tests against the stand-in" "11 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
 echo "== the platform, with one command"
-BEFORE=$(ls $SNAP | wc -l)
+BEFORE=$(folders $SNAP 2>/dev/null | wc -l)
 OUT=$(python3 -I $T/build/build.py platform $PL --workspace $W --into $INTO 2>&1)
 check "one command builds local_unsigned" "^genesis " printf '%s\n' "$OUT"
 G=$(printf '%s\n' "$OUT" | awk '/^genesis /{print $2}')
@@ -134,6 +134,10 @@ check "one command builds Collatz to an executable snapshot" "^executable snapsh
 check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n' "$OUT"
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "Collatz is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
+# the folder of the snapshot an identity names, through its store's names index (D42)
+at() { python3 -I -c "import json,sys; s,i=sys.argv[1],sys.argv[2]; n=next(e['name'] for e in json.load(open(s+'/names.json')) if e['identity']==i); r,p=n.rsplit(':',1); o,_,f=r.partition('@'); print('/'.join([s]+([f] if f else [])+[o,p]))" "$1" "$2"; }
+# every snapshot folder a store's names index lists
+folders() { python3 -I -c "import json,sys; s=sys.argv[1]; [print('/'.join([s]+([r.partition('@')[2]] if '@' in r else [])+[r.partition('@')[0],p])) for r,p in (e['name'].rsplit(':',1) for e in json.load(open(s+'/names.json')))]" "$1"; }
 field() { printf '%s\n' "$OUT" | awk -v k="$1" '$1 == k {print $2}'; }
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
@@ -148,11 +152,11 @@ check "address_book is complete on all three measures" "^address_book is complet
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the inspector names what writes a contact" '"intent":"address_book::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
+  $I $(at $SNAP $WBB) --evidence $EVID platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
 check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"address_book::DBIN_REMOVE_CONTACT","to":"removed"' \
-  $I $SNAP/$WBB --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
+  $I $(at $SNAP $WBB) --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
-check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules $I $SNAP/$G >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
+check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
 check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
 # the planted defects: each makes one edit to a generated module, which the runtime must catch
 WPL=""
@@ -163,7 +167,7 @@ for f in $WM/verification/defects/PLANTED_*.json; do
   WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/address_book_$M.wasm"
 done
 WS=$TMP/address_book_state
-wrun() { $X/run $SNAP/$WBB "$@" --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL; }
+wrun() { $X/run $(at $SNAP $WBB) "$@" --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL; }
 check "ann signs in, and her account is created" "address_book.sign_in: signed_in" wrun address_book.sign_in --caller ann
 check "ann adds Carol" "contact_added .accepted" wrun address_book.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
 check "bob, who never signed in, is refused" "refused by address_book::DBTI_LIST_CONTACTS#account" wrun address_book.list_contacts --caller bob
@@ -172,26 +176,22 @@ cp $WS/address_book/records.json $TMP/records.kept
 sed -i '' 's/Carol/Mallory/' $WS/address_book/records.json
 check "a store changed by hand stops the next run before any step" "differs from its last commit" wrun address_book.list_contacts --caller ann
 cp $TMP/records.kept $WS/address_book/records.json
-OUT=$($X/run-cases $SNAP/$WBB $WRC --evidence $EVID --fuel $FUEL $WPL 2>&1)
+OUT=$($X/run-cases $(at $SNAP $WBB) $WRC --evidence $EVID --fuel $FUEL $WPL 2>&1)
 check "address_book run cases pass: earlier requests, store changes, and records with no content" "21 of 21 cases pass" printf '%s\n' "$OUT"
 WRUN=$(record_of "$OUT")
 check "every address_book check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
 check "the runtime catches every planted defect" "^6$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $SNAP/$WBB address_book.sign_in --caller bob --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $SNAP/$WBB address_book.view_contact --caller bob contact=1 --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
+check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $(at $SNAP $WBB) address_book.sign_in --caller bob --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $(at $SNAP $WBB) address_book.view_contact --caller bob contact=1 --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
 cd $D
-for s in $SNAP/*; do
-  # the store keeps each chain's successors beside the snapshots (RP7); they are no snapshot
-  [ "$(basename $s)" = successors ] && continue
-  # and the operator's signatures, each over a snapshot's identity (A-7, A-15)
-  [ "$(basename $s)" = signatures ] && continue
-  check "snapshot $(basename $s | cut -c1-12)… is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
+for s in $(folders $SNAP); do
+  check "snapshot ${s#$SNAP/} is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
 done
 if [ "$MODE" = --live ]; then
-  check "the live set gains no snapshot" "^same$" bash -c "[ $(ls $SNAP | wc -l) -eq $BEFORE ] && echo same"
+  check "the live set gains no snapshot" "^same$" bash -c "[ $(folders $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
-check "the Collatz binding holds each module it binds as a component leaf" "^5$" bash -c "ls $SNAP/$B/components/*/*.wasm | wc -l | tr -d ' '"
-check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $SNAP/$B collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
+check "the Collatz binding holds each module it binds as a component leaf" "^5$" bash -c "ls $(at $SNAP $B)/components/*/*.wasm | wc -l | tr -d ' '"
+check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --modules $W/modules --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 
 echo "== webmail, with one command"
 OUT=$(python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
@@ -206,16 +206,16 @@ check "the release package verifies, runs from an empty folder, traces each arti
 check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build/build.py domain $WE --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $REL' && echo same"
 check "webmail behavior defects: each side effect asks what its door declares" "3 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WEL
-check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules $I $SNAP/$G >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
+check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules $I $(at $SNAP $G) >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/generator/generate_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
 check "a webmail list reads the inbox through the observing door" '"serves":"observe_external"' \
-  $I $SNAP/$WEB --evidence $EVID platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
+  $I $(at $SNAP $WEB) --evidence $EVID platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
 # the webmail page: first start, then the inbox, a message, a mark and a send, against a stand-in
 PORT=7897
 cat > $TMP/mailbox.json <<'JSON'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
 JSON
-$X/serve $SNAP/$WEB --state $TMP/mail_state --evidence $TMP/mail_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
+$X/serve $(at $SNAP $WEB) --state $TMP/mail_state --evidence $TMP/mail_evidence --fuel $FUEL --port $PORT >$TMP/serve_webmail.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "the webmail page serves its own snapshot" "serving snapshot $WEB" cat $TMP/serve_webmail.log
@@ -247,7 +247,7 @@ BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json 
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
 check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library ledger defects: lookups, filters, links, sameness and events, and their lookalikes" "19 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json
-check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $BLL $TMP/book_library_modules $I $SNAP/$G >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
+check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
 check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/generator/generate_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
 # the planted defects: each makes one edit to a generated module, which a run case must catch
 BPL=""
@@ -257,7 +257,7 @@ for f in $BL/verification/defects/PLANTED_*.json; do
   check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $BL/implementation $TMP/bl_$N && cd $TMP/bl_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
   BPL="$BPL --planted $f $TMP/bl_$N/$M/target/wasm32-unknown-unknown/release/book_library_$M.wasm"
 done
-OUT=$(cd $BL && $X/run-cases $SNAP/$BLB verification/RUN_CASES_BOOK_LIBRARY.json --evidence $EVID --fuel $FUEL $BPL 2>&1)
+OUT=$(cd $BL && $X/run-cases $(at $SNAP $BLB) verification/RUN_CASES_BOOK_LIBRARY.json --evidence $EVID --fuel $FUEL $BPL 2>&1)
 check "book_library run cases pass: earlier requests, store changes, events, and records with no content" "40 of 40 cases pass" printf '%s\n' "$OUT"
 BLRUN=$(record_of "$OUT")
 check "every book_library check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $BLCK --executions-of $EVID/$BLRUN.json"
@@ -291,7 +291,7 @@ check "the release chain verifies, and refuses a past release altered or left ou
 check "construction seals one successor in a domain's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $CW $SNAP $W/modules CRYPTO_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_CRYPTO_WALLET.yaml "Grounds are required to reject a participant." "Grounds are needed to reject a participant."
 check "crypto_wallet's ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "crypto_wallet ledger defects: computations, finds in a state, one to one links, patterns, and their lookalikes" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $CWL $CW/verification/defects/LEDGER_DEFECTS.json
-check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $CWL $TMP/crypto_wallet_modules $I $SNAP/$G >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
+check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $CWL $TMP/crypto_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
 check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/generator/generate_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
 CPL=""
 for f in $CW/verification/defects/PLANTED_*.json; do
@@ -300,7 +300,7 @@ for f in $CW/verification/defects/PLANTED_*.json; do
   check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $CW/implementation $TMP/cw_$N && cd $TMP/cw_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
   CPL="$CPL --planted $f $TMP/cw_$N/$M/target/wasm32-unknown-unknown/release/crypto_wallet_$M.wasm"
 done
-OUT=$(cd $CW && $X/run-cases $SNAP/$CWB verification/RUN_CASES_CRYPTO_WALLET.json --evidence $EVID --fuel $FUEL $CPL 2>&1)
+OUT=$(cd $CW && $X/run-cases $(at $SNAP $CWB) verification/RUN_CASES_CRYPTO_WALLET.json --evidence $EVID --fuel $FUEL $CPL 2>&1)
 check "crypto_wallet run cases pass with its planted modules beside them" "30 of 30 cases pass" printf '%s\n' "$OUT"
 CWRUN=$(record_of "$OUT")
 check "every crypto_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $CWCK --executions-of $EVID/$CWRUN.json"
@@ -338,7 +338,7 @@ CWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'
 mkdir -p $TMP/removes
 for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_INTENT|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
-  printf 'proposal: REMOVE\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
+  printf 'proposal: REMOVE\nname: crypto_wallet.0@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
   check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $SNAP --evidence $TMP/removes/evidence; true"
 done
 check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
@@ -352,7 +352,8 @@ rm -f $PM/dossier/CR_1_*
 OUT=$(python3 -I $T/build/build.py domain $PM --platform $SF --workspace $W --into $TMP/signed 2>&1)
 check "crypto_wallet's first release builds on the signed platform, and passes every run case" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
 check "the promoted release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
-PB=$TMP/signed/snapshots/$(field binding)
+PBN=$(field binding)
+PB=$(at $TMP/signed/snapshots $PBN)
 check "every snapshot on the signed platform carries the operator's signature" "^6$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
 check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_PARTICIPANT DERB_LIST_PARTICIPANTS DERB_REGISTER_PARTICIPANT DERB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
 check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
@@ -360,8 +361,8 @@ $CB --keygen $TMP/other_operator >/dev/null
 check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
 check "acceptance verifies the signature against the trusted key" "^accepted snapshot" bash -c "$CB --accept $PB --trust $TMP/signed/state/keys/signed_federated.pub | tail -1"
 check "acceptance refuses a signed snapshot without a trusted key" "give --trust" bash -c "$CB --accept $PB; true"
-mkdir -p $TMP/forged/snapshots/signatures && cp -R $PB $TMP/forged/snapshots/ && python3 -I -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['signature']=s['signature'][::-1]; open(sys.argv[2],'w').write(json.dumps(s, separators=(',',':'), sort_keys=True))" $TMP/signed/snapshots/signatures/$(basename $PB).json $TMP/forged/snapshots/signatures/$(basename $PB).json
-check "acceptance refuses a signature that does not hold" "does not hold" bash -c "$CB --accept $TMP/forged/snapshots/$(basename $PB) --trust $TMP/signed/state/keys/signed_federated.pub; true"
+mkdir -p $TMP/forged/snapshots && cp -R $TMP/signed/snapshots/. $TMP/forged/snapshots/ && python3 -I -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['signature']=s['signature'][::-1]; open(sys.argv[2],'w').write(json.dumps(s, separators=(',',':'), sort_keys=True))" $TMP/signed/snapshots/signatures/$PBN.json $TMP/forged/snapshots/signatures/$PBN.json
+check "acceptance refuses a signature that does not hold" "does not hold" bash -c "$CB --accept $(at $TMP/forged/snapshots $PBN) --trust $TMP/signed/state/keys/signed_federated.pub; true"
 CZ=$TMP/promoted/collatz_conjecture
 mkdir -p $CZ/registry $CZ/construction_proposals
 rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
@@ -430,34 +431,34 @@ check "every construction, check and run record fits the shape" " 0 misses" bash
 
 echo "== closure failures and rule refusals"
 mkdir -p $TMP/probe_evidence
-probe() { $X/run $SNAP/$B collatz.sequence --caller "collatz user" step_budget= --state $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
+probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --state $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
 OUT=$(probe --fuel 100 start=7)
 check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
 check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
-mkdir -p $TMP/no_component && cp -R $SNAP/$B $TMP/no_component/$B && rm $TMP/no_component/$B/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
-check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $TMP/no_component/$B collatz.sequence --caller 'collatz user' --state $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
+mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm $NB/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
+check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --state $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
 check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"
 check "a refusal by the ingress records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
 OUT=$(probe --fuel $FUEL start=abc)
 check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
-K4A=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
-K4B=$(record_of "$($X/run $SNAP/$B collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
+K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
+K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
 check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
 RR=$EVID/$RUN.json
-check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $SNAP/$G $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
+check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/generator/derivation.py $L registry $I $(at $SNAP $G) $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
 check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE.json && echo same"
-check "address_book derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $SNAP/$G $TMP/DERIVATION_ADDRESS_BOOK.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_ADDRESS_BOOK.json verification/DERIVATION_ADDRESS_BOOK.json && echo same"
-check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $SNAP/$G verification/defects/DERIVATION_DEFECTS.json --cases $RC --checks $R --runs $RR
+check "address_book derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/generator/derivation.py $WL registry $I $(at $SNAP $G) $TMP/DERIVATION_ADDRESS_BOOK.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_ADDRESS_BOOK.json verification/DERIVATION_ADDRESS_BOOK.json && echo same"
+check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $(at $SNAP $G) verification/defects/DERIVATION_DEFECTS.json --cases $RC --checks $R --runs $RR
 
 echo "== web"
 PORT=7899
-$X/serve $SNAP/$B --state $TMP/state --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
+$X/serve $(at $SNAP $B) --state $TMP/state --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "web page serves its forms" "^200$" curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/
@@ -467,7 +468,7 @@ kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 # the address_book page: built from the snapshot, it reaches the records only through declared operations
 PORT=7898
-$X/serve $SNAP/$WBB --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_address_book.log 2>&1 &
+$X/serve $(at $SNAP $WBB) --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_address_book.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 post() { curl -s --data-urlencode "operation=$1" --data-urlencode "caller=$2" "${@:3}" http://127.0.0.1:$PORT/run; }
