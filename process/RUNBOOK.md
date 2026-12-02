@@ -143,7 +143,7 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/checker/check_lanes.py $G | tail -1                                                        # ... 0 refused
-python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 80 cases, 0 failed
+python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 82 cases, 0 failed
 python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --modules $W/module_cache | tail -1   # 15 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --modules $W/module_cache | tail -1                             # 12 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --modules $W/module_cache | tail -1      # 6 cases, 0 failed
