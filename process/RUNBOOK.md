@@ -143,7 +143,7 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/checker/check_lanes.py $G | tail -1                                                        # ... 0 refused
-python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 78 cases, 0 failed
+python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 80 cases, 0 failed
 python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --modules $W/module_cache | tail -1   # 15 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --modules $W/module_cache | tail -1                             # 12 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --modules $W/module_cache | tail -1      # 6 cases, 0 failed
@@ -185,15 +185,21 @@ python3 -I $T/checker/reading_views.py views construction_proposals/WEBMAIL_POLI
 
 ## 6. Look inside a snapshot
 
+**Only a reader with standing reads (SM-13, AI-18).** `local_unsigned` gives the operator alone
+standing, and identifies the operator by a token that only the operator's account can read. The build
+writes it once, into `state/platform/operator.token`. Every read names it and the evidence folder,
+and leaves a read record there. A read without the token is refused, also on the same machine.
+
 **In the web page:**
 
 ```sh
 W=~/protocol-governed-computing-ri2
 S=$W/snapshots/local_unsigned.0/genesis/binding
-$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --serve
+$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --token $W/state/platform/operator.token --serve
 ```
 
-Open http://127.0.0.1:7878/ and stop the server with Ctrl-C. To browse another snapshot, give its folder,
+Open the address the command prints. It carries the token once, and the page keeps it in a cookie
+after that. Stop the server with Ctrl-C. To browse another snapshot, give its folder,
 such as `$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding`. Add
 `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
 answers the page used. On a domain's snapshot, the **Operations** page shows each operation on one
@@ -206,14 +212,15 @@ where the ledger decided there is none, and under each heading the ledger questi
 W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
 S=$W/snapshots/local_unsigned.0/genesis/binding
-$I $S --reads                                                         # the questions this snapshot declares
-$I $S platform::PBRO_ARTIFACTS_BY_KIND kind=authority                 # identities of one kind
-$I $S platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
-$I $S platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/crypto_wallet.1/binding platform::PBRO_OPERATIONS system=crypto_wallet   # each operation whole
-$I $S --evidence $W/evidence platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
-$I $S --show platform::PPAU_OWNER                                     # one leaf, indented for people
+A="--evidence $W/evidence --token $W/state/platform/operator.token"   # who reads, and where each read is recorded
+$I $S $A --reads                                                      # the questions this snapshot declares
+$I $S $A platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
+$I $S $A platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
+$I $S $A platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
+$I $S $A platform::PBRO_SNAPSHOT_SELF
+$I $W/snapshots/local_unsigned.0/crypto_wallet.1/binding $A platform::PBRO_OPERATIONS system=crypto_wallet   # each operation whole
+$I $S $A platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
+$I $S $A --show platform::PPAU_OWNER                                  # one leaf, indented for people
 ```
 
 Pick the lines you need. Each answer prints in canonical JSON on one line, with exit status 0. A

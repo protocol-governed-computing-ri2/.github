@@ -121,6 +121,10 @@ BEFORE=$(folders $SNAP 2>/dev/null | wc -l)
 OUT=$(python3 -I $T/build/build.py platform $PL --workspace $W --into $INTO 2>&1)
 check "one command builds local_unsigned" "^genesis " printf '%s\n' "$OUT"
 G=$(printf '%s\n' "$OUT" | awk '/^genesis /{print $2}')
+# The build writes the operator token. Every read through the inspector names it and the evidence
+# folder (SM-13, AI-18), and tools/generator/baseline.py takes both from the environment.
+TOKEN=$INTO/state/platform/operator.token
+export RI2_READER_TOKEN=$TOKEN RI2_READER_EVIDENCE=$EVID
 check "one command builds signed_federated, a second profile on the same template" "^genesis " bash -c "python3 -I $T/build/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
 cd $PL
@@ -139,6 +143,7 @@ at() { python3 -I -c "import json,sys; s,i=sys.argv[1],sys.argv[2]; n=next(e['na
 # every snapshot folder a store's names index lists
 folders() { python3 -I -c "import json,sys; s=sys.argv[1]; [print('/'.join([s]+([r.partition('@')[2],r.partition('@')[0]] if '@' in r else [r,'genesis'])+[p])) for r,p in (e['name'].rsplit(':',1) for e in json.load(open(s+'/names.json')))]" "$1"; }
 field() { printf '%s\n' "$OUT" | awk -v k="$1" '$1 == k {print $2}'; }
+check "inspector cases: a reader needs standing, and every read leaves a record" "16 cases, 0 failed" python3 -I $T/tests/inspector_cases.py $I $(at $SNAP $G) $W/pgc-ri2-platforms/registry
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
 R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
@@ -152,9 +157,9 @@ check "address_book is complete on all three measures" "^address_book is complet
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the inspector names what writes a contact" '"intent":"address_book::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
-  $I $(at $SNAP $WBB) --evidence $EVID platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
+  $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
 check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"address_book::DBIN_REMOVE_CONTACT","to":"removed"' \
-  $I $(at $SNAP $WBB) --evidence $EVID platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
+  $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
 check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
 check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
@@ -211,7 +216,7 @@ check "webmail ledger checks clean under its laws" "24 of 24 questions answered"
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_modules.py $WEL $TMP/webmail_modules $I $(at $SNAP $G) >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/generator/generate_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
 check "a webmail list reads the inbox through the observing door" '"serves":"observe_external"' \
-  $I $(at $SNAP $WEB) --evidence $EVID platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
+  $I $(at $SNAP $WEB) --evidence $EVID --token $TOKEN platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
 # the webmail page: first start, then the inbox, a message, a mark and a send, against a stand-in
 PORT=7897
 cat > $TMP/mailbox.json <<'JSON'
@@ -376,11 +381,11 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/checker/check_lanes.py $GP
-check "parity" "78 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "80 cases, 0 failed" python3 -I $T/checker/parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/module_cache
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/module_cache
-check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^34 of 34 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
-check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^31 of 34 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^35 of 35 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
+check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^32 of 35 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
 check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/module_cache
 check "census" "every requirement belongs to exactly one place" python3 -I $T/checker/census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
