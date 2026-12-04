@@ -200,6 +200,15 @@ evidence holds it. Deleting it changes every hash the domain makes from then on.
 crate in `implementation/` imports `pgc.keyed_hash` and nothing else, and its `INPUT_SETS.json` states
 the exact hashes under `STAND_IN_SECRET`, which Python's `hmac` gives.
 
+**A record identified by a keyed address needs the domain's secret (D49).** Its ledger's C-1 says
+`identity: the service assigns, as a keyed address`. The store assigns each identifier from its
+counter and the secret, so the platform must offer the keyed-hash door. A field the store numbers
+within a key says `numbered_within` (D50), and a created record's fixed values are O-1 `sets` (D51).
+
+**A domain's execution records form a chain (D52).** Each names the one before it in `previous`, and
+the platform keeps the head in `state/platform/heads/<domain>.head`. Walk it:
+`python3 -I pgc-ri2-transformation/tools/checker/execution_chain.py state <domain> evidence`.
+
 **In the web page:**
 
 ```sh
@@ -334,6 +343,33 @@ To set the mailbox up again, delete `state/webmail/mailbox.secrets` and reload t
 `state/platform/intents_and_receipts` before it reaches Gmail, so it can reconcile an uncertain
 outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
 `state/`, never in `evidence/`.
+
+### 7b. web_wallet, in development
+
+`web_wallet` comes from PGSpec-RI1's take-2, which projects its dossier from a specification
+package (`pgspec-ri1-domains/take_2/web_wallet/`). It stays outside `regression.sh` and unreleased
+(PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
+
+```sh
+cd ~/protocol-governed-computing-ri2
+python3 -I pgc-ri2-transformation/tools/build/build.py domain pgc-ri2-domains/web_wallet \
+  --platform pgc-ri2-platforms/platforms/local_unsigned --workspace $PWD --into $PWD
+```
+
+The build writes the domain's secret once, into `state/platform/secrets/web_wallet.secret`, and ends
+with `web_wallet is complete` and its executable snapshot. `regression.sh --clean` moves the live set
+aside, so build `web_wallet` again after it. Register through the runtime or the web page:
+
+```sh
+B=snapshots/local_unsigned.0/web_wallet.0/binding
+pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
+  --state state --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
+pgc-ri2-execution/target/release/serve $B --state state --evidence evidence --fuel 100000000 --port 7879
+python3 -I pgc-ri2-transformation/tools/checker/execution_chain.py state web_wallet evidence
+```
+
+To remove it, delete `pgc-ri2-domains/web_wallet/`; its snapshots, evidence, state and secret are
+machine-written and uncommitted.
 
 ## 8. Release a domain
 

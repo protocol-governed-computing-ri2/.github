@@ -113,7 +113,7 @@ fi
 echo "== machines"
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "31 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "35 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "11 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
 echo "== the platform, with one command"
@@ -426,12 +426,12 @@ WI=$WM/registry/domain-behavior/INTENT
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/ledger.py check $WL --laws $KS $LL
-check "address_book law breaches stop at the ledger" "16 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book law breaches stop at the ledger" "18 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book intents regenerate unchanged" "^same$" bash -c "python3 -I $T/generator/generate_behavior.py intents $WL $TMP/address_book_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/checker/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
 check "staged contracts, address_book models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/checker/check_models.py $KC -- $KS $WA $WN
-check "address_book model defects" "13 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
+check "address_book model defects" "15 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
 
 echo "== records"
 CONS=$(grep -l '"record_type":"construction"' $EVID/*.json | tr '\n' ' ')
@@ -455,6 +455,10 @@ K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user
 K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
 check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/probe_evidence/*.json"
+for s in 7 27 abc; do $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --state $TMP/chain_state --evidence $TMP/chain_evidence --fuel $FUEL start=$s >/dev/null 2>&1; done
+check "a domain's execution records form one chain from its head (D52)" "^3 execution records chained, none missing$" python3 -I $T/checker/execution_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_evidence
+check "a removed execution record breaks the chain, and the walk names it (D52)" "is missing from" bash -c "rm -rf $TMP/chain_cut && cp -R $TMP/chain_evidence $TMP/chain_cut && M=\$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[\"observational\"][\"previous\"])' $TMP/chain_cut/\$(cat $TMP/chain_state/platform/heads/collatz_conjecture.head).json) && rm $TMP/chain_cut/\$M.json && python3 -I $T/checker/execution_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_cut || true"
+check "every chained record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/checker/record_shapes.py ../../registry $TMP/chain_evidence/*.json"
 
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
