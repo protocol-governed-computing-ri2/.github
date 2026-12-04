@@ -195,6 +195,11 @@ once, into `state/platform/secrets/<domain>.secret`: 64 hex characters that only
 platform's keyed-hash door uses it, through the host. No snapshot, ledger, request, record or
 evidence holds it. Deleting it changes every hash the domain makes from then on.
 
+**A computation that hashes with the secret is a side effect (D48).** Its ledger's C-2 says
+`reads_only: its inputs and the domain's secret`, and M-1 binds it to the place `domain_secret`. Its
+crate in `implementation/` imports `pgc.keyed_hash` and nothing else, and its `INPUT_SETS.json` states
+the exact hashes under `STAND_IN_SECRET`, which Python's `hmac` gives.
+
 **In the web page:**
 
 ```sh
