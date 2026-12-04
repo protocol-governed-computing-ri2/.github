@@ -190,6 +190,11 @@ standing, and identifies the operator by a token that only the operator's accoun
 writes it once, into `state/platform/operator.token`. Every read names it and the evidence folder,
 and leaves a read record there. A read without the token is refused, also on the same machine.
 
+**Each domain on a platform that offers keyed hashing has its own secret (D47).** The build writes it
+once, into `state/platform/secrets/<domain>.secret`: 64 hex characters that only its owner can read. Only the
+platform's keyed-hash door uses it, through the host. No snapshot, ledger, request, record or
+evidence holds it. Deleting it changes every hash the domain makes from then on.
+
 **In the web page:**
 
 ```sh
