@@ -272,7 +272,7 @@ $X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $
 (cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
 ```
 
-`run` prints `collatz.sequence: shows_the_sequence (accepted)`, with `largest_value: 9232`.
+`run` prints `collatz.sequence: sequence_computed (accepted)`, with `largest_value: 9232`.
 
 **From the web.** Serve the same snapshot and open http://127.0.0.1:7879/. The server listens on
 this host only, as the platform's interaction binding says, and answers only its own pages: it

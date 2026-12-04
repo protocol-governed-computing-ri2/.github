@@ -474,7 +474,7 @@ $X/serve $(at $SNAP $B) --state $TMP/state --evidence $TMP/evidence --fuel $FUEL
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "web page serves its forms" "^200$" curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/
-check "web page runs start 7" "Shows the sequence" curl -s --data-urlencode operation=collatz.sequence --data-urlencode "caller=collatz user" --data-urlencode in.start=7 --data-urlencode in.step_budget= http://127.0.0.1:$PORT/run
+check "web page runs start 7" "Sequence computed" curl -s --data-urlencode operation=collatz.sequence --data-urlencode "caller=collatz user" --data-urlencode in.start=7 --data-urlencode in.step_budget= http://127.0.0.1:$PORT/run
 check "web page refuses a foreign Origin" "^403$" curl -s -o /dev/null -w '%{http_code}' -H 'Origin: http://elsewhere.example' --data-urlencode operation=collatz.sequence http://127.0.0.1:$PORT/run
 kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
