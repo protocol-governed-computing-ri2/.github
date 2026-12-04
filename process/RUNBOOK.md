@@ -346,8 +346,8 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 
 ### 7b. web_wallet, in development
 
-`web_wallet` comes from PGSpec-RI1's take-2, which projects its dossier from a specification
-package (`pgspec-ri1-domains/take_2/web_wallet/`). It stays outside `regression.sh` and unreleased
+`web_wallet` comes from PGSpec-RI1, which projects its dossier from the package in its problem
+statement (`pgspec-ri1-domains/web_wallet/`). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
 ```sh
