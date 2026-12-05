@@ -671,6 +671,48 @@ python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BINDI
 $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
 ```
 
+### 9f. Change requests
+
+A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
+blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). The tools in
+`tools/change_request/` number it, check it, project it into the domain's ledger and draw its views.
+They read YAML with `ledger/check_ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
+exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
+starts from the projected ledger, so it runs none of them.
+
+| Tool | Makes |
+| --- | --- |
+| `number_lines.py` | A number, `Q<n>.<m>`, on every line of a CR, which never changes |
+| `cr_to_package.py` | `package.yaml`: every element of the CR's YAML blocks, in id order. Git ignores it |
+| `check_cr.py` | The check report: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, and the views |
+| `package_to_ledger.py` | The domain's full ledger, decision log and case requests, so the same CR always gives the same bytes |
+| `draw_views.py` | The views, committed beside the CR: records, lifecycles, the workflow map, the rules and the run cases |
+| `template_to_schema.py` | `doc/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
+
+Check one CR, and project it:
+
+```sh
+W=~/protocol-governed-computing-ri2
+C=$W/pgc-ri2-transformation/tools/change_request
+P=$W/pgc-ri2-specifications/domains/web_wallet/dossiers/cr_0
+python3 -I $C/number_lines.py $P/problem_statement.md --check
+python3 -I $C/cr_to_package.py $P $W/pgc-ri2-transformation
+python3 -I $C/draw_views.py $P $W/pgc-ri2-transformation
+python3 -I $C/check_cr.py $P $W $P/carry
+python3 -I $C/package_to_ledger.py $P $W/pgc-ri2-transformation $P/carry
+```
+
+To build the domain, copy `carry/CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and
+`carry/DOMAIN_DECISIONS_<DOMAIN>.md` into the domain's `dossier/`, and `carry/CASE_REQUESTS_<DOMAIN>.md`
+into its `verification/`. Then build it (section 3).
+
+After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
+schema:
+
+```sh
+python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/doc/CR_SCHEMA.md
+```
+
 ## 10. Clean to ground zero
 
 This block deletes everything a machine wrote, and keeps everything a person wrote. It deletes:
