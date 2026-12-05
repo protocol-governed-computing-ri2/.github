@@ -116,6 +116,15 @@ check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-c
 check "execution builds and tests" "35 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
+echo "== change requests"
+# each signed CR: its lines numbered, and its check clean, which also compares the committed
+# ledger, decision log and case requests with a fresh projection
+for d in web_wallet collatz_conjecture web_mail; do
+  CRF=$W/pgc-ri2-domains/$d/dossier/change_requests/cr_0/CR_0_REQUEST_$(printf '%s' $d | tr a-z A-Z).md
+  check "$d CR_0: every line is numbered" "0 unnumbered, 0 other problems" python3 -I $T/change_request/number_lines.py $CRF --check
+  check "$d CR_0: checks clean, and the committed projection equals it" " 0 problems" python3 -I $T/change_request/check_cr.py $CRF $W $(dirname $CRF)/carry
+done
+
 echo "== the platform, with one command"
 BEFORE=$(folders $SNAP 2>/dev/null | wc -l)
 OUT=$(python3 -I $T/build.py platform $PL --workspace $W --into $INTO 2>&1)

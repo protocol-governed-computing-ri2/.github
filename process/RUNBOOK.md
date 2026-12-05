@@ -346,8 +346,8 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 
 ### 7b. web_wallet, in development
 
-`web_wallet` comes from PGSpec-RI1, which projects its dossier from the package in its problem
-statement (`pgc-ri2-specifications/domains/web_wallet/`). It stays outside `regression.sh` and unreleased
+`web_wallet` comes from PGSpec-RI1. Its dossier is projected from its signed CR,
+`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9f). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
 ```sh
@@ -374,8 +374,8 @@ machine-written and uncommitted.
 ### 7c. web_mail, in development
 
 `web_mail` rehosts `webmail`, one workflow at a time (PGSpec-RI1 D-79, D-80). Its `CR_0` lists the
-inbox. PGSpec-RI1 projects its dossier from the package in its problem statement
-(`pgc-ri2-specifications/domains/web_mail/`). It stays outside `regression.sh` and unreleased, beside
+inbox. Its dossier is projected from its signed CR,
+`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_MAIL.md` (section 9f). It stays outside `regression.sh` and unreleased, beside
 `webmail`, until its `CR_3` replaces `webmail`. It builds with its own command:
 
 ```sh
@@ -674,8 +674,10 @@ $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_
 ### 9f. Change requests
 
 A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
-blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). The tools in
-`tools/change_request/` number it, check it, project it into the domain's ledger and draw its views.
+blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). It sits in the domain's
+`dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
+number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
+CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
 They read YAML with `ledger/check_ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
 exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
 starts from the projected ledger, so it runs none of them.
@@ -683,28 +685,28 @@ starts from the projected ledger, so it runs none of them.
 | Tool | Makes |
 | --- | --- |
 | `number_lines.py` | A number, `Q<n>.<m>`, on every line of a CR, which never changes |
-| `cr_to_package.py` | `package.yaml`: every element of the CR's YAML blocks, in id order. Git ignores it |
-| `check_cr.py` | The check report: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, and the views |
-| `package_to_ledger.py` | The domain's full ledger, decision log and case requests, so the same CR always gives the same bytes |
-| `draw_views.py` | The views, committed beside the CR: records, lifecycles, the workflow map, the rules and the run cases |
+| `cr_to_package.py` | `package.yaml` beside the CR: every element of its YAML blocks, in id order. Git ignores it |
+| `draw_diagrams.py` | `diagrams/` beside the CR, committed: records, lifecycles, the workflow map, the rules and the run cases |
+| `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, and its case requests in `verification/`. The same CR always gives the same bytes |
+| `check_cr.py` | The check report in `carry/`: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams |
 | `template_to_schema.py` | `doc/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
 
-Check one CR, and project it:
+After the owner changes a CR, renumber it, project it, redraw its diagrams and check it. Then build
+the domain (section 3).
 
 ```sh
 W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-transformation/tools/change_request
-P=$W/pgc-ri2-specifications/domains/web_wallet/dossiers/cr_0
-python3 -I $C/number_lines.py $P/problem_statement.md --check
-python3 -I $C/cr_to_package.py $P $W/pgc-ri2-transformation
-python3 -I $C/draw_views.py $P $W/pgc-ri2-transformation
-python3 -I $C/check_cr.py $P $W $P/carry
-python3 -I $C/package_to_ledger.py $P $W/pgc-ri2-transformation $P/carry
+F=$W/pgc-ri2-domains/web_wallet/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md
+python3 -I $C/number_lines.py $F --check
+python3 -I $C/package_to_ledger.py $F $W/pgc-ri2-transformation
+python3 -I $C/draw_diagrams.py $F $W/pgc-ri2-transformation
+python3 -I $C/check_cr.py $F $W $(dirname $F)/carry
 ```
 
-To build the domain, copy `carry/CR_<n>_FULL_DOMAIN_LEDGER_<DOMAIN>.md` and
-`carry/DOMAIN_DECISIONS_<DOMAIN>.md` into the domain's `dossier/`, and `carry/CASE_REQUESTS_<DOMAIN>.md`
-into its `verification/`. Then build it (section 3).
+`check_cr.py` projects again into `carry/`, and reports a problem when the committed ledger,
+decision log or case requests differ from that projection. `regression.sh` runs these checks for
+every CR.
 
 After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
 schema:
