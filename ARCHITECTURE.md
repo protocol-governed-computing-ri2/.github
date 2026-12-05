@@ -101,7 +101,8 @@ The owner publishes each release's identity as a signed tag.
 |---|---|
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
 | `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
-| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet` |
+| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet`; and, in development outside the regression, `web_wallet` and `web_mail` |
+| `pgc-ri2-specifications` | PGSpec-RI1: the signed problem statements of the domains it specifies, and the tools that project each one's ledger and decision log into `pgc-ri2-domains` |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |

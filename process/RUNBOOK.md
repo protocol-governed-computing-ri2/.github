@@ -347,7 +347,7 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 ### 7b. web_wallet, in development
 
 `web_wallet` comes from PGSpec-RI1, which projects its dossier from the package in its problem
-statement (`pgspec-ri1-domains/web_wallet/`). It stays outside `regression.sh` and unreleased
+statement (`pgc-ri2-specifications/domains/web_wallet/`). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
 ```sh
@@ -375,7 +375,7 @@ machine-written and uncommitted.
 
 `web_mail` rehosts `webmail`, one workflow at a time (PGSpec-RI1 D-79, D-80). Its `CR_0` lists the
 inbox. PGSpec-RI1 projects its dossier from the package in its problem statement
-(`pgspec-ri1-domains/web_mail/`). It stays outside `regression.sh` and unreleased, beside
+(`pgc-ri2-specifications/domains/web_mail/`). It stays outside `regression.sh` and unreleased, beside
 `webmail`, until its `CR_3` replaces `webmail`. It builds with its own command:
 
 ```sh
