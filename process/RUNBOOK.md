@@ -346,7 +346,7 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 
 ### 7b. web_wallet, in development
 
-`web_wallet` comes from PGSpec-RI1. Its dossier is projected from its signed CR,
+`web_wallet` comes from PGSpec-RI1 (`pgc-ri2-transformation/doc/CR_RECORD.md`). Its dossier is projected from its signed CR,
 `dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9f). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
