@@ -62,9 +62,9 @@ section 9, in a fixed order, and decides nothing of its own. A domain builds its
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
-python3 -I $T/build/build.py platform $PL --workspace $W
+python3 -I $T/build.py platform $PL --workspace $W
 for d in collatz_conjecture address_book webmail book_library; do
-  python3 -I $T/build/build.py domain $W/pgc-ri2-domains/$d --platform $PL --workspace $W
+  python3 -I $T/build.py domain $W/pgc-ri2-domains/$d --platform $PL --workspace $W
 done
 ```
 
@@ -77,12 +77,12 @@ signature against `--trust state/keys/signed_federated.pub`. A domain builds on 
 platform, unchanged, when the platform offers every capability the domain uses:
 
 ```sh
-python3 -I $T/build/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
+python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
 mkdir -p /tmp/promoted/crypto_wallet/registry /tmp/promoted/crypto_wallet/construction_proposals
 rsync -a --exclude target $W/pgc-ri2-domains/crypto_wallet/dossier $W/pgc-ri2-domains/crypto_wallet/implementation \
   $W/pgc-ri2-domains/crypto_wallet/verification /tmp/promoted/crypto_wallet/
 rm /tmp/promoted/crypto_wallet/dossier/CR_1_*
-python3 -I $T/build/build.py domain /tmp/promoted/crypto_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
+python3 -I $T/build.py domain /tmp/promoted/crypto_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
   --workspace $W --into /tmp/signed
 ```
 
@@ -142,12 +142,12 @@ T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
-python3 -I $T/checker/check_lanes.py $G | tail -1                                                        # ... 0 refused
-python3 -I $T/checker/parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 82 cases, 0 failed
+python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
+python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 82 cases, 0 failed
 python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --modules $W/module_cache | tail -1   # 15 cases, 0 failed
 python3 -I $T/tests/construction_cases.py $B $G --modules $W/module_cache | tail -1                             # 12 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --modules $W/module_cache | tail -1      # 6 cases, 0 failed
-python3 -I $T/checker/census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
+python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
 python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # 58 cases, 0 failed
 ```
 
@@ -169,18 +169,18 @@ T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
 for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
-  python3 -I $T/checker/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
+  python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 ```
 
-**Reading views.** `reading_views.py` writes a view of every artifact a proposal lists, from its
+**Reading views.** `draw_reading_views.py` writes a view of every artifact a proposal lists, from its
 machine block alone. With `--compare` it reports each `.md` whose prose names an identity or a field
 that its block does not hold. It reports drift and refuses nothing.
 
 ```sh
-python3 -I $T/checker/reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
+python3 -I $T/lanes/draw_reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
 cd ~/protocol-governed-computing-ri2/pgc-ri2-domains/webmail
-python3 -I $T/checker/reading_views.py views construction_proposals/WEBMAIL_POLICY.yaml construction_proposals/WEBMAIL_BEHAVIOR.yaml construction_proposals/WEBMAIL_BINDING.yaml
+python3 -I $T/lanes/draw_reading_views.py views construction_proposals/WEBMAIL_POLICY.yaml construction_proposals/WEBMAIL_BEHAVIOR.yaml construction_proposals/WEBMAIL_BINDING.yaml
 ```
 
 ## 6. Look inside a snapshot
@@ -207,7 +207,7 @@ within a key says `numbered_within` (D50), and a created record's fixed values a
 
 **A domain's execution records form a chain (D52).** Each names the one before it in `previous`, and
 the platform keeps the head in `state/platform/heads/<domain>.head`. Walk it:
-`python3 -I pgc-ri2-transformation/tools/checker/execution_chain.py state <domain> evidence`.
+`python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state <domain> evidence`.
 
 **In the web page:**
 
@@ -269,7 +269,7 @@ OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence 
 echo "$OUT"                                                                                 # 24 of 24 cases pass their run
 R=$(echo "$OUT" | awk '/^record /{print $2}')
 $X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
-(cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/checker/record_shapes.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
+(cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/evidence/check_records.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
 ```
 
 `run` prints `collatz.sequence: sequence_computed (accepted)`, with `largest_value: 9232`.
@@ -352,7 +352,7 @@ statement (`pgc-ri2-specifications/domains/web_wallet/`). It stays outside `regr
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-python3 -I pgc-ri2-transformation/tools/build/build.py domain pgc-ri2-domains/web_wallet \
+python3 -I pgc-ri2-transformation/tools/build.py domain pgc-ri2-domains/web_wallet \
   --platform pgc-ri2-platforms/platforms/local_unsigned --workspace $PWD --into $PWD
 ```
 
@@ -365,7 +365,7 @@ B=snapshots/local_unsigned.0/web_wallet.0/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
   --state state --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
 pgc-ri2-execution/target/release/serve $B --state state --evidence evidence --fuel 100000000 --port 7879
-python3 -I pgc-ri2-transformation/tools/checker/execution_chain.py state web_wallet evidence
+python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state web_wallet evidence
 ```
 
 To remove it, delete `pgc-ri2-domains/web_wallet/`; its snapshots, evidence, state and secret are
@@ -380,12 +380,12 @@ inbox. PGSpec-RI1 projects its dossier from the package in its problem statement
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-python3 -I pgc-ri2-transformation/tools/build/build.py domain pgc-ri2-domains/web_mail \
+python3 -I pgc-ri2-transformation/tools/build.py domain pgc-ri2-domains/web_mail \
   --platform pgc-ri2-platforms/platforms/local_unsigned --workspace $PWD --into $PWD
 ```
 
 The build ends with `web_mail is complete` and its executable snapshot. Its one capability,
-`list_inbox`, is generated by `tools/generator/generate_modules.py`; a developer wrote its
+`list_inbox`, is generated by `tools/lanes/ledger_to_modules.py`; a developer wrote its
 `INPUT_SETS.json`. `regression.sh --clean` moves the live set aside, so build `web_mail` again after it.
 
 **Try it offline,** as for `webmail` (§7a), with the stand-in's secrets file at
@@ -421,7 +421,7 @@ digests.
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 mkdir -p /tmp/releases
-python3 -I $T/build/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc-ri2-platforms/platforms/local_unsigned --workspace $W --package /tmp/releases
+python3 -I $T/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc-ri2-platforms/platforms/local_unsigned --workspace $W --package /tmp/releases
 R=/tmp/releases/<release identity>
 $W/pgc-ri2-snapshot/target/release/inspect --release $R
 $W/pgc-ri2-snapshot/target/release/inspect --release $R --trace webmail::DBCS_SEND_MESSAGE
@@ -443,9 +443,9 @@ CW=$W/pgc-ri2-domains/crypto_wallet
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 mkdir -p /tmp/releases /tmp/cw /tmp/first/crypto_wallet/registry /tmp/first/crypto_wallet/construction_proposals
 rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification /tmp/first/crypto_wallet/
-python3 -I $T/build/build.py domain /tmp/first/crypto_wallet --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases
+python3 -I $T/build.py domain /tmp/first/crypto_wallet --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases
 R0=/tmp/releases/<the first release's identity>
-python3 -I $T/build/build.py domain $CW --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases \
+python3 -I $T/build.py domain $CW --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases \
   --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $R0
 $W/pgc-ri2-snapshot/target/release/inspect --release /tmp/releases/<the second release's identity>
 ```
@@ -464,7 +464,7 @@ baseline that no longer exists, and the build refuses it. Point it at the rebuil
 release:
 
 ```sh
-python3 -I $T/ledger/ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
+python3 -I $T/ledger/check_ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
   $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $R0
 ```
 
@@ -495,10 +495,10 @@ with the same options. A tool generates one seed per lane from the ledger. Nobod
 T=~/protocol-governed-computing-ri2/pgc-ri2-transformation/tools
 cd ~/protocol-governed-computing-ri2/pgc-ri2-platforms/platforms/local_unsigned
 P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md"
-python3 -I $T/ledger/ledger.py check ${=P}
-python3 -I $T/ledger/ledger.py next ${=P}
-python3 -I $T/ledger/platform_seeds.py ${=P} dossier/seeds
-python3 -I $T/ledger/implied_set.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
+python3 -I $T/ledger/check_ledger.py check ${=P}
+python3 -I $T/ledger/check_ledger.py next ${=P}
+python3 -I $T/ledger/ledger_to_seeds.py ${=P} dossier/seeds
+python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 ```
 
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
@@ -520,14 +520,14 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
-python3 -I $T/generator/draft_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry --name local_unsigned.0
+python3 -I $T/proposal/registry_to_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry --name local_unsigned.0
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
 G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
 $B --accept ../../../snapshots/local_unsigned.0/genesis/binding
 cd $W/pgc-ri2-domains/collatz_conjecture
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
+python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $G registry/domain-policy/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
 ```
@@ -547,7 +547,7 @@ B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
-python3 -I $T/generator/draft_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
+python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
   --name local_unsigned.0 --baseline $G registry/<lane>/<KIND>/<FILE>.md
 $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
 ```
@@ -566,8 +566,8 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-domains/collatz_conjecture
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
-python3 -I $T/ledger/ledger.py check ${=L} --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md          # open: 0
-python3 -I $T/ledger/ledger.py digest dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md O-5 3   # item 3 of O-5
+python3 -I $T/ledger/check_ledger.py check ${=L} --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md          # open: 0
+python3 -I $T/ledger/check_ledger.py digest dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md O-5 3   # item 3 of O-5
 python3 -I $T/tests/ledger_cases.py ${=L} verification/defects/LEDGER_DEFECTS.json | tail -1      # 11 cases, 0 failed
 ```
 
@@ -580,7 +580,7 @@ only from the sealed genesis, through the inspector.
 I=$W/pgc-ri2-snapshot/target/release/inspect
 B=$W/pgc-ri2-construction/target/release/construct
 G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
-python3 -I $T/generator/generate_policy.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding
+python3 -I $T/lanes/ledger_to_policy.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/defects/POLICY_DEFECTS.json | tail -1    # 2 cases, 0 failed
 ```
 
@@ -590,9 +590,9 @@ behavior against the domain's sealed policy, `P`. The last command plants behavi
 proposes each one against the sealed policy.
 
 ```sh
-python3 -I $T/generator/generate_behavior.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding --before-checks
+python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding --before-checks
 P=$(shasum -a 256 $W/snapshots/local_unsigned.0/collatz_conjecture.0/policy/root.json | cut -c1-64)
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
+python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $P registry/domain-behavior/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $P verification/defects/BEHAVIOR_DEFECTS.json | tail -1  # 8 cases, 0 failed
@@ -602,7 +602,7 @@ Generate the run cases. The tool checks every case against the generated rules f
 second command plants mistranslated rules one at a time.
 
 ```sh
-python3 -I $T/generator/generate_cases.py ${=L} registry verification/RUN_CASES_COLLATZ_CONJECTURE.json
+python3 -I $T/lanes/cases_to_run_cases.py ${=L} registry verification/RUN_CASES_COLLATZ_CONJECTURE.json
 python3 -I $T/tests/case_defects.py ${=L} registry verification/defects/CASE_DEFECTS.json | tail -1    # 6 cases, 0 failed
 ```
 
@@ -614,7 +614,7 @@ printed, as `RR=$W/evidence/<record>.json`. Derivation prints `collatz_conjectur
 every measure is full.
 
 ```sh
-python3 -I $T/generator/derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
+python3 -I $T/evidence/check_derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
 python3 -I $T/tests/derivation_cases.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/defects/DERIVATION_DEFECTS.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
 ```
 
@@ -665,8 +665,8 @@ T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 G=$W/snapshots/local_unsigned.0/genesis/binding
-python3 -I $T/generator/generate_behavior.py ${=L} registry $I $G --checks ${=R}
-python3 -I $T/generator/draft_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
+python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $G --checks ${=R}
+python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $(shasum -a 256 $S/root.json | cut -c1-64) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml
 $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
 ```
@@ -758,7 +758,7 @@ Every platform and every domain folder has the same five folders, grouped by who
 | `dossier/` | The definition: a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
 | `implementation/` | One folder per component, holding its Rust source | The generators for a store module. The capability implementer for the rest |
-| `construction_proposals/` | What construction takes, one file per sealing | `draft_proposal.py` |
+| `construction_proposals/` | What construction takes, one file per sealing | `registry_to_proposal.py` |
 | `verification/` | The proof: a domain's case requests, run cases and derivation record, and `defects/`, the planted defects | The tools, from the dossier and registry. People write the case requests and the defects |
 
 Construction writes `snapshots/` and `evidence/`. Nobody edits or commits them, and anyone can
@@ -770,15 +770,15 @@ organization. RI-2 cites it by revision and never copies it.
 | Check | Proves |
 |---|---|
 | `check_lanes.py` | The Python reference checker admits the genesis proposal |
-| `parity.py` | The Python checker and the Rust construction write the same report for the genesis and for every planted defect, and each defect is refused under the row it should name |
+| `check_parity.py` | The Python checker and the Rust construction write the same report for the genesis and for every planted defect, and each defect is refused under the row it should name |
 | `baseline_cases.py` | A change against a sealed snapshot is admitted or refused as the baseline rules say |
 | `construction_cases.py` | What holds by construction's own code holds |
 | `acceptance_cases.py` | Acceptance refuses each forged snapshot |
-| `census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
+| `check_census.py` | Every requirement of the standard sits in exactly one constitution, or the profile leaves it out with a reason |
 | `refusal_coverage.py` | Each condition has a planted defect it refuses, and a lookalike it admits |
 | `ledger_cases.py` | The ledger checker finds each planted ledger defect, and admits each lookalike |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
-| `record_shapes.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
+| `check_records.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted module |
 | `release_cases.py` | A release verifies, runs from an empty folder, and refuses each altered or missing member, down its chain |
