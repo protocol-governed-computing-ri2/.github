@@ -161,7 +161,7 @@ diff "$(python3 -c 'import tempfile;print(tempfile.gettempdir())')"/parity_py.tx
 each row is the rule for its requirement. This block checks each constitution's rows against the
 part of the standard it restates, and writes a reading view per constitution into `views/`, which
 joins each row with the standard's text. Git ignores `views/`. Then redraft and reseal the genesis
-(section 9b).
+(section 9c).
 
 ```sh
 SPEC=~/protocol-governed-computing-standards/standards/spec
@@ -347,7 +347,7 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 ### 7b. web_wallet, in development
 
 `web_wallet` comes from PGSpec-RI1 (`pgc-ri2-transformation/doc/CR_RECORD.md`). Its dossier is projected from its signed CR,
-`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9f). It stays outside `regression.sh` and unreleased
+`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9a). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
 ```sh
@@ -375,7 +375,7 @@ machine-written and uncommitted.
 
 `web_mail` rehosts `webmail`, one workflow at a time (PGSpec-RI1 D-79, D-80). Its `CR_0` lists the
 inbox. Its dossier is projected from its signed CR,
-`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_MAIL.md` (section 9f). It stays outside `regression.sh` and unreleased, beside
+`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_MAIL.md` (section 9a). It stays outside `regression.sh` and unreleased, beside
 `webmail`, until its `CR_3` replaces `webmail`. It builds with its own command:
 
 ```sh
@@ -414,7 +414,7 @@ machine-written and uncommitted.
 **Package a release.** The build packages a domain with `--package`. The package holds the chain of
 seals, the dossier, the run cases, the derivation record, the reading views and the records. The
 inspector verifies it and traces an artifact to its ledger question, and the run cases run from it
-with nothing else. `public_copy.py` writes a copy that withholds the decision logs and keeps their
+with nothing else. `package_to_public_copy.py` writes a copy that withholds the decision logs and keeps their
 digests.
 
 ```sh
@@ -425,7 +425,7 @@ python3 -I $T/build.py domain $W/pgc-ri2-domains/webmail --platform $W/pgc-ri2-p
 R=/tmp/releases/<release identity>
 $W/pgc-ri2-snapshot/target/release/inspect --release $R
 $W/pgc-ri2-snapshot/target/release/inspect --release $R --trace webmail::DBCS_SEND_MESSAGE
-python3 -I $T/release/public_copy.py $R --out /tmp/public_releases
+python3 -I $T/release/package_to_public_copy.py $R --out /tmp/public_releases
 $W/pgc-ri2-snapshot/target/release/inspect --release /tmp/public_releases/$(basename $R)
 $W/pgc-ri2-execution/target/release/run-cases $R/snapshots/local_unsigned.0/webmail.0/binding $R/verification/RUN_CASES_WEBMAIL.json --evidence /tmp/release_evidence --fuel 100000000
 python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
@@ -472,19 +472,77 @@ python3 -I $T/ledger/check_ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
 an event no operation announces, the build lists it under `removes` in the behavior proposal, and
 deletes its registry file after the seal. Construction refuses a removal that something still names.
 
-**Publish each release's identity.** `tag.py` prints the signed tag command. The owner runs it in
+**Publish each release's identity.** `package_to_tag.py` prints the signed tag command. The owner runs it in
 the domains repository:
 
 ```sh
-python3 -I $T/release/tag.py /tmp/releases/<identity> $W/pgc-ri2-domains
+python3 -I $T/release/package_to_tag.py /tmp/releases/<identity> $W/pgc-ri2-domains
 ```
 
 ## 9. Step by step
 
-`build.py` (section 3) runs each step below in order. Run them by hand to see one step at a time,
-or to find why a step refuses. Each tool takes its content as arguments and holds none.
+The sections below follow the pipeline. Each tool's folder names its stage, and its file name says
+what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `draw_<what>.py` draws.
 
-### 9a. Platform ledgers and seeds
+| Stage | Tools, in order | Section |
+| --- | --- | --- |
+| `change_request/` | `number_lines`, `cr_to_package`, `package_to_ledger`, `draw_diagrams`, `check_cr` | 9a |
+| `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
+| `lanes/` | `seeds_to_platform_lanes`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_modules`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
+| `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
+| `evidence/` | `registry_to_derivation`, `check_records`, `check_chain`, `check_parity` | 9e |
+| `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
+
+`build.py` (section 3) runs every stage after the CR, in order. Run the tools by hand to see one
+step at a time, or to find why a step refuses. Each tool takes its content as arguments and holds
+none. The shared code they import is in `lib/`: `ledger`, `condition_language`, `model_view` and
+`baseline`.
+
+### 9a. Change requests
+
+A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
+blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). It sits in the domain's
+`dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
+number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
+CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
+They read YAML with `lib/ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
+exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
+starts from the projected ledger, so it runs none of them.
+
+| Tool | Makes |
+| --- | --- |
+| `number_lines.py` | A number, `Q<n>.<m>`, on every line of a CR, which never changes |
+| `cr_to_package.py` | `package.yaml` beside the CR: every element of its YAML blocks, in id order. Git ignores it |
+| `draw_diagrams.py` | `diagrams/` beside the CR, committed: records, lifecycles, the workflow map, the rules and the run cases |
+| `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, and its case requests in `verification/`. The same CR always gives the same bytes |
+| `check_cr.py` | The check report in `carry/`: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams |
+| `template_to_schema.py` | `doc/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
+
+After the owner changes a CR, renumber it, project it, redraw its diagrams and check it. Then build
+the domain (section 3).
+
+```sh
+W=~/protocol-governed-computing-ri2
+C=$W/pgc-ri2-transformation/tools/change_request
+F=$W/pgc-ri2-domains/web_wallet/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md
+python3 -I $C/number_lines.py $F --check
+python3 -I $C/package_to_ledger.py $F $W/pgc-ri2-transformation
+python3 -I $C/draw_diagrams.py $F $W/pgc-ri2-transformation
+python3 -I $C/check_cr.py $F $W $(dirname $F)/carry
+```
+
+`check_cr.py` projects again into `carry/`, and reports a problem when the committed ledger,
+decision log or case requests differ from that projection. `regression.sh` runs these checks for
+every CR.
+
+After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
+schema:
+
+```sh
+python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/doc/CR_SCHEMA.md
+```
+
+### 9b. Platform ledgers and seeds
 
 A platform designer answers one platform ledger per platform, copied from the platform template,
 and a worker records each confirmed answer in the decision log beside it
@@ -508,7 +566,7 @@ holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_feder
 `SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply. In bash,
 write `$P` where zsh writes `${=P}`.
 
-### 9b. Redraft and reseal the genesis
+### 9c. Redraft and reseal the genesis
 
 Any change to a policy artifact changes the genesis. This block redrafts the genesis proposal,
 moves the old snapshots and records aside, seals the genesis, accepts it, and seals Collatz's policy
@@ -536,7 +594,7 @@ The block prints the temporary folder that holds the old snapshots and records. 
 it in time. Then update the genesis identity in the workspace `CLAUDE.md` and in the SOTU, and
 rebase each domain's drafted change request (section 8).
 
-### 9c. Seal a change against the genesis
+### 9d. Seal a change against the genesis
 
 A change lists only the files it changes. Replace `<NAME>` and the file list. Add `--removes` and
 the identities after the files to remove artifacts.
@@ -552,7 +610,7 @@ python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_LO
 $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
 ```
 
-### 9d. Domain ledgers and lanes
+### 9e. Domain ledgers and lanes
 
 A designer answers one domain ledger per domain, copied from
 `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, and a worker records each confirmed answer in the decision
@@ -585,7 +643,7 @@ python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/def
 ```
 
 The same ledger generates the behavior lane under `registry/domain-behavior/`. `--before-checks`
-leaves out the execution runtime bindings, which arrive after the component checks (section 9e). Seal the
+leaves out the execution runtime bindings, which arrive after the component checks (section 9f). Seal the
 behavior against the domain's sealed policy, `P`. The last command plants behavior defects and
 proposes each one against the sealed policy.
 
@@ -602,23 +660,23 @@ Generate the run cases. The tool checks every case against the generated rules f
 second command plants mistranslated rules one at a time.
 
 ```sh
-python3 -I $T/lanes/cases_to_run_cases.py ${=L} registry verification/RUN_CASES_COLLATZ_CONJECTURE.json
+python3 -I $T/lanes/ledger_to_run_cases.py ${=L} registry verification/RUN_CASES_COLLATZ_CONJECTURE.json
 python3 -I $T/tests/case_defects.py ${=L} registry verification/defects/CASE_DEFECTS.json | tail -1    # 6 cases, 0 failed
 ```
 
-After the bindings and the run (sections 9e and 7), write the derivation record and read the three
+After the bindings and the run (sections 9f and 7), write the derivation record and read the three
 measures. Derivation refuses an element that differs from its regeneration, one no generator
 wrote, and a record whose bytes do not match its name. `R` names each component-check record
-section 9e printed, as `R="$W/evidence/<record>.json …"`, and `RR` the `run_cases` record section 7
+section 9f printed, as `R="$W/evidence/<record>.json …"`, and `RR` the `run_cases` record section 7
 printed, as `RR=$W/evidence/<record>.json`. Derivation prints `collatz_conjecture is complete` once
 every measure is full.
 
 ```sh
-python3 -I $T/evidence/check_derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
+python3 -I $T/evidence/registry_to_derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
 python3 -I $T/tests/derivation_cases.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/defects/DERIVATION_DEFECTS.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
 ```
 
-### 9e. Components and bindings
+### 9f. Components and bindings
 
 Each component is a Rust crate beside its owner, built as a core WebAssembly module (D22). Its
 `rust-toolchain.toml` pins the compiler, so a rebuild gives the same digest. A planted defect builds
@@ -669,50 +727,6 @@ python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $G --checks ${=R}
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $(shasum -a 256 $S/root.json | cut -c1-64) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml
 $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
-```
-
-### 9f. Change requests
-
-A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
-blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). It sits in the domain's
-`dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
-number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
-CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
-They read YAML with `ledger/check_ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
-exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
-starts from the projected ledger, so it runs none of them.
-
-| Tool | Makes |
-| --- | --- |
-| `number_lines.py` | A number, `Q<n>.<m>`, on every line of a CR, which never changes |
-| `cr_to_package.py` | `package.yaml` beside the CR: every element of its YAML blocks, in id order. Git ignores it |
-| `draw_diagrams.py` | `diagrams/` beside the CR, committed: records, lifecycles, the workflow map, the rules and the run cases |
-| `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, and its case requests in `verification/`. The same CR always gives the same bytes |
-| `check_cr.py` | The check report in `carry/`: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams |
-| `template_to_schema.py` | `doc/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
-
-After the owner changes a CR, renumber it, project it, redraw its diagrams and check it. Then build
-the domain (section 3).
-
-```sh
-W=~/protocol-governed-computing-ri2
-C=$W/pgc-ri2-transformation/tools/change_request
-F=$W/pgc-ri2-domains/web_wallet/dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md
-python3 -I $C/number_lines.py $F --check
-python3 -I $C/package_to_ledger.py $F $W/pgc-ri2-transformation
-python3 -I $C/draw_diagrams.py $F $W/pgc-ri2-transformation
-python3 -I $C/check_cr.py $F $W $(dirname $F)/carry
-```
-
-`check_cr.py` projects again into `carry/`, and reports a problem when the committed ledger,
-decision log or case requests differ from that projection. `regression.sh` runs these checks for
-every CR.
-
-After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
-schema:
-
-```sh
-python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/doc/CR_SCHEMA.md
 ```
 
 ## 10. Clean to ground zero

@@ -171,7 +171,7 @@ check "the inspector names what moves a contact between states" '"by":"remove_co
   $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
 check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
-check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/cases_to_run_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
+check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
 # the planted defects: each makes one edit to a generated module, which the runtime must catch
 WPL=""
 for f in $WM/verification/defects/PLANTED_*.json; do
@@ -223,7 +223,7 @@ check "a second build reproduces the release identity" "^same$" bash -c "mkdir -
 check "webmail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, and each name mirrors its reference (N1)" "7 cases, 0 failed" bash -c "cd $WE && python3 -I $T/tests/change_cases.py $CB registry $SNAP $(field policy) verification/defects/BEHAVIOR_DEFECTS.json"
 check "webmail ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $WEL
 check "webmail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WEL $TMP/webmail_modules $I $(at $SNAP $G) >/dev/null && for o in $WEOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WE/implementation/\$o/\$f $TMP/webmail_modules/\$o/\$f || exit 1; done; done && echo same"
-check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/lanes/cases_to_run_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
+check "webmail run cases regenerate unchanged" "^same$" bash -c "cd $WE && python3 -I $T/lanes/ledger_to_run_cases.py $WEL registry $TMP/webmail_run_cases.json >/dev/null && cmp -s $TMP/webmail_run_cases.json verification/RUN_CASES_WEBMAIL.json && echo same"
 check "a webmail list reads the inbox through the observing door" '"serves":"observe_external"' \
   $I $(at $SNAP $WEB) --evidence $EVID --token $TOKEN platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
 # the webmail page: first start, then the inbox, a message, a mark and a send, against a stand-in
@@ -264,7 +264,7 @@ check "the book_library release package verifies, runs from an empty folder, tra
 check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library ledger defects: lookups, filters, links, sameness and events, and their lookalikes" "19 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json
 check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
-check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/cases_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
+check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/ledger_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
 # the planted defects: each makes one edit to a generated module, which a run case must catch
 BPL=""
 for f in $BL/verification/defects/PLANTED_*.json; do
@@ -308,7 +308,7 @@ check "construction seals one successor in a domain's chain, and refuses a secon
 check "crypto_wallet's ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "crypto_wallet ledger defects: computations and what they read, finds in a state, one to one links, patterns, and their lookalikes" "12 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $CWL $CW/verification/defects/LEDGER_DEFECTS.json
 check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $CWL $TMP/crypto_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
-check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/lanes/cases_to_run_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
+check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/lanes/ledger_to_run_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
 CPL=""
 for f in $CW/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
@@ -342,7 +342,7 @@ check "rebase points a change request at its predecessor release, and changes no
 RM=$TMP/removal/crypto_wallet RMI=$TMP/removal_into
 mkdir -p $RM $RMI && cp -R $SNAP $EVID $RMI/
 rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW/registry $CW/construction_proposals $RM/
-python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import check_ledger as ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'participant rejected' not in i).rstrip())" $T/ledger $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md > $TMP/quiet.yaml
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'participant rejected' not in i).rstrip())" $T/lib $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md > $TMP/quiet.yaml
 CWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWREL/release.json)
 python3 -I $T/tests/answer.py diff $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $RM/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md O-4 $TMP/quiet.yaml QUIET_REJECTION $CWH1 >/dev/null
 OUT=$(python3 -I $T/build.py domain $RM --platform $PL --workspace $W --into $RMI --package $TMP/releases --change $RM/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$CWREL 2>&1)
@@ -358,7 +358,7 @@ for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT
   printf 'proposal: REMOVE\nname: crypto_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
   check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $RMI/snapshots --evidence $TMP/removes/evidence; true"
 done
-check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
+check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/package_to_tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
 
 echo "== signed_federated: signed snapshots, and a domain promoted unchanged"
 SF=$W/pgc-ri2-platforms/platforms/signed_federated
@@ -420,7 +420,7 @@ cd $D
 check "ledger checks clean under the ledger laws" "open: 0" python3 -I $T/ledger/check_ledger.py check $L --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "ledger defects" "11 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $L verification/defects/LEDGER_DEFECTS.json
 check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L registry verification/defects/CASE_DEFECTS.json
-check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/cases_to_run_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
+check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "8 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "6 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
@@ -472,9 +472,9 @@ check "every chained record fits the shape" "3 records, 0 misses" bash -c "cd $P
 echo "== derivation"
 R="$EVID/$R1.json $EVID/$R2.json"
 RR=$EVID/$RUN.json
-check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/evidence/check_derivation.py $L registry $I $(at $SNAP $G) $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
+check "derivation is complete" "collatz_conjecture is complete" python3 -I $T/evidence/registry_to_derivation.py $L registry $I $(at $SNAP $G) $TMP/DERIVATION.json --cases $RC --checks $R --runs $RR
 check "derivation record reproduces" "^same$" bash -c "cmp -s $TMP/DERIVATION.json verification/DERIVATION_COLLATZ_CONJECTURE.json && echo same"
-check "address_book derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/evidence/check_derivation.py $WL registry $I $(at $SNAP $G) $TMP/DERIVATION_ADDRESS_BOOK.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_ADDRESS_BOOK.json verification/DERIVATION_ADDRESS_BOOK.json && echo same"
+check "address_book derivation record reproduces" "^same$" bash -c "cd $WM && python3 -I $T/evidence/registry_to_derivation.py $WL registry $I $(at $SNAP $G) $TMP/DERIVATION_ADDRESS_BOOK.json --cases $WRC --requests $WCR --checks $WCK --runs $EVID/$WBRUN.json >/dev/null && cmp -s $TMP/DERIVATION_ADDRESS_BOOK.json verification/DERIVATION_ADDRESS_BOOK.json && echo same"
 check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_cases.py $L registry $I $(at $SNAP $G) verification/defects/DERIVATION_DEFECTS.json --cases $RC --checks $R --runs $RR
 
 echo "== web"
