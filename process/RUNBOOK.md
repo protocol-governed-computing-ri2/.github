@@ -814,7 +814,7 @@ git, and nobody runs `git` at the workspace root.
 | Folder | Holds |
 |---|---|
 | `.github/` | The architecture, this runbook, the regression, and what applies to every repository |
-| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, and the documents: the design, the roadmap and the SOTU. The tools hold no content |
+| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the reference documents in `reference/` (the design and the formats), and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-domains/` | One folder per domain, such as `collatz_conjecture/`, in the five folders below |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
