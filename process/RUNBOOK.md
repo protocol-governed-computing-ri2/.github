@@ -177,10 +177,10 @@ done
 
 **Reading views.** `draw_reading_views.py` writes a view of every artifact a proposal lists, from its
 machine block alone. With `--compare` it reports each `.md` whose prose names an identity or a field
-that its block does not hold. It reports drift and refuses nothing. A kind contract's view is the
-whole contract: the author's prose, with the header rows and the identity, governance, references,
-changes and projection sections the block gives (D59). `--compare` also reports each of those parts
-an author wrote out, which only repeats the block.
+that its block does not hold. It reports drift and refuses nothing. The view of a shared policy
+artifact, such as a kind contract or a constitution, is the whole artifact: the author's prose, with
+the header rows and standard sections the block gives (D59). `--compare` also reports each of those
+parts an author wrote out, which only repeats the block.
 
 ```sh
 python3 -I $T/lanes/draw_reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
@@ -381,7 +381,7 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 
 ### 7b. web_wallet, in development
 
-`web_wallet` comes from PGSpec-RI1 (`pgc-ri2-transformation/doc/CR_RECORD.md`). Its dossier is projected from its signed CR,
+`web_wallet` comes from PGSpec-RI1 (`pgc-ri2-transformation/reference/DESIGN.md` §2a). Its dossier is projected from its signed CR,
 `dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9a). It stays outside `regression.sh` and unreleased
 (PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
 
@@ -498,7 +498,7 @@ none. The shared code they import is in `lib/`: `ledger`, `condition_language`, 
 ### 9a. Change requests
 
 A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
-blocks under the lines (`pgc-ri2-transformation/doc/CR_FORMAT.md`). It sits in the domain's
+blocks under the lines (`pgc-ri2-transformation/reference/CR_FORMAT.md`). It sits in the domain's
 `dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
 number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
 CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
@@ -513,7 +513,7 @@ starts from the projected ledger, so it runs none of them.
 | `draw_diagrams.py` | `diagrams/` beside the CR, committed: records, lifecycles, the workflow map, the rules and the run cases |
 | `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, and its case requests in `verification/`. The same CR always gives the same bytes |
 | `check_cr.py` | The check report in `carry/`: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams |
-| `template_to_schema.py` | `doc/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
+| `template_to_schema.py` | `catalogs/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
 
 After the owner changes a CR, renumber it, project it, redraw its diagrams and check it. Then build
 the domain (section 3).
@@ -554,14 +554,14 @@ After RI-2's template, kind contracts, ledger laws, condition language or design
 schema:
 
 ```sh
-python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/doc/CR_SCHEMA.md
+python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/catalogs/CR_SCHEMA.md
 ```
 
 ### 9b. Platform ledgers and seeds
 
 A platform designer answers one platform ledger per platform, copied from the platform template,
 and a worker records each confirmed answer in the decision log beside it
-(`pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`). Every platform ledger asks the same questions
+(`pgc-ri2-transformation/reference/DOSSIER_PROCESS.md`). Every platform ledger asks the same questions
 with the same options. A tool generates one seed per lane from the ledger. Nobody edits a seed.
 
 ```sh
@@ -631,7 +631,7 @@ $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../.
 
 A designer answers one domain ledger per domain, copied from
 `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, and a worker records each confirmed answer in the decision
-log beside it (`doc/DOSSIER_PROCESS.md`). The first command checks a ledger against its template,
+log beside it (`reference/DOSSIER_PROCESS.md`). The first command checks a ledger against its template,
 its log and the ledger laws, and prints its state. The second prints the digest of one answer, or
 one item of a list answer, for a new log entry. The third plants one defect at a time and checks
 that the checker finds each.

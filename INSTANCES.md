@@ -183,7 +183,7 @@ release builds on it unchanged.
 
 | Repository | Holds |
 |---|---|
-| `pgc-ri2-transformation` | The design (`doc/DESIGN.md`, decisions D1 to D40), the dossier process, the release package, the ledger templates, the lane map and the capability map, and the tools: `ledger/`, `generator/`, `checker/`, `tests/`, `build/` and `release/` |
+| `pgc-ri2-transformation` | The design (`reference/DESIGN.md`, decisions D1 to D40), the dossier process, the release package, the ledger templates, the lane map and the capability map, and the tools: `ledger/`, `generator/`, `checker/`, `tests/`, `build/` and `release/` |
 | `pgc-ri2-platforms` | The shared policy registry. `local_unsigned`: one machine, no signing. `signed_federated`: several node roles, no external effects, every snapshot signed. Each platform's 19 lane artifacts are generated from its seeds |
 | `pgc-ri2-domains` | `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet`, each generated from its ledger. crypto_wallet holds change request 1 |
 | `pgc-ri2-construction` | Admission, the baseline rules with removal, sealing, one head per system, signing, and acceptance |

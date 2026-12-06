@@ -4,7 +4,7 @@ This document describes what RI-2 is, how its repositories compose, and the rule
 follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
 
 Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
-design, with every decision and its reason, lives in `pgc-ri2-transformation/doc/DESIGN.md`.
+design, with every decision and its reason, lives in `pgc-ri2-transformation/reference/DESIGN.md`.
 
 ---
 
@@ -182,9 +182,9 @@ passes unplanned.
 
 ## 10. Where the architecture is explained
 
-- `pgc-ri2-transformation/doc/DESIGN.md`: the design and every decision.
-- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
-- `pgc-ri2-transformation/doc/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
+- `pgc-ri2-transformation/reference/DESIGN.md`: the design and every decision.
+- `pgc-ri2-transformation/reference/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/reference/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `.github/process/RUNBOOK.md`: every command.
