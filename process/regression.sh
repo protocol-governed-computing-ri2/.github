@@ -293,8 +293,10 @@ check "the runtime catches every crypto_wallet planted defect" "^3$" bash -c "pr
 check "no crypto_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 
 echo "== web_mail: CR_0 to CR_3, each built on the release before, each from a signed CR (D57)"
-# CR_0 builds as it stood, from a copy whose registry and proposals start empty. Each later CR holds
-# only its change, and each change build proves it equals its full ledger built from scratch
+# The chain builds in a copy whose registry and proposals start empty, so the live folder's later
+# artifacts never meet an earlier CR, in either mode. Each later CR holds only its change, and each
+# change build proves it equals its full ledger built from scratch. The copy's generated folders then
+# replace the live ones: --clean refills them, and the default mode writes the same bytes back
 WMC0=$TMP/first_release/web_mail
 mkdir -p $WMC0/registry $WMC0/construction_proposals
 rsync -a --exclude target $WMC/dossier $WMC/implementation $WMC/verification $WMC0/
@@ -307,12 +309,15 @@ for c in "1:open a message:16" "2:mark a message:26" "3:send a message:34"; do
   n=${c%%:*} rest=${c#*:} what=${rest%:*} cases=${rest##*:}
   SCR=""
   [ $n = 3 ] && SCR="--scratch $TMP/web_mail_scratch"
-  OUT=$(python3 -I $T/build.py domain $WMC --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WMC/dossier/CR_${n}_DIFF_WEB_MAIL.md --predecessor $TMP/releases/$WMREL $SCR 2>&1)
+  OUT=$(python3 -I $T/build.py domain $WMC0 --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WMC0/dossier/CR_${n}_DIFF_WEB_MAIL.md --predecessor $TMP/releases/$WMREL $SCR 2>&1)
   check "web_mail CR_$n, $what, passes every run case, old and new" "^$cases of $cases cases pass their run" printf '%s\n' "$OUT"
   check "web_mail CR_$n is complete on all three measures" "^web_mail is complete$" printf '%s\n' "$OUT"
   check "web_mail CR_$n equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
   WMREL=$(field release)
 done
+rsync -a --delete $WMC0/registry/ $WMC/registry/
+rsync -a --delete $WMC0/construction_proposals/ $WMC/construction_proposals/
+cp $WMC0/verification/RUN_CASES_WEB_MAIL.json $WMC0/verification/DERIVATION_WEB_MAIL.json $WMC/verification/
 check "all four web_mail components pass their checks" "^4$" bash -c "printf '%s\n' \"\$1\" | awk '\$1 == \"check\" && \$3 ~ /^web_mail::DBCS_/ {print \$3}' | sort -u | wc -l | tr -d ' '" _ "$OUT"
 WMB=$(field binding)
 check "web_mail's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WMREL --fuel $FUEL
