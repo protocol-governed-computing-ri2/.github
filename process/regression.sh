@@ -142,6 +142,13 @@ cd $PL
 check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
 F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
 check "signed_federated's lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes >/dev/null && cd $TMP/federated_lanes && for f in */*/*.yaml; do cmp -s \$f $W/pgc-ri2-platforms/platforms/signed_federated/registry/\$f || exit 1; done && echo same"
+for sys in local_unsigned signed_federated; do
+  S=$W/pgc-ri2-platforms/platforms/$sys/dossier/seeds; U=$(printf '%s' $sys | tr a-z A-Z)
+  check "the lane map writes only what the kind contracts admit, for $sys" "^0 findings " python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md $S/SEED_POLICY_$U.yaml $S/SEED_BEHAVIOR_$U.yaml $W/pgc-ri2-platforms/registry/platform-policy/*/*.md $(find $W/pgc-ri2-platforms/platforms/$sys/registry -name '*.md' | sort)
+done
+S=$W/pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds
+grep -v 'only_when: \[A-1' $T/../catalogs/PLATFORM_LANE_MAP.md > $TMP/PLANTED_LANE_MAP.md
+check "the lane map check refuses a map that writes the interaction binding without a boundary" "the map refuses an answer the template allows: PBBD_LOCAL_UNSIGNED.actor_identity: C7-2 chose 'not applicable'" bash -c "python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $TMP/PLANTED_LANE_MAP.md $S/SEED_POLICY_LOCAL_UNSIGNED.yaml $S/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $W/pgc-ri2-platforms/registry/platform-policy/*/*.md; test \$? -eq 1"
 
 echo "== Collatz, with one command"
 OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
@@ -426,6 +433,7 @@ for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   check "rows of $(basename $c .md)" "." python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
 check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 82 artifacts with prose" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
+check "no kind contract writes out a part its block gives" "^0 parts restate what their block gives" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
 for d in collatz_conjecture address_book web_mail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/lanes/draw_reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
 done

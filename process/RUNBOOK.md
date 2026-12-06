@@ -177,7 +177,10 @@ done
 
 **Reading views.** `draw_reading_views.py` writes a view of every artifact a proposal lists, from its
 machine block alone. With `--compare` it reports each `.md` whose prose names an identity or a field
-that its block does not hold. It reports drift and refuses nothing.
+that its block does not hold. It reports drift and refuses nothing. A kind contract's view is the
+whole contract: the author's prose, with the header rows and the identity, governance, references,
+changes and projection sections the block gives (D59). `--compare` also reports each of those parts
+an author wrote out, which only repeats the block.
 
 ```sh
 python3 -I $T/lanes/draw_reading_views.py views/blocks construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --compare
@@ -482,7 +485,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `change_request/` | `number_lines`, `cr_to_package`, `package_to_ledger`, `draw_diagrams`, `check_cr` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
-| `lanes/` | `seeds_to_platform_lanes`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_modules`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_modules`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
 | `evidence/` | `registry_to_derivation`, `check_records`, `check_chain`, `check_parity` | 9e |
 | `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
@@ -568,12 +571,14 @@ P="$T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_
 python3 -I $T/ledger/check_ledger.py check ${=P}
 python3 -I $T/ledger/check_ledger.py next ${=P}
 python3 -I $T/ledger/ledger_to_seeds.py ${=P} dossier/seeds
+python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml ../../registry/platform-policy/*/*.md $(find registry -name '*.md' | sort)
 python3 -I $T/ledger/check_capabilities.py dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md $T/../catalogs/CAPABILITY_MAP.md construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 ```
 
 The first line checks the ledger. The second tells a worker where the ledger stands. The third
 regenerates the seeds, and writes them for an incomplete ledger too, because a seed is a draft. The
-fourth compares the read operations and capabilities the ledger implies with those the proposal
+fourth proves that every artifact the lane map can write from these seeds, with one answer changed
+at a time, fits its kind contract (D58). The fifth compares the read operations and capabilities the ledger implies with those the proposal
 holds. For the other platform, work in `pgc-ri2-platforms/platforms/signed_federated` and use
 `SIGNED_FEDERATED`. It has no registry or proposal yet, so the last line does not apply. In bash,
 write `$P` where zsh writes `${=P}`.
