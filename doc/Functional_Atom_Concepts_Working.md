@@ -79,6 +79,64 @@ binding apart from the lanes, in its own part (D41).
 - **Access** extends the workflow authorization model to read, write and delete, as in Unix.
 - **Storage** is any commercial database the side effect and the platform policy choose. Logical
   databases are compositions of State Atoms, mapped to physical storage.
+- **Another Possibility**
+State Atom = a globally addressable, typed name:value object representing an independently governed unit of authoritative business state. Its value may contain primitive attributes, structured records, collections, and explicit references to other State Atoms.
+
+- *Example Relationships*
+
+   ```yaml
+   name: relationship:98765
+
+   value:
+   relationship_type: LEGAL_GUARDIAN
+   subject: person:12345
+   object: person:67890
+   valid_from: "2026-12-01"
+   valid_to: null
+   status: ACTIVE
+  ```
+
+- *Example Logical State Atom representation*
+
+   For example, define a registry for a newborn's lifecycle:
+
+   ```yaml
+   name: registry:newborn:12345
+
+   value:
+   type: APPEND_ONLY_EVENT_REGISTRY
+   schema_version: 1
+
+   events:
+      - event_id: evt-000001
+         event_type: BIRTH_REGISTERED
+         subject: person:12345
+         occurred_at: 2026-12-01T09:15:00Z
+         recorded_at: 2026-12-01T09:15:03Z
+         producer: FA:BIRTH_REGISTRATION
+         payload:
+         jurisdiction: Oregon
+
+      - event_id: evt-000002
+         event_type: IDENTITY_CONFIRMED
+         subject: person:12345
+         occurred_at: 2026-12-01T09:20:00Z
+         recorded_at: 2026-12-01T09:20:01Z
+         producer: FA:IDENTITY_RESOLUTION
+         payload:
+         identity_status: CONFIRMED
+   ```
+
+
+This is the logical representation. It does not imply that the entire sequence is physically stored as one document or one database row.
+
+  The relationship is itself a named, addressable object. This has several advantages
+
+   - Both people retain independent identities.
+   - One person can have multiple relationships.
+   - Relationships have their own lifecycle.
+   - Relationships can carry evidence, dates, status and authorization.
+   - Changing a relationship does not require rewriting either person's record.
 
 ### 1.5 The Platform Atom
 
