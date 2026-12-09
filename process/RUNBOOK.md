@@ -73,9 +73,9 @@ done
 crypto_wallet holds a change request, so it builds as a release chain (section 8).
 
 **A signed platform.** `signed_federated`'s profile asks for a signed manifest (A-7, A-15). Its
-build makes the operator key the first time, in the store's `state/keys/signed_federated.key`, and
+build makes the operator key the first time, in the store's `data/keys/signed_federated.key`, and
 signs every snapshot it seals. Each runtime binary and `construct --accept` then verifies the
-signature against `--trust state/keys/signed_federated.pub`. A domain builds on it as on any
+signature against `--trust data/keys/signed_federated.pub`. A domain builds on it as on any
 platform, unchanged, when the platform offers every capability the domain uses:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
 ```sh
@@ -125,7 +125,7 @@ bash .github/process/regression.sh --clean
 |---|---|---|
 | none | A scratch folder | No live file. Run it any time |
 | `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
-| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `module_cache/` and `state/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
+| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `module_cache/` and `data/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
 
 The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
 and every file it deleted. The last line counts the checks, and the four measures above it report
@@ -192,11 +192,11 @@ python3 -I $T/lanes/draw_reading_views.py views construction_proposals/WEB_MAIL_
 
 **Only a reader with standing reads (SM-13, AI-18).** `local_unsigned` gives the operator alone
 standing, and identifies the operator by a token that only the operator's account can read. The build
-writes it once, into `state/platform/operator.token`. Every read names it and the evidence folder,
+writes it once, into `data/platform/operator.token`. Every read names it and the evidence folder,
 and leaves a read record there. A read without the token is refused, also on the same machine.
 
 **Each domain on a platform that offers keyed hashing has its own secret (D47).** The build writes it
-once, into `state/platform/secrets/<domain>.secret`: 64 hex characters that only its owner can read. Only the
+once, into `data/platform/secrets/<domain>.secret`: 64 hex characters that only its owner can read. Only the
 platform's keyed-hash door uses it, through the host. No snapshot, ledger, request, record or
 evidence holds it. Deleting it changes every hash the domain makes from then on.
 
@@ -211,7 +211,7 @@ counter and the secret, so the platform must offer the keyed-hash door. A field 
 within a key says `numbered_within` (D50), and a created record's fixed values are O-1 `sets` (D51).
 
 **A domain's execution records form a chain (D52).** Each names the one before it in `previous`, and
-the platform keeps the head in `state/platform/heads/<domain>.head`. Walk it:
+the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
 `python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state <domain> evidence`.
 
 **In the web page:**
@@ -219,7 +219,7 @@ the platform keeps the head in `state/platform/heads/<domain>.head`. Walk it:
 ```sh
 W=~/protocol-governed-computing-ri2
 S=$W/snapshots/local_unsigned.0/genesis/binding
-$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --token $W/state/platform/operator.token --serve
+$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --token $W/data/platform/operator.token --serve
 ```
 
 Open the address the command prints. It carries the token once, and the page keeps it in a cookie
@@ -236,7 +236,7 @@ where the ledger decided there is none, and under each heading the ledger questi
 W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
 S=$W/snapshots/local_unsigned.0/genesis/binding
-A="--evidence $W/evidence --token $W/state/platform/operator.token"   # who reads, and where each read is recorded
+A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads, and where each read is recorded
 $I $S $A --reads                                                      # the questions this snapshot declares
 $I $S $A platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
 $I $S $A platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
@@ -261,7 +261,7 @@ closure failure, such as a module that runs out of fuel.
 
 **The run cases, one request, and the record shapes.** `run-cases` runs every run case end to end,
 each on fresh state, and writes one `run_cases` record. `run` serves one request against the
-workspace `state/`, and reconciles any intent without a receipt first. The last command checks that
+workspace `data/`, and reconciles any intent without a receipt first. The last command checks that
 each execution record of the run fits the shape the platform defines.
 
 ```sh
@@ -273,7 +273,7 @@ B=$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding
 OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 | tail -2)
 echo "$OUT"                                                                                 # 24 of 24 cases pass their run
 R=$(echo "$OUT" | awk '/^record /{print $2}')
-$X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+$X/run $B collatz.sequence --caller "collatz user" --data $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
 (cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/evidence/check_records.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
 ```
 
@@ -283,12 +283,12 @@ $X/run $B collatz.sequence --caller "collatz user" --state $W/state --evidence $
 this host only, as the platform's interaction binding says, and answers only its own pages: it
 refuses a request whose `Host` or `Origin` names another site. The name field offers the names the
 domain's actors declare. Each run writes its execution record to `evidence/` and keeps its entry in
-`state/`. Stop it with Ctrl-C.
+`data/`. Stop it with Ctrl-C.
 
 ```sh
 W=~/protocol-governed-computing-ri2
 B=$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding
-$W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
+$W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
 ```
 
 ### 7a. web_mail
@@ -296,7 +296,7 @@ $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evid
 `web_mail` reads and sends mail from one Gmail account. Its four operations reach the mailbox through
 the platform's two doors to the outside: `PBCS_OBSERVE_EXTERNAL` lists and opens, and
 `PBCS_MUTATE_EXTERNAL` marks and sends. The runtime opens the mailbox from its secrets file,
-`state/web_mail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Its run cases
+`data/web_mail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Its run cases
 reach a stand-in mail server on `127.0.0.1`, so they need no network.
 
 **It is a chain of signed CRs** (section 9a, D57). `CR_0` lists the inbox, `CR_1` opens a message,
@@ -329,7 +329,7 @@ generated by `tools/lanes/ledger_to_modules.py`; a developer wrote each `INPUT_S
 
 **Try it offline.** `stand-in` serves a mailbox from a JSON file and writes the secrets file that
 reaches it. It refuses to overwrite an existing secrets file. Use a scratch state folder, so the
-live `state/` keeps no stand-in:
+live `data/` keeps no stand-in:
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -339,8 +339,8 @@ S=$(mktemp -d)
 cat > $S/mailbox.json <<'EOF'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
 EOF
-$X/stand-in $S/mailbox.json --secrets $S/state/web_mail/mailbox.secrets &
-$X/serve $B --state $S/state --evidence $S/evidence --fuel 100000000
+$X/stand-in $S/mailbox.json --secrets $S/data/web_mail/mailbox.secrets &
+$X/serve $B --data $S/state --evidence $S/evidence --fuel 100000000
 ```
 
 Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
@@ -349,12 +349,12 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
 
 1. In the Google Account, turn on 2-Step Verification, and create an app password under Security,
    then App passwords. Check that IMAP is on in Gmail's settings.
-2. Serve `web_mail` against the live state. A new state has no `state/web_mail/mailbox.secrets`:
+2. Serve `web_mail` against the live data. A new data folder has no `data/web_mail/mailbox.secrets`:
 
    ```sh
    W=~/protocol-governed-computing-ri2
    B=$W/snapshots/local_unsigned.0/web_mail.3/binding
-   $W/pgc-ri2-execution/target/release/serve $B --state $W/state --evidence $W/evidence --fuel 100000000
+   $W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
    ```
 
 3. Open http://127.0.0.1:7879/. The first-start page asks for your name, Gmail address and app
@@ -372,12 +372,12 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
 
    It prints 0.
 
-To set the mailbox up again, delete `state/web_mail/mailbox.secrets` and reload the page.
+To set the mailbox up again, delete `data/web_mail/mailbox.secrets` and reload the page.
 
 **The intent log holds what a send asked.** The platform writes each change's intent to
-`state/platform/intents_and_receipts` before it reaches Gmail, so it can reconcile an uncertain
+`data/platform/intents_and_receipts` before it reaches Gmail, so it can reconcile an uncertain
 outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
-`state/`, never in `evidence/`.
+`data/`, never in `evidence/`.
 
 ### 7b. web_wallet, in development
 
@@ -391,15 +391,15 @@ python3 -I pgc-ri2-transformation/tools/build.py domain pgc-ri2-domains/web_wall
   --platform pgc-ri2-platforms/platforms/local_unsigned --workspace $PWD --into $PWD
 ```
 
-The build writes the domain's secret once, into `state/platform/secrets/web_wallet.secret`, and ends
+The build writes the domain's secret once, into `data/platform/secrets/web_wallet.secret`, and ends
 with `web_wallet is complete` and its executable snapshot. `regression.sh --clean` moves the live set
 aside, so build `web_wallet` again after it. Register through the runtime or the web page:
 
 ```sh
 B=snapshots/local_unsigned.0/web_wallet.0/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
-  --state state --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
-pgc-ri2-execution/target/release/serve $B --state state --evidence evidence --fuel 100000000 --port 7879
+  --data state --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
+pgc-ri2-execution/target/release/serve $B --data state --evidence evidence --fuel 100000000 --port 7879
 python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state web_wallet evidence
 ```
 
@@ -752,7 +752,7 @@ This block deletes everything a machine wrote, and keeps everything a person wro
 
 - every file git ignores in every repository: the Rust build folders, the Python caches, the reading
   views and the Finder files;
-- the produced set at the workspace's top: `snapshots/`, `evidence/` and `state/`, with the build cache `module_cache/`;
+- the produced set at the workspace's top: `snapshots/`, `evidence/` and `data/`, with the build cache `module_cache/`;
 - every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
   proposals, run cases and derivation record.
 
@@ -821,7 +821,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `module_cache/` | A build cache, not part of the produced set: each built module, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `state/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
+| `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture.0/binding/`, holding its root and projections, inside a release folder that stores each artifact and component once (D43); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |

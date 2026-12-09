@@ -107,9 +107,33 @@ and release cycle. A federation may be a member of a larger one.
 | Boundary | Set by | Question |
 |---|---|---|
 | Behavior | Atom | What does this capability do? |
+| Interaction | Atom (`TI_`, `TE_`) | What may cross, in which shape, by which path: a command or an event? |
 | State | Subdomain | Who writes this record? What commits together? |
 | Governance | Domain snapshot, federation manifest | What is admitted, under whose authority? |
+| Transport and trust | Platform (interaction binding, envelope, delivery guarantees) | How do bytes travel, and who is authenticated? |
 | Placement | Bindings | Which component code runs a capability? Where does a run execute? |
+
+**Each boundary answers one question.** A domain is a governance boundary, not an interface. Each
+atom owns its own interface, so it can be exposed, hidden, versioned or listened to on its own. A
+change of protocol touches only the platform's binding.
+
+**A read across subdomains crosses no boundary.** It stays inside the domain, declared by `reads`.
+Only `TI_`, `TE_` and events cross the interaction boundary.
+
+**Four rules keep many small interfaces readable:**
+
+1. **Private by default.** An atom's interface is internal unless B-6 makes it public. The domain's
+   surface is its public atoms only. Internal atoms react to events inside the domain.
+2. **Generated, never written.** The machine generates every `TI_` and `TE_` from the ledger, in one
+   shape the kind contract fixes. Only the payload varies. A new atom adds no design work.
+3. **Read by subdomain.** The machine generates one catalog per domain, grouped by subdomain, and
+   the inspector shows it. A reader learns a subdomain's surface at a time.
+4. **Shared by contract.** Another domain binds to a service contract (section 7.2), never to an
+   atom. Coupling across domains counts contracts, not atoms.
+
+**Cross-cutting rules live once.** Authorization, rate limits and version policy sit in domain or
+platform policy. A `TI_` names the rule it uses and never restates it. The platform owns the
+envelope, so every interface looks the same on the wire.
 
 Placement never moves another boundary. The runtime may serialize writes per record key to scale.
 That is placement, not ownership.

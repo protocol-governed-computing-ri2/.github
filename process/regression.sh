@@ -16,7 +16,7 @@
 # - --live seals into the live snapshots/ and evidence/. A committed proposal seals to the identity
 #   already there, so the live set gains only new records. The script fails when a seal makes a
 #   snapshot that was not there before.
-# - --clean starts from a clean slate. It moves the live snapshots/, evidence/, module_cache/ and state/
+# - --clean starts from a clean slate. It moves the live snapshots/, evidence/, module_cache/ and data/
 #   aside, deletes every build folder and reading view, and deletes every generated file: the seeds,
 #   every proposal, the domain's registry, its run cases and its derivation record. It then
 #   regenerates each one from the platform and domain ledgers, the authored platform registry and the
@@ -25,7 +25,7 @@
 #   the next run passes.
 #
 # Derivation must reproduce the committed derivation record byte for byte. The web smoke test keeps
-# its entries in a scratch state folder, never in the live state/. A check passes when its command
+# its entries in a scratch data folder, never in the live data/. A check passes when its command
 # exits 0 and prints what the check expects. The script prints one line per check and exits 1 when
 # any fails.
 
@@ -71,7 +71,7 @@ PASS=0
 FAIL=0
 if [ "$MODE" = scratch ]; then INTO=$TMP; else INTO=$W; fi
 SNAP=$INTO/snapshots EVID=$INTO/evidence
-mkdir -p $SNAP $EVID $TMP/state
+mkdir -p $SNAP $EVID $TMP/serve_data
 
 check() {
   local name=$1 want=$2
@@ -100,7 +100,7 @@ echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
   echo "== clean slate: the old live set and generated files go to $TMP/retired"
   mkdir -p $TMP/retired/before
-  for f in snapshots evidence module_cache state; do
+  for f in snapshots evidence module_cache data; do
     [ -d $W/$f ] && mv $W/$f $TMP/retired/$f
     mkdir -p $W/$f
   done
@@ -134,7 +134,7 @@ check "one command builds local_unsigned" "^genesis " printf '%s\n' "$OUT"
 G=$(printf '%s\n' "$OUT" | awk '/^genesis /{print $2}')
 # The build writes the operator token. Every read through the inspector names it and the evidence
 # folder (SM-13, AI-18), and tools/lib/baseline.py takes both from the environment.
-TOKEN=$INTO/state/platform/operator.token
+TOKEN=$INTO/data/platform/operator.token
 export RI2_READER_TOKEN=$TOKEN RI2_READER_EVIDENCE=$EVID
 check "one command builds signed_federated, a second profile on the same template" "^genesis " bash -c "python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
@@ -192,7 +192,7 @@ for f in $WM/verification/defects/PLANTED_*.json; do
   WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/address_book_$M.wasm"
 done
 WS=$TMP/address_book_state
-wrun() { $X/run $(at $SNAP $WBB) "$@" --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL; }
+wrun() { $X/run $(at $SNAP $WBB) "$@" --data $WS --evidence $TMP/address_book_evidence --fuel $FUEL; }
 check "ann signs in, and her account is created" "address_book.sign_in: signed_in" wrun address_book.sign_in --caller ann
 check "ann adds Carol" "contact_added .accepted" wrun address_book.add_contact --caller ann "contact_name=Carol" "email_address=carol@example.org"
 check "bob, who never signed in, is refused" "refused by address_book::DBTI_LIST_CONTACTS#account" wrun address_book.list_contacts --caller bob
@@ -207,7 +207,7 @@ WRUN=$(record_of "$OUT")
 check "every address_book check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WCK --executions-of $EVID/$WRUN.json"
 check "the runtime catches every planted defect" "^6$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $(at $SNAP $WBB) address_book.sign_in --caller bob --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $(at $SNAP $WBB) address_book.view_contact --caller bob contact=1 --state $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
+check "bob signs in, and cannot see Carol" "refused by address_book::DBTI_VIEW_CONTACT#on_record" bash -c "$X/run $(at $SNAP $WBB) address_book.sign_in --caller bob --data $WS --evidence $TMP/address_book_evidence --fuel $FUEL >/dev/null && $X/run $(at $SNAP $WBB) address_book.view_contact --caller bob contact=1 --data $WS --evidence $TMP/address_book_evidence --fuel $FUEL"
 cd $D
 for s in $(folders $SNAP); do
   check "snapshot ${s#$SNAP/} is accepted" "^accepted snapshot" bash -c "'$CB' --accept '$s' | tail -1"
@@ -218,7 +218,7 @@ fi
 check "the Collatz binding holds each module it binds as a component leaf" "^6$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
 # D43: a store holds each artifact and component once, in the release folder that first sealed it
 check "the store holds each artifact and component once" "^once$" python3 -I -c "import hashlib,sys; from pathlib import Path; s=Path(sys.argv[1]); fs=[f for f in s.glob('*/*/*/**/*') if f.is_file() and f.relative_to(s).parts[2] in ('artifacts','components')]; seen=[(f.relative_to(s).parts[3:], hashlib.sha256(f.read_bytes()).hexdigest()) for f in fs]; print('once' if fs and len(seen)==len(set(seen)) else f'{len(seen)-len(set(seen))} stored again')" $SNAP
-check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --modules $W/module_cache --state $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
+check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --modules $W/module_cache --data $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 
 echo "== book_library, with one command"
 OUT=$(python3 -I $T/build.py domain $BL --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
@@ -231,7 +231,7 @@ BLREL=$(field release)
 BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
 check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
-check "book_library ledger defects: lookups, filters, links, sameness and events, and their lookalikes" "19 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json
+check "book_library ledger defects: lookups, filters, links, sameness, events and a masked refusal (K8), and their lookalikes" "20 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
 check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/ledger_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
 # the planted defects: each makes one edit to a generated module, which a run case must catch
@@ -334,7 +334,7 @@ PORT=7897
 cat > $TMP/mailbox.json <<'JSON'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
 JSON
-$X/serve $(at $SNAP $WMB) --state $TMP/mail_state --evidence $TMP/mail_evidence --fuel $FUEL --port $PORT >$TMP/serve_web_mail.log 2>&1 &
+$X/serve $(at $SNAP $WMB) --data $TMP/mail_state --evidence $TMP/mail_evidence --fuel $FUEL --port $PORT >$TMP/serve_web_mail.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "the web_mail page serves its own snapshot" "serving snapshot $WMB" cat $TMP/serve_web_mail.log
@@ -407,10 +407,10 @@ check "promotion keeps every module, and every artifact but the profile it claim
 check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
 $CB --keygen $TMP/other_operator >/dev/null
 check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
-check "acceptance verifies the signature against the trusted key" "^accepted snapshot" bash -c "$CB --accept $PB --trust $TMP/signed/state/keys/signed_federated.pub | tail -1"
+check "acceptance verifies the signature against the trusted key" "^accepted snapshot" bash -c "$CB --accept $PB --trust $TMP/signed/data/keys/signed_federated.pub | tail -1"
 check "acceptance refuses a signed snapshot without a trusted key" "give --trust" bash -c "$CB --accept $PB; true"
 mkdir -p $TMP/forged/snapshots && cp -R $TMP/signed/snapshots/. $TMP/forged/snapshots/ && python3 -I -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['signature']=s['signature'][::-1]; open(sys.argv[2],'w').write(json.dumps(s, separators=(',',':'), sort_keys=True))" $TMP/signed/snapshots/signatures/$PBN.json $TMP/forged/snapshots/signatures/$PBN.json
-check "acceptance refuses a signature that does not hold" "does not hold" bash -c "$CB --accept $(at $TMP/forged/snapshots $PBN) --trust $TMP/signed/state/keys/signed_federated.pub; true"
+check "acceptance refuses a signature that does not hold" "does not hold" bash -c "$CB --accept $(at $TMP/forged/snapshots $PBN) --trust $TMP/signed/data/keys/signed_federated.pub; true"
 CZ=$TMP/promoted/collatz_conjecture
 mkdir -p $CZ/registry $CZ/construction_proposals
 rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
@@ -480,23 +480,23 @@ check "every construction, check and run record fits the shape" " 0 misses" bash
 
 echo "== closure failures and rule refusals"
 mkdir -p $TMP/probe_evidence
-probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --state $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
+probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
 OUT=$(probe --fuel 100 start=7)
 check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
 check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
 mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm $(dirname $NB)/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
-check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --state $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
+check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --data $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
 check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"
 check "a refusal by the ingress records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
 OUT=$(probe --fuel $FUEL start=abc)
 check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_rule$" consequence "$OUT"
-K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget= --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
-K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --state $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
+K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget= --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
+K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
 check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $TMP/probe_evidence/*.json"
-for s in 7 27 abc; do $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --state $TMP/chain_state --evidence $TMP/chain_evidence --fuel $FUEL start=$s >/dev/null 2>&1; done
+for s in 7 27 abc; do $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/chain_state --evidence $TMP/chain_evidence --fuel $FUEL start=$s >/dev/null 2>&1; done
 check "a domain's execution records form one chain from its head (D52)" "^3 execution records chained, none missing$" python3 -I $T/evidence/check_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_evidence
 check "a removed execution record breaks the chain, and the walk names it (D52)" "is missing from" bash -c "rm -rf $TMP/chain_cut && cp -R $TMP/chain_evidence $TMP/chain_cut && M=\$(python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1]))[\"observational\"][\"previous\"])' $TMP/chain_cut/\$(cat $TMP/chain_state/platform/heads/collatz_conjecture.head).json) && rm $TMP/chain_cut/\$M.json && python3 -I $T/evidence/check_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_cut || true"
 check "every chained record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $TMP/chain_evidence/*.json"
@@ -511,7 +511,7 @@ check "derivation defects" "7 cases, 0 failed" python3 -I $T/tests/derivation_ca
 
 echo "== web"
 PORT=7899
-$X/serve $(at $SNAP $B) --state $TMP/state --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
+$X/serve $(at $SNAP $B) --data $TMP/serve_data --evidence $TMP/evidence --fuel $FUEL --port $PORT >$TMP/serve.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 check "web page serves its forms" "^200$" curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:$PORT/
@@ -521,7 +521,7 @@ kill $SERVER 2>/dev/null
 wait $SERVER 2>/dev/null
 # the address_book page: built from the snapshot, it reaches the records only through declared operations
 PORT=7898
-$X/serve $(at $SNAP $WBB) --state $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_address_book.log 2>&1 &
+$X/serve $(at $SNAP $WBB) --data $TMP/web_state --evidence $TMP/web_evidence --fuel $FUEL --port $PORT >$TMP/serve_address_book.log 2>&1 &
 SERVER=$!
 for _ in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null http://127.0.0.1:$PORT/ && break; sleep 0.3; done
 post() { curl -s --data-urlencode "operation=$1" --data-urlencode "caller=$2" "${@:3}" http://127.0.0.1:$PORT/run; }
@@ -551,6 +551,24 @@ if [ "$MODE" = --clean ]; then
   done
   check "regenerates no file it did not have before" "^none$" bash -c "cd $W && for g in $GENERATED; do find \$g -type f -not -name .DS_Store; done | while read f; do [ -f '$TMP/retired/before/'\$f ] || echo \$f; done | grep -c . | sed 's/^0$/none/'"
 fi
+
+echo "== scenarios: business records that stay in data/"
+# Each domain replays its scenario into the store's data folder, so its records stay on disk for
+# people to read. --live moves the last run's records aside first; --clean and scratch start empty.
+WW=$W/pgc-ri2-domains/web_wallet
+OUT=$(python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $INTO 2>&1)
+check "one command builds web_wallet's first release" "^17 of 17 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+WWB=$(field binding)
+for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:6:3 of 3"; do
+  dom=${s%%:*} rest=${s#*:} bind=${rest%%:*} rest=${rest#*:} steps=${rest%%:*} reach=${rest#*:}
+  if [ "$MODE" = --live ] && [ -d $INTO/data/$dom ]; then mkdir -p $TMP/retired_data && mv $INTO/data/$dom $TMP/retired_data/; fi
+  NAME=$(echo $dom | tr a-z A-Z)
+  OUT=$($X/run-scenario $(at $SNAP $bind) $W/pgc-ri2-domains/$dom/verification/SCENARIO_$NAME.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1)
+  check "the $dom scenario runs every operation, and its records stay in data/$dom" "^$steps steps, every operation exercised" printf '%s\n' "$OUT"
+  check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
+done
+check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
 
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
