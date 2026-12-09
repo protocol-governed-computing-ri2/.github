@@ -567,6 +567,7 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   OUT=$($X/run-scenario $(at $SNAP $bind) $W/pgc-ri2-domains/$dom/verification/SCENARIO_$NAME.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1)
   check "the $dom scenario runs every operation, and its records stay in data/$dom" "^$steps steps, every operation exercised" printf '%s\n' "$OUT"
   check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
+  check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
 done
 check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
 
