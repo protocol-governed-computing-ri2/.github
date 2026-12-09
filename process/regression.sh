@@ -127,7 +127,7 @@ echo "== change requests"
 # each signed CR: its lines numbered, and its check clean, which also compares the committed
 # ledger, decision log and case requests with a fresh projection. A later CR holds only its change,
 # and its check composes it with the CRs before it and compares the committed diff too (D57)
-for c in web_wallet:0 collatz_conjecture:0 web_mail:0 web_mail:1 web_mail:2 web_mail:3; do
+for c in web_wallet:0 web_wallet:1 collatz_conjecture:0 web_mail:0 web_mail:1 web_mail:2 web_mail:3; do
   d=${c%:*} n=${c#*:}
   CRF=$W/pgc-ri2-domains/$d/dossier/change_requests/cr_$n/CR_${n}_REQUEST_$(printf '%s' $d | tr a-z A-Z).md
   check "$d CR_$n: every line is numbered" "0 unnumbered, 0 other problems" python3 -I $T/change_request/number_lines.py $CRF --check
@@ -562,12 +562,25 @@ fi
 echo "== scenarios: business records that stay in data/"
 # Each domain replays its scenario into the store's data folder, so its records stay on disk for
 # people to read. --live moves the last run's records aside first; --clean and scratch start empty.
-WW=$W/pgc-ri2-domains/web_wallet
-OUT=$(python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $INTO 2>&1)
-check "one command builds web_wallet's first release" "^27 of 27 cases pass their run" printf '%s\n' "$OUT"
-check "web_wallet is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+# web_wallet builds as a chain, like web_mail, in a copy whose registry and proposals start empty:
+# CR_0, the identity subdomain, then CR_1, the wallet subdomain, which reads a user across subdomains
+WW=$W/pgc-ri2-domains/web_wallet WWC=$TMP/first_release/web_wallet
+mkdir -p $WWC/registry $WWC/construction_proposals
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WWC/
+OUT=$(python3 -I $T/build.py domain $WWC --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds web_wallet's first release, the identity subdomain" "^27 of 27 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's first release is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+WWREL=$(field release)
+OUT=$(python3 -I $T/build.py domain $WWC --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WWC/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $TMP/releases/$WWREL 2>&1)
+check "web_wallet CR_1, the wallet subdomain, passes every run case, old and new" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet CR_1 is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+check "web_wallet CR_1 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "create_wallet reads the user across subdomains, and changes only its own" "^reads: \[web_wallet::DPOT_USER\]$" bash -c "grep -o 'reads: .*' $WWC/registry/domain-behavior/WORKFLOW/DBWF_CREATE_WALLET.yaml"
 WWB=$(field binding)
-for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:20:13 of 13"; do
+rsync -a --delete $WWC/registry/ $WW/registry/
+rsync -a --delete $WWC/construction_proposals/ $WW/construction_proposals/
+cp $WWC/verification/RUN_CASES_WEB_WALLET.json $WWC/verification/DERIVATION_WEB_WALLET.json $WW/verification/
+for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20"; do
   dom=${s%%:*} rest=${s#*:} bind=${rest%%:*} rest=${rest#*:} steps=${rest%%:*} reach=${rest#*:}
   if [ "$MODE" = --live ] && [ -d $INTO/data/$dom ]; then mkdir -p $TMP/retired_data && mv $INTO/data/$dom $TMP/retired_data/; fi
   NAME=$(echo $dom | tr a-z A-Z)

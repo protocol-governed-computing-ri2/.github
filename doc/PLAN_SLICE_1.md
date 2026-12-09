@@ -43,16 +43,16 @@ Steps 1 to 3 land as one batch, with one genesis reseal. The D-77 law waits for 
 | Subdomain | Record types | Atoms | CR |
 |---|---|---|---|
 | identity | `user`, `email_fingerprint`, `issued_handle`; links `claims`, `holds_handle` | `register_user`, `accept_user`, `reject_user`, `list_users` | CR_0 |
-| wallet | `wallet`, `eth_account`; link `holds_account` | `create_wallet` | CR_1 |
+| wallet | `eth_account`, which refers to its `user` through a field | `create_wallet` | CR_1 |
 
 This keeps `crypto_wallet`'s shape: four identity atoms and one wallet atom.
 
 ### 3.2 KYC, lightweight
 
-- A new user starts `registered`. A compliance officer signs off KYC: `accept_user` moves the user to
-  `accepted`, and `reject_user` to `rejected`, with grounds.
+- A new user starts `awaiting review`. A compliance officer signs off KYC: `accept_user` moves the
+  user to `accepted`, and `reject_user` to `rejected`, each with grounds.
 - The sign-off is a ceremony for now. It checks only that the registration holds together: the
-  user is `registered`, and a rejection gives grounds. A fuller KYC process is a later CR.
+  user awaits review, and the officer gives grounds. A fuller KYC process is a later CR.
 - `list_users` lets the officer see who waits for a sign-off.
 - `create_wallet` reads `identity::user` and refuses unless the user is `accepted`. This is the
   first cross-subdomain read.
@@ -62,8 +62,8 @@ This keeps `crypto_wallet`'s shape: four identity atoms and one wallet atom.
 | Concept | Ethereum | web_wallet |
 |---|---|---|
 | Person | Not on chain | `identity::user`. Assigned id, names, email, handle |
-| Wallet | Keys held by a wallet app (BIP-32/39/44) | `wallet::wallet`. One per user. References its `user` |
-| Account | Address from the public key: last 20 bytes of keccak-256, EIP-55 checksum | `wallet::eth_account`. Address, derivation index `m/44'/60'/0'/0/i` |
+| Wallet | Keys held by a wallet app (BIP-32/39/44) | None. The user's wallet app holds the keys, so the service keeps no wallet record until it holds keys |
+| Account | Address from the public key: last 20 bytes of keccak-256, EIP-55 checksum | `wallet::eth_account`. Identified by its address; keeps the key in one form and refers to its `user` |
 | Balance, nonce, transactions | On chain | Out of scope. A later chain subdomain |
 
 ### 3.4 What changes from today
@@ -71,9 +71,10 @@ This keeps `crypto_wallet`'s shape: four identity atoms and one wallet atom.
 - Today's `account` mixes identity and wallet: it is a user identified by an Ethereum-style address.
 - The split renames it `user`, identified by an assigned id.
 - The Ethereum address moves to `eth_account` in the wallet subdomain.
-- `wallet` references `user`, unique within the service: one wallet per user.
-- `create_wallet` also creates the wallet's first `eth_account`, index 0. A transform works out its
-  address (keccak-256, EIP-55). More accounts per wallet wait for a later CR.
+- `eth_account.user` is a reference field, unique within the service: one account per user, for now.
+  A link may not cross subdomains (M3), so the field carries the reference.
+- `create_wallet` records the account. A transform a developer writes works out its address
+  (keccak-256, EIP-55) and the key in one form. More accounts per user wait for a later CR.
 
 ### 3.5 Owner decisions (agreed)
 
@@ -82,7 +83,10 @@ This keeps `crypto_wallet`'s shape: four identity atoms and one wallet atom.
 | D1 | The user supplies a public key. Business custody waits for a platform key door |
 | D2 | Lightweight KYC in CR_0: a ceremonial sign-off that checks the registration holds together. A wallet needs an accepted user. Fuller KYC is a later CR |
 | D3 | `account` becomes `user`. "Account" means an Ethereum address |
-| D4 | One wallet per user. CR_1 creates its first account; more accounts wait |
+| D4 | Replaced by D6 and D7 |
+| D6 | The service keeps `eth_account`, identified by its address, which refers to its user. No wallet record until custody |
+| D7 | One account per user in CR_1. A later CR allows many, each with a kind such as personal or business |
+| D8 | `eth_account` keeps the public key in one form, so anyone can check the address against it |
 | D5 | CR_0 changes in place. The owner re-signs it |
 
 ## 4. Coverage that moves from crypto_wallet
