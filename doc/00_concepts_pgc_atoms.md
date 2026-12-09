@@ -105,7 +105,6 @@ State Atom = a globally addressable, typed name:value object representing an ind
 
    value:
    type: APPEND_ONLY_EVENT_REGISTRY
-   schema_version: 1
 
    events:
       - event_id: evt-000001
@@ -396,8 +395,17 @@ and RI-2 keeps the workflow as its unit of change inside a domain.
 ## 8. Open questions
 
 1. Is a State Atom a single value, or a typed record that a name addresses?
-2. Does one ledger answer for one atom, with a domain's ledger composed from them?                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       
+2. Does one ledger answer for one atom, with a domain's ledger composed from them?
 3. How does construction admit a reused atom whose closure differs in each composition?
 4. Which transports count as internal to the software, and which cross to the outside world?
 5. What is the Platform Atom's unit of change: a placement, a binding, or a platform profile?
 6. Which parts of the standard change, and does that wait for `v2` or come after it?
+
+## 9. Next steps
+
+Our initial focus should be on Domain Atoms (DA) since the current approach is already aligned. But is lacks a well articulated definitive architecture. Here are some ideas to converge and align with.
+
+1. Review the domain_atom_design_draft.md and finalize it
+2. Address nuances in domain_atom_design_draft.md first
+3. Review the domain\_artifact_EV_kind_design.md and finalize
+4. Continue with TI/TE for creating designs  like EV\_ artifsct kind
