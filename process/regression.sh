@@ -116,6 +116,13 @@ check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-c
 check "execution builds and tests" "36 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
+echo "== dossier manifests"
+# each dossier lists its files in its manifest, and the tools read only what it lists (D62)
+for d in $W/pgc-ri2-domains/*/dossier $W/pgc-ri2-platforms/platforms/*/dossier; do
+  check "$(basename $(dirname $d)): its manifest lists every dossier file, and each one is present" "every file listed and present$" python3 -I $T/lib/manifest.py check $d
+done
+check "a manifest refuses a dossier file it does not list" "the manifest does not list it" bash -c "rm -rf $TMP/stray && cp -R $W/pgc-ri2-domains/web_mail/dossier $TMP/stray && touch $TMP/stray/CR_4_DIFF_WEB_MAIL.md && python3 -I $T/lib/manifest.py check $TMP/stray; true"
+
 echo "== change requests"
 # each signed CR: its lines numbered, and its check clean, which also compares the committed
 # ledger, decision log and case requests with a fresh projection. A later CR holds only its change,
@@ -157,9 +164,9 @@ check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n'
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "Collatz is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
 # the folder of the snapshot an identity names, through its store's names index (D42)
-at() { python3 -I -c "import json,sys; s,i=sys.argv[1],sys.argv[2]; n=next(e['name'] for e in json.load(open(s+'/names.json')) if e['identity']==i); r,p=n.rsplit(':',1); o,_,f=r.partition('@'); print('/'.join([s]+([f,o] if f else [o,'genesis'])+[p]))" "$1" "$2"; }
+at() { python3 -I $T/lib/store.py at "$1" "$2"; }
 # every snapshot folder a store's names index lists
-folders() { python3 -I -c "import json,sys; s=sys.argv[1]; [print('/'.join([s]+([r.partition('@')[2],r.partition('@')[0]] if '@' in r else [r,'genesis'])+[p])) for r,p in (e['name'].rsplit(':',1) for e in json.load(open(s+'/names.json')))]" "$1"; }
+folders() { python3 -I $T/lib/store.py folders "$1"; }
 # a change's build output holds its from-scratch build too (D57); own() leaves those lines out
 own() { printf '%s\n' "$OUT" | awk '/ from scratch, from /{skip=1} /^7\. from scratch: /{skip=0; next} !skip'; }
 field() { own | awk -v k="$1" '$1 == k {print $2}'; }
@@ -261,7 +268,7 @@ check "one command builds crypto_wallet's first release, the participants" "^20 
 check "the first release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
 CWR0=$(field release)
 check "the first release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWR0 --fuel $FUEL
-check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md$" bash -c "LC_ALL=C ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
+check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md MANIFEST_CRYPTO_WALLET.yaml$" bash -c "LC_ALL=C ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
 OUT=$(python3 -I $T/build.py domain $CW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $TMP/releases/$CWR0 2>&1)
 check "change request 1 builds the wallets on the first release" "^executable snapshot " printf '%s\n' "$OUT"
 check "the change request passes every run case, old and new" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
@@ -485,7 +492,7 @@ consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1
 OUT=$(probe --fuel 100 start=7)
 check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
 check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
-mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm $(dirname $NB)/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE.wasm
+mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm -r $(dirname $(dirname $(dirname $NB)))/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE
 check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --data $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
 check "an entry the operation does not declare is refused (EX-14)" "which this operation does not take" printf '%s\n' "$OUT"

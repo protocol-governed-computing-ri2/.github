@@ -218,13 +218,13 @@ the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
 
 ```sh
 W=~/protocol-governed-computing-ri2
-S=$W/snapshots/local_unsigned.0/genesis/binding
+S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
 $W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --token $W/data/platform/operator.token --serve
 ```
 
 Open the address the command prints. It carries the token once, and the page keeps it in a cookie
 after that. Stop the server with Ctrl-C. To browse another snapshot, give its folder,
-such as `$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding`. Add
+such as `$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding`. Add
 `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
 answers the page used. On a domain's snapshot, the **Operations** page shows each operation on one
 row: its workflow, intent, ingress, egress, steps, capabilities, bindings and events, with a dash
@@ -235,14 +235,14 @@ where the ledger decided there is none, and under each heading the ledger questi
 ```sh
 W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
-S=$W/snapshots/local_unsigned.0/genesis/binding
+S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
 A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads, and where each read is recorded
 $I $S $A --reads                                                      # the questions this snapshot declares
 $I $S $A platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
 $I $S $A platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
 $I $S $A platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
 $I $S $A platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/crypto_wallet.1/binding $A platform::PBRO_OPERATIONS system=crypto_wallet   # each operation whole
+$I $W/snapshots/local_unsigned.0/crypto_wallet/releases/1/binding $A platform::PBRO_OPERATIONS system=crypto_wallet   # each operation whole
 $I $S $A platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
 $I $S $A --show platform::PPAU_OWNER                                  # one leaf, indented for people
 ```
@@ -269,7 +269,7 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
 cd $W/pgc-ri2-domains/collatz_conjecture
-B=$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding
+B=$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding
 OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 | tail -2)
 echo "$OUT"                                                                                 # 24 of 24 cases pass their run
 R=$(echo "$OUT" | awk '/^record /{print $2}')
@@ -287,7 +287,7 @@ domain's actors declare. Each run writes its execution record to `evidence/` and
 
 ```sh
 W=~/protocol-governed-computing-ri2
-B=$W/snapshots/local_unsigned.0/collatz_conjecture.0/binding
+B=$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding
 $W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
 ```
 
@@ -334,7 +334,7 @@ live `data/` keeps no stand-in:
 ```sh
 W=~/protocol-governed-computing-ri2
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_mail.3/binding
+B=$W/snapshots/local_unsigned.0/web_mail/releases/3/binding
 S=$(mktemp -d)
 cat > $S/mailbox.json <<'EOF'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
@@ -353,7 +353,7 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
 
    ```sh
    W=~/protocol-governed-computing-ri2
-   B=$W/snapshots/local_unsigned.0/web_mail.3/binding
+   B=$W/snapshots/local_unsigned.0/web_mail/releases/3/binding
    $W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
    ```
 
@@ -396,7 +396,7 @@ with `web_wallet is complete` and its executable snapshot. `regression.sh --clea
 aside, so build `web_wallet` again after it. Register through the runtime or the web page:
 
 ```sh
-B=snapshots/local_unsigned.0/web_wallet.0/binding
+B=snapshots/local_unsigned.0/web_wallet/releases/0/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
   --data data --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
 pgc-ri2-execution/target/release/serve $B --data data --evidence evidence --fuel 100000000 --port 7879
@@ -424,7 +424,7 @@ $W/pgc-ri2-snapshot/target/release/inspect --release $R
 $W/pgc-ri2-snapshot/target/release/inspect --release $R --trace collatz_conjecture::DBCS_APPEND_THE_RUN
 python3 -I $T/release/package_to_public_copy.py $R --out /tmp/public_releases
 $W/pgc-ri2-snapshot/target/release/inspect --release /tmp/public_releases/$(basename $R)
-$W/pgc-ri2-execution/target/release/run-cases $R/snapshots/local_unsigned.0/collatz_conjecture.0/binding $R/verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence /tmp/release_evidence --fuel 100000000
+$W/pgc-ri2-execution/target/release/run-cases $R/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding $R/verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence /tmp/release_evidence --fuel 100000000
 python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect $W/pgc-ri2-execution/target/release/run-cases $R --fuel 100000000
 ```
 
@@ -502,6 +502,9 @@ blocks under the lines (`pgc-ri2-transformation/reference/CR_FORMAT.md`). It sit
 `dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
 number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
 CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
+`package_to_ledger.py` writes the CR's entry in the dossier's manifest, and every later tool finds
+the CR's files there (D62). Check a dossier with
+`python3 -I pgc-ri2-transformation/tools/lib/manifest.py check <dossier>`.
 They read YAML with `lib/ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
 exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
 starts from the projected ledger, so it runs none of them.
@@ -599,8 +602,8 @@ python3 -I $T/proposal/registry_to_proposal.py registry GENESIS_LOCAL_UNSIGNED p
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
 $B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
-G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
-$B --accept ../../../snapshots/local_unsigned.0/genesis/binding
+G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
+$B --accept ../../../snapshots/local_unsigned.0/genesis/releases/0/binding
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $G registry/domain-policy/*/*.yaml
@@ -621,7 +624,7 @@ W=~/protocol-governed-computing-ri2
 B=$W/pgc-ri2-construction/target/release/construct
 T=$W/pgc-ri2-transformation/tools
 cd $W/pgc-ri2-platforms/platforms/local_unsigned
-G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
+G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
 python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
   --name local_unsigned.0 --baseline $G registry/<lane>/<KIND>/<FILE>.md
 $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
@@ -654,8 +657,8 @@ only from the sealed genesis, through the inspector.
 ```sh
 I=$W/pgc-ri2-snapshot/target/release/inspect
 B=$W/pgc-ri2-construction/target/release/construct
-G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/binding/root.json | cut -c1-64)
-python3 -I $T/lanes/ledger_to_policy.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding
+G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
+python3 -I $T/lanes/ledger_to_policy.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/releases/0/binding
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $G verification/defects/POLICY_DEFECTS.json | tail -1    # 2 cases, 0 failed
 ```
 
@@ -665,8 +668,8 @@ behavior against the domain's sealed policy, `P`. The last command plants behavi
 proposes each one against the sealed policy.
 
 ```sh
-python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding --before-checks
-P=$(shasum -a 256 $W/snapshots/local_unsigned.0/collatz_conjecture.0/policy/root.json | cut -c1-64)
+python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/releases/0/binding --before-checks
+P=$(shasum -a 256 $W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/policy/root.json | cut -c1-64)
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $P registry/domain-behavior/*/*.yaml
 $B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
@@ -689,8 +692,8 @@ printed, as `RR=$W/evidence/<record>.json`. Derivation prints `collatz_conjectur
 every measure is full.
 
 ```sh
-python3 -I $T/evidence/registry_to_derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
-python3 -I $T/tests/derivation_cases.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/binding verification/defects/DERIVATION_DEFECTS.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
+python3 -I $T/evidence/registry_to_derivation.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/releases/0/binding verification/DERIVATION_COLLATZ_CONJECTURE.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR
+python3 -I $T/tests/derivation_cases.py ${=L} registry $I $W/snapshots/local_unsigned.0/genesis/releases/0/binding verification/defects/DERIVATION_DEFECTS.json --cases verification/RUN_CASES_COLLATZ_CONJECTURE.json --checks ${=R} --runs $RR | tail -1    # 7 cases, 0 failed
 ```
 
 ### 9f. Components and bindings
@@ -722,7 +725,7 @@ stores. Fuel caps each run. Each command prints `passed, bindable`, and exits 0 
 
 ```sh
 cd $D
-S=$W/snapshots/local_unsigned.0/collatz_conjecture.0/behavior
+S=$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/behavior
 $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --planted $K/PLANTED_LOOP_DETECTED.json $K/target/planted_loop/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm
 $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_COMPUTE_SEQUENCE collatz_conjecture::DBCS_APPEND_THE_RUN $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm verification/RUN_CASES_COLLATZ_CONJECTURE.json --fuel 100000000 --evidence $W/evidence --platform platform::PBCS_MUTATE_EXTERNAL $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm --inputs $A/INPUT_SETS.json
 ```
@@ -739,7 +742,7 @@ for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.
 T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
-G=$W/snapshots/local_unsigned.0/genesis/binding
+G=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
 python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $G --checks ${=R}
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $(shasum -a 256 $S/root.json | cut -c1-64) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml
@@ -822,7 +825,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `module_cache/` | A build cache, not part of the produced set: each built module, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
 | `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
-| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture.0/binding/`, holding its root and projections, inside a release folder that stores each artifact and component once (D43); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
+| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 
@@ -830,7 +833,7 @@ Every platform and every domain folder has the same five folders, grouped by who
 
 | Folder | Holds | Who writes it |
 |---|---|---|
-| `dossier/` | The definition: a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
+| `dossier/` | The definition: its manifest, `MANIFEST_<SYSTEM>.yaml`, which lists every file below (D62); a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
 | `implementation/` | One folder per component, holding its Rust source | The generators for a store module. The capability implementer for the rest |
 | `construction_proposals/` | What construction takes, one file per sealing | `registry_to_proposal.py` |

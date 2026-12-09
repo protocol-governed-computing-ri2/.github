@@ -292,7 +292,7 @@ Subdomains are fields. They add no folders.
 <store>/
   <platform>.<n>/genesis/                platform seals, as today
   <platform>.<n>/<owner>.<domain>/       one folder per domain
-    artifacts/<namespace>/<KIND>/<NAME>/<digest>.json
+    artifacts/<namespace>/<KIND>/<NAME>/<m>.json   each version, by the release that first sealed it
     components/…
     releases/<m>/<part>/                 root.json and projections
   federations/<name>/<version>/          manifest versions
@@ -314,7 +314,7 @@ Federations sit outside platforms, because their members may run on different pl
 | Service contracts | None | A contract kind many domains implement |
 | Projections | None | A projection kind with source and freshness |
 | Consent | None | Consent domain and consent authorization |
-| Store | `<platform>.<n>/<domain>.<m>/` | One folder per domain; federation folders |
+| Store | `<platform>.<n>/<domain>/` | Federation folders; the owner prefix |
 
 ## 13. Decisions
 

@@ -25,6 +25,7 @@ Working plan. Delete it when slice 1 closes.
 | 3b | Rename `state/` to `data/`. Each domain gets sample requests in `verification/`, and `regression.sh --live` and `--clean` replay them into `data/<domain>/`, so its records stay on disk | execution, transformation, .github, domains |
 | 4 | `web_wallet` CR_0 redesign: the identity subdomain (section 3) | domains |
 | 4b | The store keeps one folder per domain (section 5) | snapshot, construction, execution, transformation, .github |
+| 4c | Each dossier lists its files in a manifest (section 6) | transformation, domains, platforms, .github |
 | 5 | `web_wallet` CR_1: the wallet subdomain, `create_wallet`. First cross-subdomain read | domains |
 | 6 | Move `crypto_wallet`'s coverage to `web_wallet` (section 4) | .github, domains |
 | 7 | Delete `crypto_wallet`: folder, regression, runbook, docs | domains, .github, transformation |
@@ -154,7 +155,45 @@ snapshots/
 4. Paths in the build, the regression, the runbook and the docs.
 5. `regression.sh --clean`: every identity matches, and every planted defect is still refused.
 
-## 6. Risks
+## 6. The dossier manifest
+
+### 6.1 Today
+
+Tools find a domain's requirement files by their names. `check_cr.py` takes the last full ledger
+from a sorted list of file names, so at ten change requests it picks `CR_9` over `CR_10`.
+`snapshot_to_package.py` scans `dossier/` and keeps the files whose names start `CR_<k>_`. A stray
+or misnamed file changes what a release carries.
+
+### 6.2 The manifest
+
+Each dossier holds one manifest, `MANIFEST_<SYSTEM>.yaml`. It lists every change request in order,
+and for each one the files that make it:
+
+```yaml
+system: web_mail
+decisions: DOMAIN_DECISIONS_WEB_MAIL.md
+also: []                                   # other dossier files a release carries, such as a problem statement
+changes:
+  - cr: 0
+    request: change_requests/cr_0/CR_0_REQUEST_WEB_MAIL.md
+    ledger: CR_0_FULL_DOMAIN_LEDGER_WEB_MAIL.md
+  - cr: 1
+    request: change_requests/cr_1/CR_1_REQUEST_WEB_MAIL.md
+    diff: CR_1_DIFF_WEB_MAIL.md
+    ledger: CR_1_FULL_DOMAIN_LEDGER_WEB_MAIL.md
+```
+
+- **The tools read only what the manifest lists.** The build, `check_cr`, packaging and the
+  derivation record take each file from it, and never from a file name pattern.
+- **The manifest names files, and the evidence keeps their digests.** The derivation record and
+  the release package already record each file's sha256.
+- **A machine writes the entries it projects.** `package_to_ledger.py` adds or updates the entry of
+  the change request it projects. A domain with a hand-kept ledger, such as `address_book`, writes
+  its manifest once, by hand. A platform's manifest lists its ledger, decisions and seeds.
+- **A check keeps it whole.** `check_ledger.py manifest <dossier>` refuses a listed file that is
+  missing, a change request out of order, and a dossier file the manifest does not list.
+
+## 7. Risks
 
 | Risk | Control |
 |---|---|
