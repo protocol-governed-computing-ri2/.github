@@ -116,13 +116,6 @@ check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-c
 check "execution builds and tests" "36 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 
-echo "== dossier manifests"
-# each dossier lists its files in its manifest, and the tools read only what it lists (D62)
-for d in $W/pgc-ri2-domains/*/dossier $W/pgc-ri2-platforms/platforms/*/dossier; do
-  check "$(basename $(dirname $d)): its manifest lists every dossier file, and each one is present" "every file listed and present$" python3 -I $T/lib/manifest.py check $d
-done
-check "a manifest refuses a dossier file it does not list" "the manifest does not list it" bash -c "rm -rf $TMP/stray && cp -R $W/pgc-ri2-domains/web_mail/dossier $TMP/stray && touch $TMP/stray/CR_4_DIFF_WEB_MAIL.md && python3 -I $T/lib/manifest.py check $TMP/stray; true"
-
 echo "== change requests"
 # each signed CR: its lines numbered, and its check clean, which also compares the committed
 # ledger, decision log and case requests with a fresh projection. A later CR holds only its change,
@@ -590,6 +583,14 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
 done
 check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
+
+echo "== dossier manifests"
+# each dossier lists its files in its manifest, and the tools read only what it lists (D62). The
+# checks run after every build, since --clean moves aside the full ledgers a build writes from a diff
+for d in $W/pgc-ri2-domains/*/dossier $W/pgc-ri2-platforms/platforms/*/dossier; do
+  check "$(basename $(dirname $d)): its manifest lists every dossier file, and each one is present" "every file listed and present$" python3 -I $T/lib/manifest.py check $d
+done
+check "a manifest refuses a dossier file it does not list" "the manifest does not list it" bash -c "rm -rf $TMP/stray && cp -R $W/pgc-ri2-domains/web_mail/dossier $TMP/stray && touch $TMP/stray/CR_4_DIFF_WEB_MAIL.md && python3 -I $T/lib/manifest.py check $TMP/stray; true"
 
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
