@@ -6,8 +6,8 @@ Papers 01 to 06 hold the current design.
 ## The decision in brief
 
 - **GO.** RI-2 implements atoms in slices (paper 06).
-- **Four levels:** atoms own behavior, modules own state, domains own governance, federations compose.
-- **The crux is answered.** An atom owns no state. Its module owns the record types. One atom owns
+- **Four levels:** atoms own behavior, subdomains own state, domains own governance, federations compose.
+- **The crux is answered.** An atom owns no state. Its subdomain owns the record types. One atom owns
   each transition, and every read is declared.
 - **Atoms are never sealed alone.** A domain is admitted whole.
 - **The Platform Atom is dropped.** Bindings and federation cover placement.
@@ -26,13 +26,13 @@ asked what happens if the workflow becomes the unit of everything else as well.
 ### 1.2 The owner's proposal
 
 1. **An atom is a set of singletons** built around one workflow, which any number of actors invoke.
-2. **Atoms compose** modules, domains and families of domains, up to major business software such as
+2. **Atoms compose** subdomains, domains and families of domains, up to major business software such as
    national health care (the NHC-OS project).
 3. **Atoms communicate only through events.**
 4. **Each atom is a closed unit of design, change and execution.** It needs only the events or
    commands that wake it, and the events it announces. Atoms generate events, and actors generate
    commands.
-5. **A snapshot draws the boundaries people read,** as modules and domains. The machine deals with
+5. **A snapshot draws the boundaries people read,** as subdomains and domains. The machine deals with
    globally addressable atoms.
 
 The owner's later view widened the idea to three kinds of atom, a security model and a view of
@@ -186,11 +186,11 @@ atom in its own right, and placement becomes one too.
 |---|---|---|
 | 1 | Is a State Atom a single value or a typed record? | A typed record of a declared record type (paper 03) |
 | 2 | One ledger per atom? | No. One ledger per domain |
-| 3 | How is a reused atom admitted? | It is copied into a module and passes that domain's admission |
-| 4 | Which transports are internal? | Cross-module: events and declared reads. Cross-domain: published events and service contracts |
+| 3 | How is a reused atom admitted? | It is copied into a subdomain and passes that domain's admission |
+| 4 | Which transports are internal? | Cross-subdomain: events and declared reads. Cross-domain: published events and service contracts |
 | 5 | The Platform Atom's unit of change? | Dropped |
 | 6 | When does the standard change? | After slice 2 |
 
 ## 4. Next steps
 
-Paper 06 holds the slices. Slice 1 builds atoms and modules inside a domain.
+Paper 06 holds the slices. Slice 1 builds atoms and subdomains inside a domain.

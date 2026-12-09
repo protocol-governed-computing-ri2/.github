@@ -41,12 +41,12 @@ Out of scope: brokers, databases, clouds, consensus and partitioning.
 | Level | Unit of | Owns | Sealed by |
 |---|---|---|---|
 | Atom | Behavior | One workflow and its members | Its domain's snapshot |
-| Module | State and consistency | Its record types | Its domain's snapshot |
-| Domain | Governance | Its modules, ledger and policy | Its own snapshot |
+| Subdomain | State and consistency | Its record types | Its domain's snapshot |
+| Domain | Governance | Its subdomains, ledger and policy | Its own snapshot |
 | Federation | Composition | A manifest that references domains | Its own manifest |
 
-Composition runs bottom up. Atoms compose a module's behavior. Modules compose a domain. Domains
-compose a federation. Reusing an atom elsewhere means copying it into the other module.
+Composition runs bottom up. Atoms compose a subdomain's behavior. Subdomains compose a domain. Domains
+compose a federation. Reusing an atom elsewhere means copying it into the other subdomain.
 
 Each member has one parent. A domain may join many federations. A federation references a domain.
 It never contains one.
@@ -59,40 +59,40 @@ It never contains one.
 - An atom defines one EV_ contract. Each successful run emits exactly one instance of it (D-77).
   The event reports a fact. It grants no authority.
 - An atom owns one capability. It owns no persistent state.
-- An atom changes only its module's record types, under the module's rules.
-- One module owns each record type. One atom owns each lifecycle transition.
+- An atom changes only its subdomain's record types, under the subdomain's rules.
+- One subdomain owns each record type. One atom owns each lifecycle transition.
 
-### 2.2 Module
+### 2.2 Subdomain
 
-A module owns record types. No other module writes them.
+A subdomain owns record types. No other subdomain writes them.
 
 Criteria:
 
-1. Each atom belongs to one module.
-2. Each record type belongs to one module.
-3. Each change that needs an atomic commit stays inside one module. The module is the boundary of
-   ownership and atomic consistency. A process that changes several modules coordinates them
+1. Each atom belongs to one subdomain.
+2. Each record type belongs to one subdomain.
+3. Each change that needs an atomic commit stays inside one subdomain. The subdomain is the boundary of
+   ownership and atomic consistency. A process that changes several subdomains coordinates them
    through events. It never assumes a distributed transaction. This criterion places the boundaries.
-4. Atoms read across modules only through declared reads. They affect other modules only through events.
-5. A module has one vocabulary.
+4. Atoms read across subdomains only through declared reads. They affect other subdomains only through events.
+5. A subdomain has one vocabulary.
 
-A small domain is one module. Today's RI-2 domains are each one module.
+A small domain is one subdomain. Today's RI-2 domains are each one subdomain.
 
 ### 2.2.1 State Atoms
 
-- A module owns logical record types, not storage. It may use many databases, stores and replicas.
+- A subdomain owns logical record types, not storage. It may use many databases, stores and replicas.
 - Each persistent record is a State Atom. Its identity is independent of where it is stored.
 - A State Atom may be a row, a document, an object, an event record, or several of these.
-- The module sets ownership, consistency and lifecycle rules. Its atoms make authorized transitions.
+- The subdomain sets ownership, consistency and lifecycle rules. Its atoms make authorized transitions.
 - Streams, replicas, indexes and projections never transfer ownership.
-- Because ownership is logical, promoting a module to a domain keeps its state model.
+- Because ownership is logical, promoting a subdomain to a domain keeps its state model.
 
 ### 2.3 Domain
 
 A domain has one ledger, one policy, one snapshot chain and one owner. Construction admits a domain
-whole. It never admits an atom or a module alone.
+whole. It never admits an atom or a subdomain alone.
 
-A module becomes a domain when it needs its own owner, release cycle, regulator or placement. The
+A subdomain becomes a domain when it needs its own owner, release cycle, regulator or placement. The
 state boundary already exists, so promotion is mechanical. In-domain changes then become events
 across the federation.
 
@@ -107,9 +107,9 @@ and release cycle. A federation may be a member of a larger one.
 | Boundary | Set by | Question |
 |---|---|---|
 | Behavior | Atom | What does this capability do? |
-| State | Module | Who writes this record? What commits together? |
+| State | Subdomain | Who writes this record? What commits together? |
 | Governance | Domain snapshot, federation manifest | What is admitted, under whose authority? |
-| Placement | Bindings | Which module code runs a capability? Where does a run execute? |
+| Placement | Bindings | Which component code runs a capability? Where does a run execute? |
 
 Placement never moves another boundary. The runtime may serialize writes per record key to scale.
 That is placement, not ownership.
@@ -119,15 +119,15 @@ That is placement, not ownership.
 - An identity is `<namespace>::<CODE>_<NAME>`, as in RI-2.
 - The namespace is `<owner>.<domain>`, such as `nhc.identity` or `riverside_clinic.primary_care`.
 - An owner registry keeps owner names unique. It grants no authority.
-- A module is a field, not part of the identity. Moving an atom between modules changes no identity.
-- Promoting a module to a domain changes identities. The new domain's genesis maps old to new.
+- A subdomain is a field, not part of the identity. Moving an atom between subdomains changes no identity.
+- Promoting a subdomain to a domain changes identities. The new domain's genesis maps old to new.
 
 ## 5. Communication
 
 | Across | Reads | Changes | Consistency |
 |---|---|---|---|
-| Inside a module | Direct | Within the run | Immediate |
-| Between modules | Declared reads | Events only | Eventual |
+| Inside a subdomain | Direct | Within the run | Immediate |
+| Between subdomains | Declared reads | Events only | Eventual |
 | Between domains | Never into another store | Published events and admitted service-contract calls | Eventual |
 
 **Transports carry data. They never persist it.**
@@ -136,7 +136,7 @@ That is placement, not ownership.
 - A TE_ output may be transient, may name a State Atom the run created or changed, or may reference
   an existing one.
 - Egress implies no persistence. An atom persists only through an authorized transition on its
-  module's record types.
+  subdomain's record types.
 
 A domain keeps projections of other domains' data, built from their events. A projection names its
 source and freshness. It never owns the source.
@@ -221,7 +221,7 @@ logical authority may use regional partitions and replicas.
 
 ## 9. NHC-OS domains
 
-| Domain | Owner | Modules |
+| Domain | Owner | Subdomains |
 |---|---|---|
 | Person and identity | National registry | vital events, identity, relationships |
 | Consent | National registry | consents, delegations |
@@ -240,7 +240,7 @@ domains, one per provider, all implementing one service contract.
 
 ## 10. Trace: newborn enrollment
 
-| # | Trigger | Domain · module | Atom | Authority | Announces |
+| # | Trigger | Domain · subdomain | Atom | Authority | Announces |
 |---|---|---|---|---|---|
 | 1 | Midwife's command | `riverside_clinic.therapeutic_care` · admissions | `RECORD_BIRTH` | Actor rule | `BIRTH_RECORDED` |
 | 2 | `BIRTH_RECORDED` | `nhc.identity` · vital events | `REGISTER_BIRTH` | Statutory duty | `BIRTH_REGISTERED` |
@@ -254,7 +254,7 @@ domains, one per provider, all implementing one service contract.
 
 What the trace shows:
 
-- Steps 3 to 5 are separate atomic changes in separate modules. Events join them.
+- Steps 3 to 5 are separate atomic changes in separate subdomains. Events join them.
 - Step 6 uses data the coverage domain owns. No cross-domain read.
 - Step 7 picks among competing providers. The pick is a coverage record.
 - Step 8 is a cross-domain command. The manifest allows it.
@@ -262,7 +262,7 @@ What the trace shows:
 
 ## 11. The store
 
-Modules are fields. They add no folders.
+Subdomains are fields. They add no folders.
 
 ```
 <store>/
@@ -282,7 +282,7 @@ Federations sit outside platforms, because their members may run on different pl
 | Concept | RI-2 today | Gap |
 |---|---|---|
 | Atom | Workflow names its members (D60) | One event per atom drifted in two domains. No rule against shared contracts |
-| Module | None. Each domain is one module | `module` field and laws for criteria 1 to 4 |
+| Subdomain | None. Each domain is one subdomain | `subdomain` field and laws for criteria 1 to 4 |
 | Domain | Ledger, policy, snapshot chain | None |
 | Federation | None | Manifest kind, its admission, its store folder |
 | Identity | `<domain>::<CODE>_<NAME>` | Owner prefix; format crate grammar |
@@ -296,7 +296,7 @@ Federations sit outside platforms, because their members may run on different pl
 
 | Question | Decision |
 |---|---|
-| Who owns state? | The module. Each transition has one owning atom |
+| Who owns state? | The subdomain. Each transition has one owning atom |
 | What is admitted together? | A domain as one snapshot. A federation as one manifest version |
 | How are domains named? | `<owner>.<domain>`, unique through an owner registry |
 | How do competing providers fit? | Domains implementing a shared service contract |
@@ -316,8 +316,8 @@ Federations sit outside platforms, because their members may run on different pl
 ## 15. Invariants
 
 1. Each member has one parent.
-2. Only a module's atoms write its record types. Each transition has one owning atom.
-3. Each all-or-nothing change stays inside one module.
+2. Only a subdomain's atoms write its record types. Each transition has one owning atom.
+3. Each all-or-nothing change stays inside one subdomain.
 4. A domain is admitted as one snapshot. A federation as one manifest version.
 5. A domain never reads another domain's store.
 6. Commands cross domains only through listed service contracts.

@@ -63,14 +63,37 @@ A receiver needs two separate permissions:
 
 The receiving run records the event's identity, the policy and the decision.
 
-## 6. Delivery
+## 6. Delivery guarantees
 
-- Delivery is at least once.
-- A receiver processes each event once, by event identity.
-- A retry or replay keeps the event's identity. It is a new attempt, not a new fact.
-- An event is published only after its run commits.
+The platform gives these guarantees. Domain artifacts declare none of them.
+
+| # | Guarantee | Rule |
+|---|---|---|
+| E1 | Outbox | The trail entry commits in the same transaction as the run's records. An event exists exactly when its run committed |
+| E2 | At least once | The platform delivers each event at least once. A receiver drops a repeat by event identity, so each event takes effect once |
+| E3 | Order per record | Events about one record arrive in commit order within its subdomain. No order holds across records, subdomains or domains |
+| E4 | Bounded failure | The platform retries a failing delivery a bounded number of times, then parks it for the operator. A parked event never blocks the events behind it |
+| E5 | Retention | The trail keeps an event until every cursor has passed it. Then the record type's retention class applies |
+
+**E1 keeps events and state in step.** A crash between commit and publish loses nothing, and a
+refused run announces nothing.
+
+**E2 makes the receiver idempotent.** A retry or replay keeps the event's identity. It is a new
+attempt, not a new fact.
+
+**E3 keeps scaling open.** A global order would serialize every subdomain. Order per record is what
+a receiver needs to apply changes in sequence.
+
+**E4 keeps one bad event local.** The platform's behavior lane declares the retry bound and where a
+parked event goes. Each attempt leaves a delivery record.
+
+**E5 lets a late listener catch up.** A new member of a federation replays from the trail, within
+retention.
+
+**How events travel:**
 - Inside one domain, the activity trail carries events. Each listener reads it with its own cursor.
-- Across domains, events travel under the federation manifest.
+- Across domains, events travel under the federation manifest, with the same five guarantees.
+- At scale, each subdomain store keeps its own trail, so E1 stays one local commit (slice 4).
 
 ## 7. Where each concern lives
 
@@ -81,6 +104,7 @@ The receiving run records the event's identity, the policy and the decision.
 | The occurrence | Event instance |
 | Who may receive | Snapshot or federation manifest |
 | Delivery attempts | Delivery records |
+| Retry bound, parking, retention | Platform behavior lane |
 | Authority to act | Receiver's standing policy |
 | Queues, brokers, threads | Runtime |
 
@@ -102,4 +126,6 @@ The receiving run records the event's identity, the policy and the decision.
 4. An event grants no authority.
 5. Delivery never changes the instance.
 6. Retries and replays keep the event's identity.
-7. No global order is assumed.
+7. No global order is assumed. Events about one record arrive in commit order.
+8. An event exists exactly when its run committed.
+9. A parked event never blocks the events behind it.

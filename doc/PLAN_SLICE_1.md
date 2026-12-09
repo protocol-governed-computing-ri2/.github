@@ -1,43 +1,44 @@
-# Plan: Slice 1 — Atoms and Modules Inside a Domain
+# Plan: Slice 1 — Atoms and Subdomains Inside a Domain
 
 Working plan. Delete it when slice 1 closes.
 
 ## 1. Goal
 
-- Modules, laws M1 to M6, declared reads, references, owned members and D-77 work in RI-2.
-- `collatz_conjecture` proves the plumbing with one module.
-- `web_wallet` proves two modules: identity and wallet, aligned with Ethereum.
+- Subdomains, laws M1 to M6, declared reads, references, owned members and D-77 work in RI-2.
+- `collatz_conjecture` proves the plumbing with one subdomain.
+- `web_wallet` proves two subdomains: identity and wallet, aligned with Ethereum.
 - `crypto_wallet` is deleted after its regression coverage moves to `web_wallet`.
 - `address_book` and `book_library` meet D-77.
 
 **Done when:**
 - `regression.sh --clean` passes;
 - each new law has a planted defect that is refused;
-- `web_wallet` runs every case as two modules.
+- `web_wallet` runs every case as two subdomains.
 
 ## 2. Steps
 
 | # | Step | Repositories |
 |---|---|---|
-| 1 | Platform: module kind `DPMD`, `module` fields, laws M1 to M6, `reads`, reference fields, owned-members rule. One genesis reseal (D19) | platforms, transformation, construction, snapshot, execution |
-| 2 | Tools: ledger module question with a one-module default; generators write modules and `reads`; inspector atom view | transformation, snapshot |
-| 3 | `collatz_conjecture`: regenerate with its default module. Proves the plumbing | domains |
-| 4 | `web_wallet` CR_0 redesign: the identity module (section 3) | domains |
-| 5 | `web_wallet` CR_1: the wallet module. First cross-module read | domains |
+| 1 | Platform: subdomain kind `DPSD`, `subdomain` fields, laws M1 to M6, `reads`, reference fields, owned-members rule. One genesis reseal (D19) | platforms, transformation, construction, snapshot, execution |
+| 2 | Tools: ledger subdomain question with a one-subdomain default; generators write subdomains and `reads`; inspector atom view | transformation, snapshot |
+| 3 | `collatz_conjecture`: regenerate with its default subdomain. Proves the plumbing | domains |
+| 3b | Rename `state/` to `data/`. Each domain gets sample requests in `verification/`, and `regression.sh --live` and `--clean` replay them into `data/<domain>/`, so its records stay on disk | execution, transformation, .github, domains |
+| 4 | `web_wallet` CR_0 redesign: the identity subdomain (section 3) | domains |
+| 5 | `web_wallet` CR_1: the wallet subdomain. First cross-subdomain read | domains |
 | 6 | Move `crypto_wallet`'s coverage to `web_wallet` (section 4) | .github, domains |
 | 7 | Delete `crypto_wallet`: folder, regression, runbook, docs | domains, .github, transformation |
 | 8 | `address_book`: one event per operation. `book_library`: one event for its three-event atom | domains |
 | 9 | Turn on the D-77 law, with its planted defect | platforms, transformation |
-| 10 | Docs: D-numbers in the design, runbook, architecture files | all |
+| 10 | Rename the WebAssembly unit from module to component. Docs: D-numbers in the design, runbook, architecture files | all |
 
-Steps 1 to 3 run first. The D-77 law waits for step 9, so `crypto_wallet`, `address_book` and
+Steps 1 to 3 land as one batch, with one genesis reseal. The D-77 law waits for step 9, so `crypto_wallet`, `address_book` and
 `book_library` keep building until then.
 
 ## 3. web_wallet: proposed design
 
-### 3.1 Modules
+### 3.1 Subdomains
 
-| Module | Record types | Atoms | CR |
+| Subdomain | Record types | Atoms | CR |
 |---|---|---|---|
 | identity | `user`, `email_fingerprint`, `issued_handle`; links `claims`, `holds_handle` | `register_user` | CR_0 |
 | wallet | `wallet`, `eth_account`; link `holds_account` | `create_wallet`, `derive_account` | CR_1 |
@@ -49,14 +50,14 @@ Steps 1 to 3 run first. The D-77 law waits for step 9, so `crypto_wallet`, `addr
 | Person | Not on chain | `identity::user`. Assigned id, names, email, handle |
 | Wallet | Keys held by a wallet app (BIP-32/39/44) | `wallet::wallet`. One per user. References its `user` |
 | Account | Address from the public key: last 20 bytes of keccak-256, EIP-55 checksum | `wallet::eth_account`. Address, derivation index `m/44'/60'/0'/0/i` |
-| Balance, nonce, transactions | On chain | Out of scope. A later chain module |
+| Balance, nonce, transactions | On chain | Out of scope. A later chain subdomain |
 
 ### 3.3 What changes from today
 
 - Today's `account` mixes identity and wallet: it is a user identified by an Ethereum-style address.
 - The split renames it `user`, identified by an assigned id.
-- The Ethereum address moves to `eth_account` in the wallet module.
-- `create_wallet` reads `identity::user`. This is the first cross-module read.
+- The Ethereum address moves to `eth_account` in the wallet subdomain.
+- `create_wallet` reads `identity::user`. This is the first cross-subdomain read.
 - `wallet` references `user`, unique within the service: one wallet per user.
 
 ### 3.4 Owner decisions (agreed)
@@ -75,7 +76,7 @@ Steps 1 to 3 run first. The D-77 law waits for step 9, so `crypto_wallet`, `addr
 |---|---|
 | First release, then a CR built on it | CR_0, then CR_1 |
 | A transform a developer wrote, checked against run cases | `derive_account`'s address transform (keccak-256, EIP-55) |
-| Planted transform modules caught at run time | Planted defects of the address transform |
+| Planted transform subdomains caught at run time | Planted defects of the address transform |
 | Rebase of a CR onto its predecessor | CR_1 rebase |
 | A CR that removes an event, and the refused removals | A CR_2 test copy that removes an event |
 | Release tag; one successor per chain | The CR_1 release |

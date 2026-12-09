@@ -6,7 +6,7 @@ A **Domain Atom (DA)** is the smallest independently governed unit of business b
 
 A DA expresses one elemental business capability through one domain behavior workflow (`DBWF`). It provides a stable unit for defining, designing, constructing, admitting, executing, inspecting, changing, and retiring that capability.
 
-DAs compose a module's behavior. Modules compose a domain. Domains compose a federation. A DA owns behavior. Its module owns the state it changes.
+DAs compose a subdomain's behavior. Subdomains compose a domain. Domains compose a federation. A DA owns behavior. Its subdomain owns the state it changes.
 
 The DA model is intended to preserve business meaning and governance across the full software lifecycle. It is not a prescription for how a DA must be implemented internally.
 
@@ -32,9 +32,9 @@ The analogy to a function in functional programming is useful only at the level 
 
 ### 2.3 State Atom (`SA`)
 
-An SA is one record of a record type its module declares. Its identity is independent of storage.
+An SA is one record of a record type its subdomain declares. Its identity is independent of storage.
 
-A DA owns no SA. Its module owns the record types. A DA declares the record types it reads (`reads`) and the transitions it takes (`affects`). Paper 03 specifies modules and SAs.
+A DA owns no SA. Its subdomain owns the record types. A DA declares the record types it reads (`reads`) and the transitions it takes (`affects`). Paper 03 specifies subdomains and SAs.
 
 ### 2.4 External Actor (`AC`)
 
@@ -48,7 +48,7 @@ The AC that initiates an action, the DA that performs the business behavior, and
 
 Two bindings sit outside the DA:
 
-- The component binding (`DERB`) names the module code that realizes a capability.
+- The component binding (`DERB`) names the component code that realizes a capability.
 - The placement binding names where the DA's runs execute. It arrives with federation.
 
 The snapshot seals both. Changing a binding never changes the DA's meaning or authority.
@@ -80,9 +80,9 @@ This tuple is a conceptual declaration shape, not a substitute for the exact syn
 1. Every DA has exactly one defining `DBWF`.
 2. Every DA expresses one primary elemental business intent.
 3. A workflow that represents multiple independently governable business capabilities must be decomposed into multiple DAs.
-4. Every DA belongs to exactly one module. A module belongs to exactly one domain.
-5. Moving a DA between modules changes no identity. The module is a field, not part of the identity.
-6. A DA is reused by copying it into another module. The copy passes that domain's admission, under that domain's policy.
+4. Every DA belongs to exactly one subdomain. A subdomain belongs to exactly one domain.
+5. Moving a DA between subdomains changes no identity. The subdomain is a field, not part of the identity.
+6. A DA is reused by copying it into another subdomain. The copy passes that domain's admission, under that domain's policy.
 7. Reuse does not transfer authority from one composition to another.
 
 A workflow may be decomposed internally for implementation or execution. Such decomposition must preserve the identity and externally observable contract of the DA. It does not automatically create new DAs.
@@ -166,11 +166,11 @@ An event subscription is an authorization to receive and process a defined class
 
 ## 8. State ownership and access
 
-- One module owns each record type.
-- One DA owns each lifecycle transition. That DA belongs to the record type's module.
-- A DA writes only its own module's record types. A run commits inside one module.
-- Every read is declared. Reads across modules show as dependencies.
-- Across domains, a DA reads only its module's projections.
+- One subdomain owns each record type.
+- One DA owns each lifecycle transition. That DA belongs to the record type's subdomain.
+- A DA writes only its own subdomain's record types. A run commits inside one subdomain.
+- Every read is declared. Reads across subdomains show as dependencies.
+- Across domains, a DA reads only its subdomain's projections.
 
 The evidence of a transition names the owning DA and the run.
 
@@ -253,7 +253,7 @@ The following invariants summarize the model:
 - **DA-01 — One workflow:** Every DA has exactly one defining `DBWF`.
 - **DA-02 — One elemental intent:** Every DA represents one independently governable business capability.
 - **DA-03 — Stable identity:** The DA retains its identity across its lifecycle unless a governed replacement is declared.
-- **DA-04 — Composition:** DAs compose modules, modules compose domains, domains compose federations. Each member has one parent.
+- **DA-04 — Composition:** DAs compose subdomains, subdomains compose domains, domains compose federations. Each member has one parent.
 - **DA-05 — External actors:** ACs are external to DAs and invoke them only under explicit authorization.
 - **DA-06 — External runtime binding:** RB is external to the DA and is supplied through governed composition and placement.
 - **DA-07 — Declared activation:** Direct and event-driven activation paths are explicitly declared.
@@ -261,7 +261,7 @@ The following invariants summarize the model:
 - **DA-09 — Explicit action authority:** Every consequential business action has an explicit, inspectable authorization basis.
 - **DA-10 — No ambient authority:** Presence, reachability, subscription, or causal history alone does not grant permission.
 - **DA-11 — Auditable causality:** Evidence distinguishes initiating actor, triggering event, executing DA, and authorizing policy or delegation.
-- **DA-12 — State ownership:** One module owns each record type. One DA owns each transition.
+- **DA-12 — State ownership:** One subdomain owns each record type. One DA owns each transition.
 - **DA-13 — Declared state access:** Every read is declared and admitted.
 - **DA-14 — Transport/state separation:** TI and TE are transport contracts; SA defines state.
 - **DA-15 — Concurrency preserves invariants:** Parallel and asynchronous execution must preserve declared business and state invariants.
@@ -275,7 +275,7 @@ The model should be tested before changing the PGC-RI2 implementation or normati
 
 A practical sequence is:
 
-1. **`crypto_wallet`** — cut into an identity module and a wallet module, to test module ownership, declared reads and references.
+1. **`crypto_wallet`** — cut into an identity subdomain and a wallet subdomain, to test subdomain ownership, declared reads and references.
 2. **`web_mail` or `book_library`** — test event activation: one DA's event starts another DA.
 3. **Cross-domain reuse** — reuse a DA in more than one composition and verify that policy, authorization, state access, event subscriptions, and runtime bindings remain composition-specific.
 4. **NHCOS newborn slice** — test whether the model handles real multi-domain dependencies, actor authorization, policy-authorized automation, event-driven activation, and auditable consequences.
@@ -435,6 +435,6 @@ The workflow names every member:
 
 The members serve this DA alone.
 
-An Actor's command or another DA's event activates the DA. Its `TI_` declares each path and who authorizes the action. The DA owns behavior, not state. It changes only its module's record types, through the transitions it owns.
+An Actor's command or another DA's event activates the DA. Its `TI_` declares each path and who authorizes the action. The DA owns behavior, not state. It changes only its subdomain's record types, through the transitions it owns.
 
 Actors (`AC_`) and bindings (`RB_`) sit outside the DA.
