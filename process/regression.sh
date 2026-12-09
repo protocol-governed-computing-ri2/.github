@@ -56,9 +56,9 @@ WMOPS="list_inbox open_message mark_message send_message"
 BL=$W/pgc-ri2-domains/book_library
 BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
 BLOPS="register_book register_additional_edition register_physical_copy update_bibliographic_information retire_book_record reinstate_book_record retire_physical_copy reinstate_physical_copy retrieve_book_details search_catalog"
-CW=$W/pgc-ri2-domains/crypto_wallet
-CWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $CW/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $CW/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md"
-CWOPS="register_participant accept_participant reject_participant list_participants create_wallet"
+WW=$W/pgc-ri2-domains/web_wallet
+WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $WW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md"
+WWOPS="register_new_user accept_user reject_user list_users create_wallet"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
@@ -94,7 +94,7 @@ record_of() {
   printf '%s\n' "$1" | awk '/^record /{print $2}' | tail -1
 }
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/crypto_wallet/registry pgc-ri2-domains/crypto_wallet/construction_proposals pgc-ri2-domains/crypto_wallet/verification/RUN_CASES_CRYPTO_WALLET.json pgc-ri2-domains/crypto_wallet/verification/DERIVATION_CRYPTO_WALLET.json pgc-ri2-domains/crypto_wallet/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json pgc-ri2-domains/web_wallet/registry pgc-ri2-domains/web_wallet/construction_proposals pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json pgc-ri2-domains/web_wallet/verification/DERIVATION_WEB_WALLET.json"
 
 echo "== $MODE · scratch $TMP"
 if [ "$MODE" = --clean ]; then
@@ -250,47 +250,49 @@ check "the runtime catches every book_library planted defect" "^3$" bash -c "pri
 check "no book_library planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 check "a registration's record names the three events it announced" "^book_library::DBEV_BOOK_REGISTERED book_library::DBEV_PHYSICAL_COPY_REGISTERED book_library::DBEV_WORK_REGISTERED$" python3 -I -c "import json,sys; from pathlib import Path; print(next(' '.join(e['event'] for e in r['determinative']['announced']) for r in map(lambda f: json.loads(f.read_text()), sorted(Path(sys.argv[1]).glob('*.json'))) if 'WORK_REGISTERED' in str(r.get('determinative', {}).get('announced'))))" $EVID
 
-echo "== crypto_wallet: a first release, then a change request built on it"
+echo "== web_wallet: the identity subdomain, then the wallet subdomain built on it"
 # the domain folder holds the latest change request, so the first release builds as it stood: from a
-# copy whose registry and proposals start empty
-CW0=$TMP/first_release/crypto_wallet
-mkdir -p $CW0/registry $CW0/construction_proposals
-rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW0/
-OUT=$(python3 -I $T/build.py domain $CW0 --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
-check "one command builds crypto_wallet's first release, the participants" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
-check "the first release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
-CWR0=$(field release)
-check "the first release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWR0 --fuel $FUEL
-check "the first release carries only the requirements of change request 0" "^CRYPTO_WALLET_PROBLEM_STATEMENT.md CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md DOMAIN_DECISIONS_CRYPTO_WALLET.md DOMAIN_LEDGER_TEMPLATE.md MANIFEST_CRYPTO_WALLET.yaml$" bash -c "LC_ALL=C ls $TMP/releases/$CWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
-OUT=$(python3 -I $T/build.py domain $CW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $TMP/releases/$CWR0 2>&1)
-check "change request 1 builds the wallets on the first release" "^executable snapshot " printf '%s\n' "$OUT"
-check "the change request passes every run case, old and new" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
-check "the change request is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
-check "each of the three proposals lists only what changed" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^[346]\. the [a-z]* changes [0-9]* artifacts'" _ "$OUT"
-check "the address comes from a transform a developer wrote, checked against the run cases" "^check [0-9a-f]* crypto_wallet::DBCT_DERIVE_THE_ADDRESS$" printf '%s\n' "$OUT"
-CWB=$(field binding)
-CWREL=$(field release)
-CWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
-check "the change request's release names the first as its predecessor" "^$CWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$CWREL/release.json
-check "the release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWREL --fuel $FUEL
-check "construction seals one successor in a domain's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $CW $SNAP $W/module_cache CRYPTO_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_CRYPTO_WALLET.yaml "Grounds are required to reject a participant." "Grounds are needed to reject a participant."
-check "crypto_wallet's ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
-check "crypto_wallet ledger defects: computations and what they read, finds in a state, one to one links, patterns, and their lookalikes" "12 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $CWL $CW/verification/defects/LEDGER_DEFECTS.json
-check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $CWL $TMP/crypto_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
-check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/lanes/ledger_to_run_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
-CPL=""
-for f in $CW/verification/defects/PLANTED_*.json; do
+# copy whose registry and proposals start empty. CR_1 then builds in the domain folder itself
+WWC=$TMP/first_release/web_wallet
+mkdir -p $WWC/registry $WWC/construction_proposals
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WWC/
+OUT=$(python3 -I $T/build.py domain $WWC --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds web_wallet's first release, the identity subdomain" "^27 of 27 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's first release is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+WWR0=$(field release)
+check "web_wallet's first release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WWR0 --fuel $FUEL
+check "web_wallet's first release carries only what its manifest lists for change request 0" "^CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md DOMAIN_DECISIONS_WEB_WALLET.md DOMAIN_LEDGER_TEMPLATE.md MANIFEST_WEB_WALLET.yaml change_requests$" bash -c "LC_ALL=C ls $TMP/releases/$WWR0/requirements | tr '\n' ' ' | sed 's/ $//'"
+OUT=$(python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WW/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $TMP/releases/$WWR0 2>&1)
+check "web_wallet CR_1 builds the wallet subdomain on the first release" "^executable snapshot " printf '%s\n' "$OUT"
+check "web_wallet CR_1 passes every run case, old and new" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet CR_1 is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+check "each of web_wallet CR_1's three proposals lists only what changed" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^[346]\. the [a-z]* changes [0-9]* artifacts'" _ "$OUT"
+check "web_wallet CR_1 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "the address comes from a transform a developer wrote, checked against the run cases" "^check [0-9a-f]* web_wallet::DBCT_DERIVE_THE_ADDRESS$" printf '%s\n' "$OUT"
+check "create_wallet reads the user across subdomains, and changes only its own" "^reads: \[web_wallet::DPOT_USER\]$" bash -c "grep -o 'reads: .*' $WW/registry/domain-behavior/WORKFLOW/DBWF_CREATE_WALLET.yaml"
+WWB=$(field binding)
+WWREL=$(field release)
+WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "web_wallet CR_1's release names the first as its predecessor" "^$WWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$WWREL/release.json
+check "web_wallet's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WWREL --fuel $FUEL
+check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/module_cache WEB_WALLET_POLICY registry/domain-policy/SUBDOMAIN/DPSD_WALLET.yaml "the Ethereum accounts of the users the compliance officer accepted" "the Ethereum accounts of accepted users"
+check "web_wallet's ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, and their lookalikes" "13 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
+check "web_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WWL $TMP/web_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $WWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WW/implementation/\$o/\$f $TMP/web_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
+check "web_wallet run cases regenerate unchanged" "^same$" bash -c "cd $WW && python3 -I $T/lanes/ledger_to_run_cases.py $WWL registry $TMP/web_wallet_run_cases.json --requests verification/CASE_REQUESTS_WEB_WALLET.md >/dev/null && cmp -s $TMP/web_wallet_run_cases.json verification/RUN_CASES_WEB_WALLET.json && echo same"
+WPL2=""
+for f in $WW/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
   M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
-  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $CW/implementation $TMP/cw_$N && cd $TMP/cw_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
-  CPL="$CPL --planted $f $TMP/cw_$N/$M/target/wasm32-unknown-unknown/release/crypto_wallet_$M.wasm"
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $WW/implementation $TMP/ww_$N && cd $TMP/ww_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  WPL2="$WPL2 --planted $f $TMP/ww_$N/$M/target/wasm32-unknown-unknown/release/web_wallet_$M.wasm"
 done
-OUT=$(cd $CW && $X/run-cases $(at $SNAP $CWB) verification/RUN_CASES_CRYPTO_WALLET.json --evidence $EVID --fuel $FUEL $CPL 2>&1)
-check "crypto_wallet run cases pass with its planted modules beside them" "30 of 30 cases pass" printf '%s\n' "$OUT"
-CWRUN=$(record_of "$OUT")
-check "every crypto_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $CWCK --executions-of $EVID/$CWRUN.json"
-check "the runtime catches every crypto_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
-check "no crypto_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
+OUT=$(cd $WW && $X/run-cases $(at $SNAP $WWB) verification/RUN_CASES_WEB_WALLET.json --evidence $EVID --fuel $FUEL $WPL2 2>&1)
+check "web_wallet run cases pass with its planted modules beside them" "35 of 35 cases pass" printf '%s\n' "$OUT"
+WWRUN=$(record_of "$OUT")
+check "every web_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WWCK --executions-of $EVID/$WWRUN.json"
+check "the runtime catches every web_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
+check "no web_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
 
 echo "== web_mail: CR_0 to CR_3, each built on the release before, each from a signed CR (D57)"
 # The chain builds in a copy whose registry and proposals start empty, so the live folder's later
@@ -364,49 +366,47 @@ python3 -I $T/tests/answer.py set $EV/dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CO
 OUT=$(python3 -I $T/build.py domain $EV --platform $PL --workspace $W --into $TMP/with_event_into 2>&1)
 check "a domain with one operation announces an event, and passes every run case" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "its run records name the event" "^announced$" python3 -I -c "import json,sys; from pathlib import Path; print('announced' if any('DBEV_SEQUENCE_COMPUTED' in str(json.loads(f.read_text()).get('determinative', {}).get('announced')) for f in Path(sys.argv[1]).glob('*.json')) else 'none')" $TMP/with_event_into/evidence
-# a change request drafted before a platform change points at the release again
-mkdir -p $TMP/rebase
-python3 -I -c "import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(); Path(sys.argv[2]).write_text(re.sub(r'(· baseline \x60)[0-9a-f]{64}', r'\g<1>' + '0'*64, t))" $CW/dossier/CR_1_DIFF_WALLET.md $TMP/rebase/CR_1_DIFF_WALLET.md
-check "rebase points a change request at its predecessor release, and changes nothing else" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py rebase $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $TMP/releases/$CWR0 >/dev/null && cmp -s $TMP/rebase/CR_1_DIFF_WALLET.md $CW/dossier/CR_1_DIFF_WALLET.md && echo same"
-# a change request that removes an event, built on the wallets' release, in a copy of the store, so the
-# live store keeps only the dossier's own releases
-RM=$TMP/removal/crypto_wallet RMI=$TMP/removal_into
-mkdir -p $RM $RMI && cp -R $SNAP $EVID $RMI/
-rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $CW/registry $CW/construction_proposals $RM/
-python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'participant rejected' not in i).rstrip())" $T/lib $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md > $TMP/quiet.yaml
-CWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWREL/release.json)
-python3 -I $T/tests/answer.py diff $RM/dossier/CR_1_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $RM/dossier/DOMAIN_DECISIONS_CRYPTO_WALLET.md O-4 $TMP/quiet.yaml QUIET_REJECTION $CWH1 >/dev/null
-OUT=$(python3 -I $T/build.py domain $RM --platform $PL --workspace $W --into $RMI --package $TMP/releases --change $RM/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$CWREL 2>&1)
-check "a change request removes the event its ledger no longer names" "^4. the behavior changes 1 artifacts and removes 1$" printf '%s\n' "$OUT"
-check "the release after the removal passes every run case" "^30 of 30 cases pass their run" printf '%s\n' "$OUT"
-check "the release after the removal is complete" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
-CWR2=$(field release)
-check "the release after the removal verifies down its chain, and lists the removed event as changed" "^verified crypto_wallet::DBEV_PARTICIPANT_REJECTED$" bash -c "$I --release $TMP/releases/$CWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_PARTICIPANT_REJECTED')))\" $TMP/releases/$CWR2/release.json"
-CWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWR2/release.json)
-mkdir -p $TMP/removes
-for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
+# web_wallet: a change request drafted before a platform change points at the release again
+mkdir -p $TMP/ww_rebase
+python3 -I -c "import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(); Path(sys.argv[2]).write_text(re.sub(r'(· baseline \x60)[0-9a-f]{64}', r'\g<1>' + '0'*64, t))" $WW/dossier/CR_1_DIFF_WEB_WALLET.md $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md
+check "rebase points web_wallet CR_1 at its predecessor release, and changes nothing else" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py rebase $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md $WW/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md $TMP/releases/$WWR0 >/dev/null && cmp -s $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md $WW/dossier/CR_1_DIFF_WEB_WALLET.md && echo same"
+# web_wallet: a change request that removes the user-rejected event, in a copy of the store
+RW=$TMP/removal/web_wallet RWI=$TMP/ww_removal_into
+mkdir -p $RW $RWI && cp -R $SNAP $EVID $RWI/
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WW/registry $WW/construction_proposals $RW/
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'user rejected' not in i).rstrip())" $T/lib $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_quiet.yaml
+WWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWREL/release.json)
+python3 -I $T/tests/answer.py diff $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_quiet.yaml QUIET_REJECTION $WWH1 >/dev/null
+OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
+check "a web_wallet change request removes the event its ledger no longer names" "^4. the behavior changes 1 artifacts and removes 1$" printf '%s\n' "$OUT"
+check "web_wallet's release after the removal passes every run case" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's release after the removal is complete" "^web_wallet is complete$" printf '%s\n' "$OUT"
+WWR2=$(field release)
+check "web_wallet's release after the removal verifies down its chain, and lists the removed event as changed" "^verified web_wallet::DBEV_USER_REJECTED$" bash -c "$I --release $TMP/releases/$WWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_USER_REJECTED')))\" $TMP/releases/$WWR2/release.json"
+WWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWR2/release.json)
+mkdir -p $TMP/ww_removes
+for case in "an event a workflow still announces|web_wallet::DBEV_USER_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|web_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
-  printf 'proposal: REMOVE\nname: crypto_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
-  check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $RMI/snapshots --evidence $TMP/removes/evidence; true"
+  printf 'proposal: REMOVE\nname: web_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $WWH2 $gone > $TMP/ww_removes/P.yaml
+  check "construction refuses to remove from web_wallet $what" "$says" bash -c "cd $TMP/ww_removes && $CB P.yaml --snapshots $RWI/snapshots --evidence $TMP/ww_removes/evidence; true"
 done
-check "a release's identity is published as a signed tag the owner makes" "tag -s release/crypto_wallet/cr-2 " python3 -I $T/release/package_to_tag.py $TMP/releases/$CWR2 $W/pgc-ri2-domains
+check "web_wallet's release identity is published as a signed tag the owner makes" "tag -s release/web_wallet/cr-2 " python3 -I $T/release/package_to_tag.py $TMP/releases/$WWR2 $W/pgc-ri2-domains
 
 echo "== signed_federated: signed snapshots, and a domain promoted unchanged"
 SF=$W/pgc-ri2-platforms/platforms/signed_federated
-PM=$TMP/promoted/crypto_wallet
+PM=$TMP/promoted/web_wallet
 mkdir -p $PM/registry $PM/construction_proposals
-rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification $PM/
-rm -f $PM/dossier/CR_1_*
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $PM/
 OUT=$(python3 -I $T/build.py domain $PM --platform $SF --workspace $W --into $TMP/signed 2>&1)
-check "crypto_wallet's first release builds on the signed platform, and passes every run case" "^20 of 20 cases pass their run" printf '%s\n' "$OUT"
-check "the promoted release is complete on all three measures" "^crypto_wallet is complete$" printf '%s\n' "$OUT"
+check "web_wallet's first release builds on the signed platform, and passes every run case" "^27 of 27 cases pass their run" printf '%s\n' "$OUT"
+check "the promoted release is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
 PBN=$(field binding)
 PB=$(at $TMP/signed/snapshots $PBN)
 check "every snapshot on the signed platform carries the operator's signature" "^6$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
-check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_PARTICIPANT DERB_LIST_PARTICIPANTS DERB_REGISTER_PARTICIPANT DERB_REJECT_PARTICIPANT DPNP_CRYPTO_WALLET$" bash -c "diff -rq -x target $CW0/implementation $PM/implementation >/dev/null && diff -rq $CW0/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
-check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
+check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_USER DERB_LIST_USERS DERB_REGISTER_NEW_USER DERB_REJECT_USER DERB_WORK_OUT_THE_HANDLE_AND_THE_FINGERPRINTS DPNP_WEB_WALLET$" bash -c "diff -rq -x target $WWC/implementation $PM/implementation >/dev/null && diff -rq $WWC/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
+check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_WEB_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
 $CB --keygen $TMP/other_operator >/dev/null
-check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_CRYPTO_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
+check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_WEB_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
 check "acceptance verifies the signature against the trusted key" "^accepted snapshot" bash -c "$CB --accept $PB --trust $TMP/signed/data/keys/signed_federated.pub | tail -1"
 check "acceptance refuses a signed snapshot without a trusted key" "give --trust" bash -c "$CB --accept $PB; true"
 mkdir -p $TMP/forged/snapshots && cp -R $TMP/signed/snapshots/. $TMP/forged/snapshots/ && python3 -I -c "import json,sys; p=sys.argv[1]; s=json.load(open(p)); s['signature']=s['signature'][::-1]; open(sys.argv[2],'w').write(json.dumps(s, separators=(',',':'), sort_keys=True))" $TMP/signed/snapshots/signatures/$PBN.json $TMP/forged/snapshots/signatures/$PBN.json
@@ -555,24 +555,6 @@ fi
 echo "== scenarios: business records that stay in data/"
 # Each domain replays its scenario into the store's data folder, so its records stay on disk for
 # people to read. --live moves the last run's records aside first; --clean and scratch start empty.
-# web_wallet builds as a chain, like web_mail, in a copy whose registry and proposals start empty:
-# CR_0, the identity subdomain, then CR_1, the wallet subdomain, which reads a user across subdomains
-WW=$W/pgc-ri2-domains/web_wallet WWC=$TMP/first_release/web_wallet
-mkdir -p $WWC/registry $WWC/construction_proposals
-rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WWC/
-OUT=$(python3 -I $T/build.py domain $WWC --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
-check "one command builds web_wallet's first release, the identity subdomain" "^27 of 27 cases pass their run" printf '%s\n' "$OUT"
-check "web_wallet's first release is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
-WWREL=$(field release)
-OUT=$(python3 -I $T/build.py domain $WWC --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WWC/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $TMP/releases/$WWREL 2>&1)
-check "web_wallet CR_1, the wallet subdomain, passes every run case, old and new" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
-check "web_wallet CR_1 is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
-check "web_wallet CR_1 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
-check "create_wallet reads the user across subdomains, and changes only its own" "^reads: \[web_wallet::DPOT_USER\]$" bash -c "grep -o 'reads: .*' $WWC/registry/domain-behavior/WORKFLOW/DBWF_CREATE_WALLET.yaml"
-WWB=$(field binding)
-rsync -a --delete $WWC/registry/ $WW/registry/
-rsync -a --delete $WWC/construction_proposals/ $WW/construction_proposals/
-cp $WWC/verification/RUN_CASES_WEB_WALLET.json $WWC/verification/DERIVATION_WEB_WALLET.json $WW/verification/
 for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20"; do
   dom=${s%%:*} rest=${s#*:} bind=${rest%%:*} rest=${rest#*:} steps=${rest%%:*} reach=${rest#*:}
   if [ "$MODE" = --live ] && [ -d $INTO/data/$dom ]; then mkdir -p $TMP/retired_data && mv $INTO/data/$dom $TMP/retired_data/; fi
@@ -595,7 +577,7 @@ check "a manifest refuses a dossier file it does not list" "the manifest does no
 echo "== the four measures"
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/crypto_wallet/verification/RUN_CASES_CRYPTO_WALLET.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
