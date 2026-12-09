@@ -6,7 +6,7 @@ A **Domain Atom (DA)** is the smallest independently governed unit of business b
 
 A DA expresses one elemental business capability through one domain behavior workflow (`DBWF`). It provides a stable unit for defining, designing, constructing, admitting, executing, inspecting, changing, and retiring that capability.
 
-A domain is composed from DAs. A module or domain-level workflow may coordinate multiple DAs, but it is not itself a DA unless it independently satisfies the DA definition.
+DAs compose a module's behavior. Modules compose a domain. Domains compose a federation. A DA owns behavior. Its module owns the state it changes.
 
 The DA model is intended to preserve business meaning and governance across the full software lifecycle. It is not a prescription for how a DA must be implemented internally.
 
@@ -32,11 +32,9 @@ The analogy to a function in functional programming is useful only at the level 
 
 ### 2.3 State Atom (`SA`)
 
-An SA is a typed, addressable unit of domain state.
+An SA is one record of a record type its module declares. Its identity is independent of storage.
 
-An SA defines the structure and meaning of the state being held, including attributes, records, collections, and explicit references where required. It is distinct from the physical storage mechanism and from the runtime working set.
-
-A DA declares the state it requires and the state it is permitted to change. State ownership and access rules are established by the governed composition.
+A DA owns no SA. Its module owns the record types. A DA declares the record types it reads (`reads`) and the transitions it takes (`affects`). Paper 03 specifies modules and SAs.
 
 ### 2.4 External Actor (`AC`)
 
@@ -46,13 +44,14 @@ An AC is not part of the DA. It may represent a human or a machine-based actor, 
 
 The AC that initiates an action, the DA that performs the business behavior, and the policy or authority that permits the action are distinct concepts and must remain distinguishable in execution evidence.
 
-### 2.5 Runtime Binding (`RB`)
+### 2.5 Bindings (`RB`)
 
-`RB` is the runtime binding associated with a DA's execution placement or realization.
+Two bindings sit outside the DA:
 
-`RB`, like `AC`, is external to the DA. It is not part of the DA's business identity or elemental behavior. The governed composition determines the applicable binding and the snapshot seals that binding for execution.
+- The component binding (`DERB`) names the module code that realizes a capability.
+- The placement binding names where the DA's runs execute. It arrives with federation.
 
-Changing an RB must not silently change the DA's business meaning or authority.
+The snapshot seals both. Changing a binding never changes the DA's meaning or authority.
 
 ## 3. DA declaration
 
@@ -61,15 +60,14 @@ A DA is centered on one workflow and its declared business intent. Its declarati
 Conceptually, the DA declaration has this structure:
 
 ```text
-<WF, IN, EV | CC, CT, CS | TI, TE>
+<WF, EV | CC, CT, CS | TI, TE>
 ```
 
 Where:
 
-- `WF` — the single domain behavior workflow (`DBWF`) defining the DA.
-- `IN` — the primary intent expressed by that workflow.
+- `WF` — the single domain behavior workflow (`DBWF`) defining the DA. Its `intent` section holds the operation, inputs, reads and changes.
 - `EV` — the event contract associated with the workflow.
-- `CC`, `CT`, `CS` — the applicable capability, constraint, and state-related declarations, as defined by the governing PGC specifications.
+- `CC`, `CT`, `CS` — capability contracts (one or more), transforms (zero or more) and side effects (zero or more). They serve this DA alone.
 - `TI` — the logical input transport contract.
 - `TE` — the logical output transport contract.
 
@@ -82,9 +80,9 @@ This tuple is a conceptual declaration shape, not a substitute for the exact syn
 1. Every DA has exactly one defining `DBWF`.
 2. Every DA expresses one primary elemental business intent.
 3. A workflow that represents multiple independently governable business capabilities must be decomposed into multiple DAs.
-4. A domain is a canonical governed composition of DAs.
-5. A module may group or coordinate DAs, but grouping does not change the identity of its constituent DAs.
-6. A DA may be reused in more than one domain composition, provided each composition supplies its own explicit policy, authorization, state-access, event, and runtime bindings.
+4. Every DA belongs to exactly one module. A module belongs to exactly one domain.
+5. Moving a DA between modules changes no identity. The module is a field, not part of the identity.
+6. A DA is reused by copying it into another module. The copy passes that domain's admission, under that domain's policy.
 7. Reuse does not transfer authority from one composition to another.
 
 A workflow may be decomposed internally for implementation or execution. Such decomposition must preserve the identity and externally observable contract of the DA. It does not automatically create new DAs.
@@ -168,16 +166,13 @@ An event subscription is an authorization to receive and process a defined class
 
 ## 8. State ownership and access
 
-A DA's state dependencies must be explicit.
+- One module owns each record type.
+- One DA owns each lifecycle transition. That DA belongs to the record type's module.
+- A DA writes only its own module's record types. A run commits inside one module.
+- Every read is declared. Reads across modules show as dependencies.
+- Across domains, a DA reads only its module's projections.
 
-The recommended ownership rule is:
-
-- Each SA has one declared owning DA for governed writes and deletion.
-- Other DAs may read that SA only through declared access contracts.
-- A DA may not change another DA's owned state by bypassing its declared contract.
-- Cross-DA state dependencies must be visible in the composition and inspectable in the snapshot.
-
-This rule provides a clear basis for determining which DA is responsible for a state transition and which evidence should establish that transition.
+The evidence of a transition names the owning DA and the run.
 
 The SA defines the state structure and semantics. `TI` and `TE` define logical input and output transport contracts. They must not be treated as substitutes for SA definitions.
 
@@ -258,7 +253,7 @@ The following invariants summarize the model:
 - **DA-01 — One workflow:** Every DA has exactly one defining `DBWF`.
 - **DA-02 — One elemental intent:** Every DA represents one independently governable business capability.
 - **DA-03 — Stable identity:** The DA retains its identity across its lifecycle unless a governed replacement is declared.
-- **DA-04 — Composition:** Domains are governed compositions of DAs. Modules can be an intermediate entity -  Domain composed from Modules and Modules compsed from DA's
+- **DA-04 — Composition:** DAs compose modules, modules compose domains, domains compose federations. Each member has one parent.
 - **DA-05 — External actors:** ACs are external to DAs and invoke them only under explicit authorization.
 - **DA-06 — External runtime binding:** RB is external to the DA and is supplied through governed composition and placement.
 - **DA-07 — Declared activation:** Direct and event-driven activation paths are explicitly declared.
@@ -266,8 +261,8 @@ The following invariants summarize the model:
 - **DA-09 — Explicit action authority:** Every consequential business action has an explicit, inspectable authorization basis.
 - **DA-10 — No ambient authority:** Presence, reachability, subscription, or causal history alone does not grant permission.
 - **DA-11 — Auditable causality:** Evidence distinguishes initiating actor, triggering event, executing DA, and authorizing policy or delegation.
-- **DA-12 — State ownership:** Each SA has one declared owner for governed writes and deletion.
-- **DA-13 — Declared state access:** Cross-DA state access is explicit and admitted.
+- **DA-12 — State ownership:** One module owns each record type. One DA owns each transition.
+- **DA-13 — Declared state access:** Every read is declared and admitted.
 - **DA-14 — Transport/state separation:** TI and TE are transport contracts; SA defines state.
 - **DA-15 — Concurrency preserves invariants:** Parallel and asynchronous execution must preserve declared business and state invariants.
 - **DA-16 — Coordination is explicit:** Cross-DA delivery, retries, ordering, deferral, compensation, and completion semantics are declared where applicable.
@@ -280,8 +275,8 @@ The model should be tested before changing the PGC-RI2 implementation or normati
 
 A practical sequence is:
 
-1. **`web_mail`** — use a small multi-workflow domain to test DA identity, direct invocation, event publication/subscription, and snapshot composition.
-2. **`address_book`** — test SA ownership, cross-DA reads, record lifecycle, and state-transition evidence.
+1. **`crypto_wallet`** — cut into an identity module and a wallet module, to test module ownership, declared reads and references.
+2. **`web_mail` or `book_library`** — test event activation: one DA's event starts another DA.
 3. **Cross-domain reuse** — reuse a DA in more than one composition and verify that policy, authorization, state access, event subscriptions, and runtime bindings remain composition-specific.
 4. **NHCOS newborn slice** — test whether the model handles real multi-domain dependencies, actor authorization, policy-authorized automation, event-driven activation, and auditable consequences.
 
@@ -300,7 +295,7 @@ The model is ready for implementation consideration only when:
 - execution evidence supports deterministic reconstruction of authorization and causality; and
 - no existing PGC-RI2 invariant or guarantee is weakened.
 
-Until these criteria are demonstrated, treat the DA model as a bounded design experiment rather than a change to the PGC-RI2 or PGSpec standards.
+RI-2 implements the DA model in slices (paper 06). The standard changes once the declarations settle.
 
 ## 15. Nuances for resolution
 
@@ -415,22 +410,31 @@ declaration:
 
 ### 15.4 Open points
 
-1. **Where `inputs` lives.** §16 gives TI_ the job of defining how business data enters. The
-   design keeps `inputs` in the WF_ intent for now, and TI_ maps transport onto them. The TI_ and
-   TE_ design settles whether `inputs` moves to TI_.
+1. **Where `inputs` lives.** Settled: the WF_ intent holds the input schema once. TI_ maps each
+   activation path onto it (paper 05).
 2. **A business statement.** The intent holds no plain-language statement of purpose, because
    the ledger asks for none today. Adding a `statement` field needs a ledger question to answer
    it.
 3. **One name for one thing.** The runtime also uses "intent" for its side-effect journal,
    `intents_and_receipts`. The journal takes a new name, so "intent" names only the WF_ section.
 
-## 16. Resolved definition of Domain Atom (draft)
+## 16. Resolved definition of Domain Atom
 
-Domain Atom (DA)
-A Domain Atom (DA) encapsulates a fully decomposed, independently governed unit of business capability within a domain. It is defined by exactly one uniquely identifiable WF_ and six supporting components: TI\__ (Transport Ingress), EV_\_ (Event Contract), CC\__ (Capability Contract), CT_ (Capability Transformation), CS\__ (Capability Side Effects), and TE_ (Transport Egress).
+A Domain Atom (DA) is one independently governed business capability. One workflow (`WF_`) defines it. The workflow's identity is the DA's identity.
 
-The WF_\_ codifies the business intent and behavior. It is activated by an authenticated and authorized external Actor (AC\__) or by an event (EV_) emitted by a sibling DA. In either case, the DA must establish the authority to perform its business action.
+The workflow names every member:
 
-Input business data enters through TI_\_, supplied by the invoking Actor or resolved from the triggering event. The workflow processes this data, applying transformations through CT\__ and handling state persistence and side effects through CS_\_, all governed by CC\__. The resulting business data is delivered through TE_.
+| Member | How many |
+|---|---|
+| `TI_` transport ingress | 1 |
+| `TE_` transport egress | 1 |
+| `EV_` event contract | 1. Each successful run emits exactly one instance (D-77) |
+| `CC_` capability contract | 1 or more |
+| `CT_` capability transform | 0 or more |
+| `CS_` capability side effect | 0 or more |
 
-AC_\_ (Actor) and RB\__ (Runtime Binding) are external to the DA. At runtime, each DA execution instance is bound to its designated RB_, which provides its execution environment without changing the DA's identity or authority.
+The members serve this DA alone.
+
+An Actor's command or another DA's event activates the DA. Its `TI_` declares each path and who authorizes the action. The DA owns behavior, not state. It changes only its module's record types, through the transitions it owns.
+
+Actors (`AC_`) and bindings (`RB_`) sit outside the DA.

@@ -1,0 +1,329 @@
+# PGC Federated Systems Architecture
+
+Working paper. It sets the architecture top down, in four levels. NHC-OS is the test case:
+national health care, womb to tomb, run by competing providers that come and go.
+
+## Contents
+
+1. Scope
+2. The four levels
+3. Boundaries
+4. Identity
+5. Communication
+6. Authority
+7. Federation mechanics
+8. The longitudinal record
+9. NHC-OS domains
+10. Trace: newborn enrollment
+11. The store
+12. RI-2 gaps
+13. Decisions
+14. Open questions
+15. Invariants
+
+---
+
+## 1. Scope
+
+NHC-OS stresses every level:
+
+- many domains;
+- providers that join and leave;
+- records that outlive every provider;
+- consent on almost every action.
+
+If the architecture holds here, it holds for smaller systems. They use fewer levels.
+
+Out of scope: brokers, databases, clouds, consensus and partitioning.
+
+## 2. The four levels
+
+| Level | Unit of | Owns | Sealed by |
+|---|---|---|---|
+| Atom | Behavior | One workflow and its members | Its domain's snapshot |
+| Module | State and consistency | Its record types | Its domain's snapshot |
+| Domain | Governance | Its modules, ledger and policy | Its own snapshot |
+| Federation | Composition | A manifest that references domains | Its own manifest |
+
+Composition runs bottom up. Atoms compose a module's behavior. Modules compose a domain. Domains
+compose a federation. Reusing an atom elsewhere means copying it into the other module.
+
+Each member has one parent. A domain may join many federations. A federation references a domain.
+It never contains one.
+
+### 2.1 Atom
+
+- One workflow defines one atom. Its identity is the atom's identity.
+- The workflow names its ingress, egress, contracts and event.
+- An atom's contracts serve that atom alone.
+- An atom defines one EV_ contract. Each successful run emits exactly one instance of it (D-77).
+  The event reports a fact. It grants no authority.
+- An atom owns one capability. It owns no persistent state.
+- An atom changes only its module's record types, under the module's rules.
+- One module owns each record type. One atom owns each lifecycle transition.
+
+### 2.2 Module
+
+A module owns record types. No other module writes them.
+
+Criteria:
+
+1. Each atom belongs to one module.
+2. Each record type belongs to one module.
+3. Each change that needs an atomic commit stays inside one module. The module is the boundary of
+   ownership and atomic consistency. A process that changes several modules coordinates them
+   through events. It never assumes a distributed transaction. This criterion places the boundaries.
+4. Atoms read across modules only through declared reads. They affect other modules only through events.
+5. A module has one vocabulary.
+
+A small domain is one module. Today's RI-2 domains are each one module.
+
+### 2.2.1 State Atoms
+
+- A module owns logical record types, not storage. It may use many databases, stores and replicas.
+- Each persistent record is a State Atom. Its identity is independent of where it is stored.
+- A State Atom may be a row, a document, an object, an event record, or several of these.
+- The module sets ownership, consistency and lifecycle rules. Its atoms make authorized transitions.
+- Streams, replicas, indexes and projections never transfer ownership.
+- Because ownership is logical, promoting a module to a domain keeps its state model.
+
+### 2.3 Domain
+
+A domain has one ledger, one policy, one snapshot chain and one owner. Construction admits a domain
+whole. It never admits an atom or a module alone.
+
+A module becomes a domain when it needs its own owner, release cycle, regulator or placement. The
+state boundary already exists, so promotion is mechanical. In-domain changes then become events
+across the federation.
+
+### 2.4 Federation
+
+A manifest lists the member domains, their contracts, the allowed subscriptions and the
+implementers of each service contract. Each domain keeps its identity, authority, state, placement
+and release cycle. A federation may be a member of a larger one.
+
+## 3. Boundaries
+
+| Boundary | Set by | Question |
+|---|---|---|
+| Behavior | Atom | What does this capability do? |
+| State | Module | Who writes this record? What commits together? |
+| Governance | Domain snapshot, federation manifest | What is admitted, under whose authority? |
+| Placement | Bindings | Which module code runs a capability? Where does a run execute? |
+
+Placement never moves another boundary. The runtime may serialize writes per record key to scale.
+That is placement, not ownership.
+
+## 4. Identity
+
+- An identity is `<namespace>::<CODE>_<NAME>`, as in RI-2.
+- The namespace is `<owner>.<domain>`, such as `nhc.identity` or `riverside_clinic.primary_care`.
+- An owner registry keeps owner names unique. It grants no authority.
+- A module is a field, not part of the identity. Moving an atom between modules changes no identity.
+- Promoting a module to a domain changes identities. The new domain's genesis maps old to new.
+
+## 5. Communication
+
+| Across | Reads | Changes | Consistency |
+|---|---|---|---|
+| Inside a module | Direct | Within the run | Immediate |
+| Between modules | Declared reads | Events only | Eventual |
+| Between domains | Never into another store | Published events and admitted service-contract calls | Eventual |
+
+**Transports carry data. They never persist it.**
+
+- TI_ defines the data an atom accepts. TE_ defines the data it emits.
+- A TE_ output may be transient, may name a State Atom the run created or changed, or may reference
+  an existing one.
+- Egress implies no persistence. An atom persists only through an authorized transition on its
+  module's record types.
+
+A domain keeps projections of other domains' data, built from their events. A projection names its
+source and freshness. It never owns the source.
+
+A service-contract call is an explicit interaction. It never reaches another domain's internal
+workflow or store. The receiving domain authorizes the action itself.
+
+## 6. Authority
+
+| Authorization | Question | Decided by |
+|---|---|---|
+| Actor | May this actor ask? | The ingress's actor rule |
+| Interaction | May this domain receive or call this? | The federation manifest |
+| Action | May this atom act now? | The domain's standing policy |
+| Consent | Did the subject allow this use? | The subject's consent record |
+
+- A consent domain owns all consents.
+- Other domains keep consent projections. The policy sets a freshness bound, so a withdrawal applies
+  everywhere within that bound.
+- Each consent-dependent action declares its freshness bound and its stale-consent policy.
+- A projection older than the bound is never treated as current. The default is to refuse or defer
+  until consent is known.
+- An emergency or statutory exception needs its own authorization basis and evidence.
+- Events, subscriptions, State Atom addresses and projections never grant authority.
+- Each consequential action records its authorization basis and decision. The evidence names the
+  initiating actor when one exists, the standing policy or delegation, and the consent decision
+  when consent is required.
+
+## 7. Federation mechanics
+
+### 7.1 Manifest
+
+Each manifest version lists:
+
+- each member domain and its snapshot identity;
+- each published event and service contract, with its version;
+- each allowed subscription and contract call;
+- each service contract's implementers;
+- compatibility rules.
+
+The manifest references snapshots. It never copies them. Each version passes admission.
+
+### 7.2 Service contracts
+
+- A service contract is an interface many domains implement. Example: pediatric primary care.
+- It names the commands a provider accepts and the events it announces.
+- Each competing provider is a domain that implements it.
+- Choosing a provider is a business record, such as an assignment in the coverage domain. Routing
+  follows that record.
+
+### 7.3 Join and leave
+
+**Join:** a new manifest version admits the domain. Admission checks the contracts it claims.
+
+**Leave:**
+
+1. The manifest marks the domain leaving, with a date.
+2. Each assignment moves to another implementer, as a recorded decision.
+3. Open processes finish or hand over, under the contract's exit rules.
+4. The person loses nothing. Clinical facts already sit in the record domain.
+5. A later manifest version drops the domain. Its evidence stays for the retention period.
+
+**Replace:** one leave plus one join, in one manifest version.
+
+### 7.4 Versions
+
+- Contracts carry versions. The manifest says which versions may meet.
+- Adding an optional carried value keeps compatibility. Any other change is a new version.
+- Old and new versions coexist during a migration.
+- A domain release never updates the manifest silently.
+
+## 8. The longitudinal record
+
+This is an NHC-OS decision, not a universal PGC rule. Its physical distribution stays open: one
+logical authority may use regional partitions and replicas.
+
+- One record domain owns each person's health record, from before birth to after death.
+- Providers own only operational records: encounters, schedules, claims.
+- Providers publish clinical facts as events. The record domain files them.
+- Provider churn loses nothing. A new provider reads what consent allows.
+- Each fact keeps the contract version it arrived under. Readers translate on read. Old facts are never rewritten.
+
+## 9. NHC-OS domains
+
+| Domain | Owner | Modules |
+|---|---|---|
+| Person and identity | National registry | vital events, identity, relationships |
+| Consent | National registry | consents, delegations |
+| Coverage | National insurer | plans, eligibility, enrollment, provider assignment |
+| Provider registry | Regulator | providers, credentials, offerings |
+| Longitudinal record | National record service | clinical facts, documents, access log |
+| Claims and payment | National insurer | claims, adjudication, payment |
+| Public health | Health authority | immunizations, surveillance, screening |
+| Preventive care | Each provider | visits, schedules, programs |
+| Therapeutic care | Each provider | admissions, treatments, orders |
+| Geriatric care | Each provider | care plans, residential care, visits |
+| Pharmacy | Each pharmacy | prescriptions, dispensing |
+
+The first seven domains are core and stable. The last four come and go. Each stands for many
+domains, one per provider, all implementing one service contract.
+
+## 10. Trace: newborn enrollment
+
+| # | Trigger | Domain · module | Atom | Authority | Announces |
+|---|---|---|---|---|---|
+| 1 | Midwife's command | `riverside_clinic.therapeutic_care` · admissions | `RECORD_BIRTH` | Actor rule | `BIRTH_RECORDED` |
+| 2 | `BIRTH_RECORDED` | `nhc.identity` · vital events | `REGISTER_BIRTH` | Statutory duty | `BIRTH_REGISTERED` |
+| 3 | `BIRTH_REGISTERED` | `nhc.identity` · identity | `ISSUE_PERSON_ID` | Standing policy | `PERSON_IDENTIFIED` |
+| 4 | `PERSON_IDENTIFIED` | `nhc.identity` · relationships | `ESTABLISH_GUARDIANSHIP` | Mother is guardian at birth | `GUARDIANSHIP_ESTABLISHED` |
+| 5 | `PERSON_IDENTIFIED` | `nhc.record` · clinical facts | `OPEN_RECORD` | Standing policy | `RECORD_OPENED` |
+| 6 | `GUARDIANSHIP_ESTABLISHED` | `nhc.coverage` · enrollment | `ENROLL_DEPENDENT` | Guardian's plan covers dependents | `DEPENDENT_ENROLLED` |
+| 7 | `DEPENDENT_ENROLLED` | `nhc.coverage` · provider assignment | `ASSIGN_PRIMARY_CARE` | Policy and guardian's consent | `PRIMARY_CARE_ASSIGNED` |
+| 8 | `PRIMARY_CARE_ASSIGNED` | `oak_pediatrics.preventive_care` · visits | `ACCEPT_PATIENT` | Service contract and manifest | `PATIENT_ACCEPTED` |
+| 9 | `PATIENT_ACCEPTED` | `nhc.public_health` · immunizations | `SCHEDULE_IMMUNIZATIONS` | Standing policy | `IMMUNIZATIONS_SCHEDULED` |
+
+What the trace shows:
+
+- Steps 3 to 5 are separate atomic changes in separate modules. Events join them.
+- Step 6 uses data the coverage domain owns. No cross-domain read.
+- Step 7 picks among competing providers. The pick is a coverage record.
+- Step 8 is a cross-domain command. The manifest allows it.
+- If Oak Pediatrics leaves, step 7 runs again. The record domain keeps every fact.
+
+## 11. The store
+
+Modules are fields. They add no folders.
+
+```
+<store>/
+  <platform>.<n>/genesis/                platform seals, as today
+  <platform>.<n>/<owner>.<domain>/       one folder per domain
+    artifacts/<namespace>/<KIND>/<NAME>/<digest>.json
+    components/…
+    releases/<m>/<part>/                 root.json and projections
+  federations/<name>/<version>/          manifest versions
+  names.json
+```
+
+Federations sit outside platforms, because their members may run on different platforms.
+
+## 12. RI-2 gaps
+
+| Concept | RI-2 today | Gap |
+|---|---|---|
+| Atom | Workflow names its members (D60) | One event per atom drifted in two domains. No rule against shared contracts |
+| Module | None. Each domain is one module | `module` field and laws for criteria 1 to 4 |
+| Domain | Ledger, policy, snapshot chain | None |
+| Federation | None | Manifest kind, its admission, its store folder |
+| Identity | `<domain>::<CODE>_<NAME>` | Owner prefix; format crate grammar |
+| Event activation | Proposed listener over the activity trail | Ingress event paths, listener, standing policies |
+| Service contracts | None | A contract kind many domains implement |
+| Projections | None | A projection kind with source and freshness |
+| Consent | None | Consent domain and consent authorization |
+| Store | `<platform>.<n>/<domain>.<m>/` | One folder per domain; federation folders |
+
+## 13. Decisions
+
+| Question | Decision |
+|---|---|
+| Who owns state? | The module. Each transition has one owning atom |
+| What is admitted together? | A domain as one snapshot. A federation as one manifest version |
+| How are domains named? | `<owner>.<domain>`, unique through an owner registry |
+| How do competing providers fit? | Domains implementing a shared service contract |
+| How does a domain join or leave? | Manifest versions and a governed exit |
+| Who owns the health record? | One record domain, for NHC-OS. Physical distribution stays open |
+| How does consent cross domains? | One consent domain; projections with a freshness bound |
+| How is the store laid out? | One folder per domain; federations outside platforms |
+
+## 14. Open questions
+
+1. Does any case need a synchronous cross-domain query, such as an emergency allergy lookup?
+2. Is one consent freshness bound enough, or one per data class?
+3. Is the owner registry part of a federation, or above all federations?
+4. Does a regional provider federation nest inside the national one? Who admits it?
+5. Who writes and admits the mappings between old and new contract versions?
+
+## 15. Invariants
+
+1. Each member has one parent.
+2. Only a module's atoms write its record types. Each transition has one owning atom.
+3. Each all-or-nothing change stays inside one module.
+4. A domain is admitted as one snapshot. A federation as one manifest version.
+5. A domain never reads another domain's store.
+6. Commands cross domains only through listed service contracts.
+7. No event, subscription, State Atom address or projection grants authority.
+8. Each consequential action records its authorization basis and decision.
+9. A domain leaves only through a governed exit. No person's history leaves with it.
+10. Placement never moves a boundary.
+11. A stale consent projection is never treated as current.
+12. Egress never implies persistence.
