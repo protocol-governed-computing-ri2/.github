@@ -212,7 +212,7 @@ within a key says `numbered_within` (D50), and a created record's fixed values a
 
 **A domain's execution records form a chain (D52).** Each names the one before it in `previous`, and
 the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
-`python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state <domain> evidence`.
+`python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data <domain> evidence`.
 
 **In the web page:**
 
@@ -398,12 +398,12 @@ aside, so build `web_wallet` again after it. Register through the runtime or the
 ```sh
 B=snapshots/local_unsigned.0/web_wallet.0/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
-  --data state --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
-pgc-ri2-execution/target/release/serve $B --data state --evidence evidence --fuel 100000000 --port 7879
-python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py state web_wallet evidence
+  --data data --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
+pgc-ri2-execution/target/release/serve $B --data data --evidence evidence --fuel 100000000 --port 7879
+python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data web_wallet evidence
 ```
 
-To remove it, delete `pgc-ri2-domains/web_wallet/`; its snapshots, evidence, state and secret are
+To remove it, delete `pgc-ri2-domains/web_wallet/`; its snapshots, evidence, data and secret are
 machine-written and uncommitted.
 
 ## 8. Release a domain

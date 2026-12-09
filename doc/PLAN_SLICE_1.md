@@ -24,6 +24,7 @@ Working plan. Delete it when slice 1 closes.
 | 3 | `collatz_conjecture`: regenerate with its default subdomain. Proves the plumbing | domains |
 | 3b | Rename `state/` to `data/`. Each domain gets sample requests in `verification/`, and `regression.sh --live` and `--clean` replay them into `data/<domain>/`, so its records stay on disk | execution, transformation, .github, domains |
 | 4 | `web_wallet` CR_0 redesign: the identity subdomain (section 3) | domains |
+| 4b | The store keeps one folder per domain (section 5) | snapshot, construction, execution, transformation, .github |
 | 5 | `web_wallet` CR_1: the wallet subdomain, `create_wallet`. First cross-subdomain read | domains |
 | 6 | Move `crypto_wallet`'s coverage to `web_wallet` (section 4) | .github, domains |
 | 7 | Delete `crypto_wallet`: folder, regression, runbook, docs | domains, .github, transformation |
@@ -98,7 +99,62 @@ This keeps `crypto_wallet`'s shape: four identity atoms and one wallet atom.
 
 Each check keeps its meaning. Its counts change to `web_wallet`'s.
 
-## 5. Risks
+## 5. The store: one folder per domain
+
+### 5.1 Today
+
+Construction writes one folder per release: `web_mail.0/` to `web_mail.3/` sit side by side. Each
+release folder stores the leaves its release first sealed (D43). Acceptance finds a leaf by walking
+the release folders down the seal's baseline chain. A domain with 50 change requests gets 50 sibling
+folders, and a person opens each one to follow an artifact.
+
+### 5.2 The new layout
+
+```text
+snapshots/
+  names.json
+  local_unsigned.0/
+    genesis/                                     the platform, in the same shape
+    web_mail/                                    one folder per domain
+      artifacts/web_mail/WORKFLOW/DBWF_SEND_MESSAGE/
+        0.json                                   the bytes release 0 first sealed
+        2.json                                   the bytes release 2 first sealed
+      components/web_mail/DBCS_SEND_MESSAGE/0.wasm
+      releases/0/policy/                         root.json and projections
+      releases/0/behavior/
+      releases/0/binding/
+      releases/1/…
+```
+
+- **Each artifact gets one folder,** named after it. The folder holds one file per version, named
+  by the release that first sealed those bytes.
+- **A release folder holds only its seals:** each seal's `root.json` and projections.
+- **The genesis takes the same shape,** with the platform's release number. One rule then places
+  every leaf.
+- **Names and identities stay as they are.** A root lists names and digests, never paths, so every
+  identity is unchanged. The regression's `--clean` comparison proves it.
+- **The owner prefix waits for slice 3.** It renames `web_mail/` to `<owner>.web_mail/` and changes
+  nothing inside.
+
+### 5.3 What changes
+
+| Repository | Change |
+|---|---|
+| `pgc-ri2-snapshot` | `SPECIFICATION.md` §3.4 and §3.5. `layout::leaf_path` takes the release number. `names::folder` gives `<domain>/releases/<m>/<part>`. `accept::holders` walks releases inside one domain folder. The totality check reads the domain folder. The inspector's release reader |
+| `pgc-ri2-construction` | `seal.rs`: where a seal and its leaves go, and the clean-up when a development seal is replaced |
+| `pgc-ri2-execution` | The runtime finds a component leaf the same way acceptance does. `check_store` |
+| `pgc-ri2-transformation` | `snapshot_to_package.py` mirrors `leaf_path` and `holders`. `build.py` and the acceptance cases use the new paths. Design D42 and D43, `RELEASE_PACKAGE.md` |
+| `.github` | `regression.sh` paths, the runbook, paper 01 §11 and `CLAUDE.md` |
+
+### 5.4 Order
+
+1. The format crate and its specification, with tests for the new paths.
+2. Construction, then the runtime and checks.
+3. The Python mirror and the acceptance cases.
+4. Paths in the build, the regression, the runbook and the docs.
+5. `regression.sh --clean`: every identity matches, and every planted defect is still refused.
+
+## 6. Risks
 
 | Risk | Control |
 |---|---|
