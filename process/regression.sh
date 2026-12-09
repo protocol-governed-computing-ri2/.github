@@ -176,9 +176,9 @@ check "address_book passes every run case end to end" "^21 of 21 cases pass thei
 check "address_book is complete on all three measures" "^address_book is complete$" printf '%s\n' "$OUT"
 WP=$(field policy) WB=$(field behavior) WBB=$(field binding) WBRUN=$(field run)
 WCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
-check "the inspector names what writes a contact" '"intent":"address_book::DBIN_REMOVE_CONTACT","operation":"remove_contact","to":"removed"' \
+check "the inspector names what writes a contact" '"operation":"remove_contact","to":"removed","workflow":"address_book::DBWF_REMOVE_CONTACT"' \
   $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_WRITERS_OF identity=address_book::DPOT_CONTACT
-check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","intent":"address_book::DBIN_REMOVE_CONTACT","to":"removed"' \
+check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","to":"removed","workflow":"address_book::DBWF_REMOVE_CONTACT"' \
   $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
 check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
@@ -230,7 +230,7 @@ BLB=$(field binding)
 BLREL=$(field release)
 BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
-check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "book_library ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library ledger defects: lookups, filters, links, sameness and events, and their lookalikes" "19 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json
 check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
 check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/ledger_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
@@ -274,7 +274,7 @@ CWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the change request's release names the first as its predecessor" "^$CWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$CWREL/release.json
 check "the release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CWREL --fuel $FUEL
 check "construction seals one successor in a domain's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $CW $SNAP $W/module_cache CRYPTO_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_CRYPTO_WALLET.yaml "Grounds are required to reject a participant." "Grounds are needed to reject a participant."
-check "crypto_wallet's ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_INTENT.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "crypto_wallet's ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $CWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "crypto_wallet ledger defects: computations and what they read, finds in a state, one to one links, patterns, and their lookalikes" "12 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $CWL $CW/verification/defects/LEDGER_DEFECTS.json
 check "crypto_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $CWL $TMP/crypto_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $CWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $CW/implementation/\$o/\$f $TMP/crypto_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
 check "crypto_wallet run cases regenerate unchanged" "^same$" bash -c "cd $CW && python3 -I $T/lanes/ledger_to_run_cases.py $CWL registry $TMP/crypto_wallet_run_cases.json --requests verification/CASE_REQUESTS_CRYPTO_WALLET.md >/dev/null && cmp -s $TMP/crypto_wallet_run_cases.json verification/RUN_CASES_CRYPTO_WALLET.json && echo same"
@@ -384,7 +384,7 @@ CWR2=$(field release)
 check "the release after the removal verifies down its chain, and lists the removed event as changed" "^verified crypto_wallet::DBEV_PARTICIPANT_REJECTED$" bash -c "$I --release $TMP/releases/$CWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_PARTICIPANT_REJECTED')))\" $TMP/releases/$CWR2/release.json"
 CWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$CWR2/release.json)
 mkdir -p $TMP/removes
-for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_INTENT|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
+for case in "an event a workflow still announces|crypto_wallet::DBEV_PARTICIPANT_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|crypto_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
   printf 'proposal: REMOVE\nname: crypto_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $CWH2 $gone > $TMP/removes/P.yaml
   check "construction refuses to remove $what" "$says" bash -c "cd $TMP/removes && $CB P.yaml --snapshots $RMI/snapshots --evidence $TMP/removes/evidence; true"
@@ -437,7 +437,7 @@ for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
-check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 82 artifacts with prose" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
+check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 81 artifacts with prose" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
 check "no kind contract writes out a part its block gives" "^0 parts restate what their block gives" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
 for d in collatz_conjecture address_book web_mail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/lanes/draw_reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
@@ -459,19 +459,19 @@ check "build defects: each cause stops the build at its stage" "6 cases, 0 faile
 
 echo "== address_book semantic model"
 KD=$W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT
-KS="$KD/PPKC_OBJECT_TYPE.md $KD/PPKC_LINK_TYPE.md $KD/PPKC_INTENT.md"
+KS="$KD/PPKC_OBJECT_TYPE.md $KD/PPKC_LINK_TYPE.md $KD/PPKC_WORKFLOW.md"
 LL=$T/../catalogs/DOMAIN_LEDGER_LAWS.md
 KC="$KD/PPKC_KIND_CONTRACT.md $KS"
 WR=$WM/registry/domain-policy
-WI=$WM/registry/domain-behavior/INTENT
+WI=$WM/registry/domain-behavior/WORKFLOW
 WA="$WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
-WN="$WI/DBIN_SIGN_IN.yaml $WI/DBIN_ADD_CONTACT.yaml $WI/DBIN_VIEW_CONTACT.yaml $WI/DBIN_LIST_CONTACTS.yaml $WI/DBIN_CHANGE_CONTACT.yaml $WI/DBIN_REMOVE_CONTACT.yaml $WI/DBIN_CREATE_GROUP.yaml $WI/DBIN_REMOVE_GROUP.yaml $WI/DBIN_ADD_CONTACT_TO_GROUP.yaml $WI/DBIN_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBIN_LIST_GROUPS.yaml $WI/DBIN_REVIEW_ACTIVITY.yaml"
+WN="$WI/DBWF_SIGN_IN.yaml $WI/DBWF_ADD_CONTACT.yaml $WI/DBWF_VIEW_CONTACT.yaml $WI/DBWF_LIST_CONTACTS.yaml $WI/DBWF_CHANGE_CONTACT.yaml $WI/DBWF_REMOVE_CONTACT.yaml $WI/DBWF_CREATE_GROUP.yaml $WI/DBWF_REMOVE_GROUP.yaml $WI/DBWF_ADD_CONTACT_TO_GROUP.yaml $WI/DBWF_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBWF_LIST_GROUPS.yaml $WI/DBWF_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "24 of 24 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
 check "address_book law breaches stop at the ledger" "18 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
-check "address_book intents regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py intents $WL $TMP/address_book_registry >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/INTENT/\$(basename \$f) || exit 1; done && echo same"
+check "address_book workflows regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py $WL $TMP/address_book_registry $I $(at $SNAP $G) --before-checks >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/WORKFLOW/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/lanes/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
-check "staged contracts, address_book models and intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/lanes/check_models.py $KC -- $KS $WA $WN
+check "staged contracts, address_book models and workflow intents meet their conditions" "19 artifacts, 0 findings" python3 -I $T/lanes/check_models.py $KC -- $KS $WA $WN
 check "address_book model defects" "15 cases, 0 failed" python3 -I $T/tests/model_cases.py $WM/verification/defects/MODEL_DEFECTS.json $KC -- $KS $WA $WN
 
 echo "== records"

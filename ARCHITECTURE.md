@@ -70,7 +70,7 @@ set and the machines build again. The same authored set always gives the same sn
 | Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
 | Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The domain designer | What a business system does: actors, intents, workflows, capabilities, bindings, transport |
+| Domain behavior | `DB` | The domain designer | What a business system does: actors, workflows and their intents, capabilities, bindings, transport |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change,
 and a policy lane seals before the behavior it judges. Every kind code has four letters: the lane,

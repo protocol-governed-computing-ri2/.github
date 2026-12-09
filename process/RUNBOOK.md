@@ -76,7 +76,7 @@ crypto_wallet holds a change request, so it builds as a release chain (section 8
 build makes the operator key the first time, in the store's `state/keys/signed_federated.key`, and
 signs every snapshot it seals. Each runtime binary and `construct --accept` then verifies the
 signature against `--trust state/keys/signed_federated.pub`. A domain builds on it as on any
-platform, unchanged, when the platform offers every capability the domain uses:
+platform, unchanged, when the platform offers every capability the domain uses:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
 
 ```sh
 python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
@@ -91,7 +91,7 @@ python3 -I $T/build.py domain /tmp/promoted/crypto_wallet --platform $W/pgc-ri2-
 | System | Stages |
 |---|---|
 | Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the intents, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
 
 The build prints each identity it seals, each check record, the run record, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
