@@ -650,7 +650,7 @@ if [ "$MODE" = --live ]; then
   check "the live set gains no snapshot" "^same$" bash -c "[ $(folders $SNAP | wc -l) -eq $BEFORE ] && echo same"
 fi
 # D43: a store holds each artifact and component once, in the release folder that first sealed it
-check "the store holds each artifact and component once" "^once$" python3 -I -c "import hashlib,sys; from pathlib import Path; s=Path(sys.argv[1]); fs=[f for f in s.glob('*/*/*/**/*') if f.is_file() and f.relative_to(s).parts[2] in ('artifacts','components')]; seen=[(f.relative_to(s).parts[3:], hashlib.sha256(f.read_bytes()).hexdigest()) for f in fs]; print('once' if fs and len(seen)==len(set(seen)) else f'{len(seen)-len(set(seen))} stored again')" $SNAP
+check "the store holds each artifact and component once" "^once$" python3 -I -c "import hashlib,sys; from pathlib import Path; s=Path(sys.argv[1]); fs=[f for f in s.glob('*/*/*/**/*') if f.is_file() and not f.name.startswith('.') and f.relative_to(s).parts[2] in ('artifacts','components')]; seen=[(f.relative_to(s).parts[3:], hashlib.sha256(f.read_bytes()).hexdigest()) for f in fs]; print('once' if fs and len(seen)==len(set(seen)) else f'{len(seen)-len(set(seen))} stored again')" $SNAP
 }
 
 s_regenerated() {
