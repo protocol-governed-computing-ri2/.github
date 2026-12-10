@@ -194,7 +194,7 @@ s_machines() {
   fi
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "36 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "37 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 }
 
@@ -347,6 +347,8 @@ check "web_wallet CR_1 equals its full ledger built from scratch, apart from the
 check "the address comes from a transform a developer wrote, checked against the run cases" "^check [0-9a-f]* web_wallet::DBCT_DERIVE_THE_ADDRESS$" printf '%s\n' "$OUT"
 check "create_wallet reads the user across subdomains, and changes only its own" "^reads: \[web_wallet::DPOT_USER\]$" bash -c "grep -o 'reads: .*' $WW/registry/domain-behavior/WORKFLOW/DBWF_CREATE_WALLET.yaml"
 WWB=$(field binding)
+$I $(at $SNAP $WWB) --evidence $EVID --token $TOKEN platform::PBRO_OPERATIONS system=web_wallet > $TMP/ww_atoms.json 2>&1
+check "the atom view puts each atom under its subdomain, and marks create_wallet's read of the user across subdomains" "^identity 4, wallet 1; across: DBWF_CREATE_WALLET reads DPOT_USER$" python3 -I -c "import json,sys; rows=json.load(open(sys.argv[1]))['operations']; n=lambda i: i.split('::')[1]; sd=sorted({n(r['subdomain']) for r in rows}); print(', '.join(s.removeprefix('DPSD_').lower() + ' ' + str(sum(n(r['subdomain']) == s for r in rows)) for s in sd) + '; across: ' + '; '.join(n(r['workflow']) + ' reads ' + ', '.join(map(n, r['reads_across'])) for r in rows if r['reads_across']))" $TMP/ww_atoms.json
 WWREL=$(field release)
 WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "web_wallet CR_1's release names the first as its predecessor" "^$WWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$WWREL/release.json
@@ -670,6 +672,9 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   check "the $dom scenario runs every operation, and its records stay in data/$dom" "^$steps steps, every operation exercised" printf '%s\n' "$OUT"
   check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
   check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
+  if [ -f $INTO/data/$dom/records.json ]; then
+    check "every record the $dom scenario keeps carries its State Atom envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind
+  fi
 done
 if want web_wallet; then
   check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
