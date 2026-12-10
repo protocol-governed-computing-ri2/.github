@@ -24,12 +24,12 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=3
+N=5
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
 for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
 done
-mkdir -p snapshots evidence modules state
+mkdir -p snapshots evidence component_cache data
 /opt/homebrew/opt/python@3.12/bin/python3.12 -m venv .venv
 curl https://sh.rustup.rs -sSf | sh
 mkdir -p ~/protocol-governed-computing-standards && cd ~/protocol-governed-computing-standards
@@ -68,35 +68,32 @@ for d in collatz_conjecture address_book book_library; do
 done
 ```
 
-`web_mail` and `crypto_wallet` build as chains of releases: section 7a and section 8.
-
-crypto_wallet holds a change request, so it builds as a release chain (section 8).
+`web_mail` and `web_wallet` build as chains of releases: sections 7a, 7b and 8.
 
 **A signed platform.** `signed_federated`'s profile asks for a signed manifest (A-7, A-15). Its
 build makes the operator key the first time, in the store's `data/keys/signed_federated.key`, and
 signs every snapshot it seals. Each runtime binary and `construct --accept` then verifies the
 signature against `--trust data/keys/signed_federated.pub`. A domain builds on it as on any
-platform, unchanged, when the platform offers every capability the domain uses:                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    
+platform, unchanged, when the platform offers every capability the domain uses:
 
 ```sh
 python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
-mkdir -p /tmp/promoted/crypto_wallet/registry /tmp/promoted/crypto_wallet/construction_proposals
-rsync -a --exclude target $W/pgc-ri2-domains/crypto_wallet/dossier $W/pgc-ri2-domains/crypto_wallet/implementation \
-  $W/pgc-ri2-domains/crypto_wallet/verification /tmp/promoted/crypto_wallet/
-rm /tmp/promoted/crypto_wallet/dossier/CR_1_*
-python3 -I $T/build.py domain /tmp/promoted/crypto_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
+mkdir -p /tmp/promoted/web_wallet/registry /tmp/promoted/web_wallet/construction_proposals
+rsync -a --exclude target $W/pgc-ri2-domains/web_wallet/dossier $W/pgc-ri2-domains/web_wallet/implementation \
+  $W/pgc-ri2-domains/web_wallet/verification /tmp/promoted/web_wallet/
+python3 -I $T/build.py domain /tmp/promoted/web_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
   --workspace $W --into /tmp/signed
 ```
 
 | System | Stages |
 |---|---|
-| Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform modules · 5 the genesis seal |
-| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the policy, the store modules, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
+| Platform | 1 the seeds · 2 the lanes · 3 the genesis proposal · 4 the platform components · 5 the genesis seal |
+| Domain | 1 declare: the ledger under the kind contracts, or the change request applied · 2 derive: the model, the policy, the store components, the behavior and the run cases · 3 seal the policy · 4 seal the behavior · 5 realize: build and check each component · 6 bind: generate and seal the execution runtime bindings (`DERB`) · 7 run the run cases, and write the derivation record · 8 the release package, with `--package` |
 
 The build prints each identity it seals, each check record, the run record, and whether the domain
 is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>/evidence` instead
-of the workspace's. Modules always go to `module_cache/`, named by their digests. Construction reads
-each module a binding names from there when it seals, and keeps it as a component leaf.
+of the workspace's. Components always go to `component_cache/`, named by their digests. Construction reads
+each component a binding names from there when it seals, and keeps it as a component leaf.
 
 **A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
 generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
@@ -111,8 +108,10 @@ platform or domain is released (section 8).
 ## 4. Rebuild and check everything
 
 `regression.sh` builds everything, seals every proposal in order, builds and verifies the releases,
-runs every check in sections 5 to 9, and serves the web page once. It prints one line per check,
-and exits 1 when any fails. Choose one of the three commands.
+runs every check in sections 5 to 9, and serves the web pages once. It prints each section as it
+starts, and its totals and time when it ends. A failed check prints in full: its command, what it
+wanted and its output. The summary lists every failure again, and the run exits 1 when any fails.
+Choose one of the three commands.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
@@ -121,11 +120,16 @@ bash .github/process/regression.sh --live
 bash .github/process/regression.sh --clean
 ```
 
+Add `--domain <name>` to run only what one domain needs, in scratch mode: `platform`,
+`collatz_conjecture`, `address_book`, `book_library`, `web_wallet` or `web_mail`. It takes 1 to 10
+minutes, and the full run, about 20, comes before a commit. Add `--verbose` to print every check.
+`checks.log` in the scratch folder holds one line per check, and `out/` holds each check's output.
+
 | Mode | Seals into | Changes |
 |---|---|---|
 | none | A scratch folder | No live file. Run it any time |
 | `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
-| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `module_cache/` and `data/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
+| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `component_cache/` and `data/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
 
 The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
 and every file it deleted. The last line counts the checks, and the four measures above it report
@@ -146,9 +150,9 @@ G=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects              # the platform's planted defects
 python3 -I $T/lanes/check_lanes.py $G | tail -1                                                        # ... 0 refused
 python3 -I $T/evidence/check_parity.py $B registry:../../registry $G $C/PARITY_CASES.json | tail -1               # 82 cases, 0 failed
-python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --modules $W/module_cache | tail -1   # 15 cases, 0 failed
-python3 -I $T/tests/construction_cases.py $B $G --modules $W/module_cache | tail -1                             # 12 cases, 0 failed
-python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --modules $W/module_cache | tail -1      # 6 cases, 0 failed
+python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_CASES.json --components $W/component_cache | tail -1   # 15 cases, 0 failed
+python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 12 cases, 0 failed
+python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 6 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
 python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # 58 cases, 0 failed
 ```
@@ -226,9 +230,10 @@ Open the address the command prints. It carries the token once, and the page kee
 after that. Stop the server with Ctrl-C. To browse another snapshot, give its folder,
 such as `$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding`. Add
 `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
-answers the page used. On a domain's snapshot, the **Operations** page shows each operation on one
-row: its workflow, intent, ingress, egress, steps, capabilities, bindings and events, with a dash
-where the ledger decided there is none, and under each heading the ledger questions that decide it.
+answers the page used. On a domain's snapshot, the **Atoms** page shows each atom on one row, grouped
+under the subdomain that owns it: its workflow, ingress, egress, steps, capabilities, bindings, event
+and the record types it reads, marking each read across a subdomain. A dash is an absence the ledger
+decided, and under each heading are the ledger questions that decide it (D66).
 
 **One question at a time:**
 
@@ -242,9 +247,10 @@ $I $S $A platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identiti
 $I $S $A platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
 $I $S $A platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
 $I $S $A platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/crypto_wallet/releases/1/binding $A platform::PBRO_OPERATIONS system=crypto_wallet   # each operation whole
+$I $W/snapshots/local_unsigned.0/web_wallet/releases/1/binding $A platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
 $I $S $A platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
 $I $S $A --show platform::PPAU_OWNER                                  # one leaf, indented for people
+$I $S $A --view platform::PPAU_OWNER                                  # its reading view (D63)
 ```
 
 Pick the lines you need. Each answer prints in canonical JSON on one line, with exit status 0. A
@@ -253,11 +259,11 @@ reads standard output.
 
 ## 7. Run a domain
 
-Build the domain first (section 3). The runtime loads each module from the snapshot's component
+Build the domain first (section 3). The runtime loads each component from the snapshot's component
 leaf, and checks it against the digest its binding names (D25, RP1). It reads the snapshot's
 execution plan, dispatches by integer address (D21), and checks the plan's structure before it runs
 anything (D27). Every run writes an execution record, also a refusal and a run that stops with a
-closure failure, such as a module that runs out of fuel.
+closure failure, such as a component that runs out of fuel.
 
 **The run cases, one request, and the record shapes.** `run-cases` runs every run case end to end,
 each on fresh state, and writes one `run_cases` record. `run` serves one request against the
@@ -273,7 +279,7 @@ B=$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding
 OUT=$($X/run-cases $B verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence $W/evidence --fuel 100000000 | tail -2)
 echo "$OUT"                                                                                 # 24 of 24 cases pass their run
 R=$(echo "$OUT" | awk '/^record /{print $2}')
-$X/run $B collatz.sequence --caller "collatz user" --data $W/state --evidence $W/evidence --fuel 100000000 start=27 step_budget=
+$X/run $B collatz.sequence --caller "collatz user" --data $W/data --evidence $W/evidence --fuel 100000000 start=27 step_budget=
 (cd $W/pgc-ri2-platforms/platforms/local_unsigned && python3 -I $T/evidence/check_records.py ../../registry --executions-of $W/evidence/$R.json | tail -1)   # 0 misses
 ```
 
@@ -288,7 +294,7 @@ domain's actors declare. Each run writes its execution record to `evidence/` and
 ```sh
 W=~/protocol-governed-computing-ri2
 B=$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding
-$W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
+$W/pgc-ri2-execution/target/release/serve $B --data $W/data --evidence $W/evidence --fuel 100000000
 ```
 
 ### 7a. web_mail
@@ -299,12 +305,11 @@ the platform's two doors to the outside: `PBCS_OBSERVE_EXTERNAL` lists and opens
 `data/web_mail/mailbox.secrets`, which no snapshot, ledger, request or record holds. Its run cases
 reach a stand-in mail server on `127.0.0.1`, so they need no network.
 
-**It is a chain of signed CRs** (section 9a, D57). `CR_0` lists the inbox, `CR_1` opens a message,
-`CR_2` marks it and `CR_3` sends one. Each sits in `dossier/change_requests/cr_<n>/`, and each later
+**It is a chain of signed CRs** (section 9a, D57). `CR_0` lists the inbox, and `CR_1` opens, marks and
+sends a message. Each sits in `dossier/change_requests/cr_<n>/`, and each later
 CR holds only its change, with its diff projected as `dossier/CR_<n>_DIFF_WEB_MAIL.md`. It rehosts
 the retired `webmail` (PGSpec-RI1 D-79, D-80). `regression.sh` builds the chain in a scratch store.
-To build it into the live set, build `CR_0`'s release from a copy, as it stood, then each change on
-the release before it:
+To build it into the live set, build `CR_0`'s release from a copy, as it stood, then `CR_1` on it:
 
 ```sh
 W=~/protocol-governed-computing-ri2
@@ -315,7 +320,7 @@ R=$(mktemp -d)
 mkdir -p $R/first/web_mail/registry $R/first/web_mail/construction_proposals $R/releases
 rsync -a --exclude target $WM/dossier $WM/implementation $WM/verification $R/first/web_mail/
 python3 -I $T/build.py domain $R/first/web_mail --platform $PL --workspace $W --into $W --package $R/releases | tee $R/0.log
-for n in 1 2 3; do
+for n in 1; do
   P=$R/releases/$(awk '$1 == "release" {print $2}' $R/$((n - 1)).log)
   python3 -I $T/build.py domain $WM --platform $PL --workspace $W --into $W --package $R/releases \
     --change $WM/dossier/CR_${n}_DIFF_WEB_MAIL.md --predecessor $P | tee $R/$n.log
@@ -323,12 +328,12 @@ done
 ```
 
 Each change build ends with `web_mail is complete`, after it prints `7. from scratch: the same
-executable snapshot, apart from the chain`. The last gives `web_mail.3`. Its four capabilities are
-generated by `tools/lanes/ledger_to_modules.py`; a developer wrote each `INPUT_SETS.json`.
+executable snapshot, apart from the chain`. It gives `web_mail.1`. Its four capabilities are
+generated by `tools/lanes/ledger_to_components.py`; a developer wrote each `INPUT_SETS.json`.
 `regression.sh --clean` moves the live set aside, so build `web_mail` again after it.
 
 **Try it offline.** `stand-in` serves a mailbox from a JSON file and writes the secrets file that
-reaches it. It refuses to overwrite an existing secrets file. Use a scratch state folder, so the
+reaches it. It refuses to overwrite an existing secrets file. Use a scratch data folder, so the
 live `data/` keeps no stand-in:
 
 ```sh
@@ -340,7 +345,7 @@ cat > $S/mailbox.json <<'EOF'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
 EOF
 $X/stand-in $S/mailbox.json --secrets $S/data/web_mail/mailbox.secrets &
-$X/serve $B --data $S/state --evidence $S/evidence --fuel 100000000
+$X/serve $B --data $S/data --evidence $S/evidence --fuel 100000000
 ```
 
 Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
@@ -354,7 +359,7 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
    ```sh
    W=~/protocol-governed-computing-ri2
    B=$W/snapshots/local_unsigned.0/web_mail/releases/3/binding
-   $W/pgc-ri2-execution/target/release/serve $B --data $W/state --evidence $W/evidence --fuel 100000000
+   $W/pgc-ri2-execution/target/release/serve $B --data $W/data --evidence $W/evidence --fuel 100000000
    ```
 
 3. Open http://127.0.0.1:7879/. The first-start page asks for your name, Gmail address and app
@@ -379,37 +384,46 @@ To set the mailbox up again, delete `data/web_mail/mailbox.secrets` and reload t
 outcome. A send's intent holds its addresses, subject and text, as an outbox would. It sits in
 `data/`, never in `evidence/`.
 
-### 7b. web_wallet, in development
+### 7b. web_wallet
 
-`web_wallet` comes from PGSpec-RI1 (`pgc-ri2-transformation/reference/DESIGN.md` §2a). Its dossier is projected from its signed CR,
-`dossier/change_requests/cr_0/CR_0_REQUEST_WEB_WALLET.md` (section 9a). It stays outside `regression.sh` and unreleased
-(PGSpec-RI1 D-46), so it builds with its own command, on a platform that offers the keyed-hash door:
+`web_wallet` is a web wallet in two subdomains (paper 03, section 9). `CR_0` builds the identity
+subdomain: users register, and a compliance officer accepts or rejects them. `CR_1` adds the wallet
+subdomain: each accepted user gets one Ethereum account, at the address their public key gives,
+worked out by a transform a developer wrote. Each CR is signed, in
+`dossier/change_requests/cr_<n>/` (section 9a). Build `CR_0`'s release from a copy, then `CR_1` on
+it, as for web_mail:
 
 ```sh
-cd ~/protocol-governed-computing-ri2
-python3 -I pgc-ri2-transformation/tools/build.py domain pgc-ri2-domains/web_wallet \
-  --platform pgc-ri2-platforms/platforms/local_unsigned --workspace $PWD --into $PWD
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+WW=$W/pgc-ri2-domains/web_wallet
+PL=$W/pgc-ri2-platforms/platforms/local_unsigned
+R=$(mktemp -d)
+mkdir -p $R/first/web_wallet/registry $R/first/web_wallet/construction_proposals $R/releases
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $R/first/web_wallet/
+python3 -I $T/build.py domain $R/first/web_wallet --platform $PL --workspace $W --into $W --package $R/releases | tee $R/0.log
+P=$R/releases/$(awk '$1 == "release" {print $2}' $R/0.log)
+python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $W --package $R/releases \
+  --change $WW/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $P
 ```
 
 The build writes the domain's secret once, into `data/platform/secrets/web_wallet.secret`, and ends
-with `web_wallet is complete` and its executable snapshot. `regression.sh --clean` moves the live set
-aside, so build `web_wallet` again after it. Register through the runtime or the web page:
+with `web_wallet is complete`. Register, accept and create a wallet through the runtime or the web
+page:
 
 ```sh
-B=snapshots/local_unsigned.0/web_wallet/releases/0/binding
+B=snapshots/local_unsigned.0/web_wallet/releases/1/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
   --data data --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
 pgc-ri2-execution/target/release/serve $B --data data --evidence evidence --fuel 100000000 --port 7879
 python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data web_wallet evidence
 ```
 
-To remove it, delete `pgc-ri2-domains/web_wallet/`; its snapshots, evidence, data and secret are
-machine-written and uncommitted.
-
 ## 8. Release a domain
 
 **Package a release.** The build packages a domain with `--package`. The package holds the chain of
-seals, the dossier, the run cases, the derivation record, the reading views and the records. The
+seals, the dossier, the run cases, the derivation record and the records. The inspector renders an
+artifact's reading view on demand, so the package holds none (D63). The
 inspector verifies it and traces an artifact to its ledger question, and the run cases run from it
 with nothing else. `package_to_public_copy.py` writes a copy that withholds the decision logs and keeps their
 digests.
@@ -422,6 +436,7 @@ python3 -I $T/build.py domain $W/pgc-ri2-domains/collatz_conjecture --platform $
 R=/tmp/releases/<release identity>
 $W/pgc-ri2-snapshot/target/release/inspect --release $R
 $W/pgc-ri2-snapshot/target/release/inspect --release $R --trace collatz_conjecture::DBCS_APPEND_THE_RUN
+$W/pgc-ri2-snapshot/target/release/inspect --release $R --view collatz_conjecture::DBWF_COMPUTE_SEQUENCE
 python3 -I $T/release/package_to_public_copy.py $R --out /tmp/public_releases
 $W/pgc-ri2-snapshot/target/release/inspect --release /tmp/public_releases/$(basename $R)
 $W/pgc-ri2-execution/target/release/run-cases $R/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding $R/verification/RUN_CASES_COLLATZ_CONJECTURE.json --evidence /tmp/release_evidence --fuel 100000000
@@ -431,19 +446,20 @@ python3 -I $T/tests/release_cases.py $W/pgc-ri2-snapshot/target/release/inspect 
 **Build a change request on a release.** A change request, `CR_<n>_DIFF_<NAME>.md`, builds on the
 release before it. The designer confirms each answer of the diff, and the worker logs it with
 `cr: <n>`. The build applies the diff, writes `CR_<n>_FULL_…`, seals each lane against the snapshot
-before it, and packages the new release with its predecessor. crypto_wallet's first two releases:
+before it, and packages the new release with its predecessor. web_wallet's two releases, into a
+scratch store:
 
 ```sh
 W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
-CW=$W/pgc-ri2-domains/crypto_wallet
+WW=$W/pgc-ri2-domains/web_wallet
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
-mkdir -p /tmp/releases /tmp/cw /tmp/first/crypto_wallet/registry /tmp/first/crypto_wallet/construction_proposals
-rsync -a --exclude target $CW/dossier $CW/implementation $CW/verification /tmp/first/crypto_wallet/
-python3 -I $T/build.py domain /tmp/first/crypto_wallet --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases
+mkdir -p /tmp/releases /tmp/ww /tmp/first/web_wallet/registry /tmp/first/web_wallet/construction_proposals
+rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification /tmp/first/web_wallet/
+python3 -I $T/build.py domain /tmp/first/web_wallet --platform $PL --workspace $W --into /tmp/ww --package /tmp/releases
 R0=/tmp/releases/<the first release's identity>
-python3 -I $T/build.py domain $CW --platform $PL --workspace $W --into /tmp/cw --package /tmp/releases \
-  --change $CW/dossier/CR_1_DIFF_WALLET.md --predecessor $R0
+python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into /tmp/ww --package /tmp/releases \
+  --change $WW/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $R0
 $W/pgc-ri2-snapshot/target/release/inspect --release /tmp/releases/<the second release's identity>
 ```
 
@@ -453,7 +469,7 @@ beside the one it verifies, in the same folder.
 
 **Each system has one head.** A snapshot in a domain's chain has one successor in the store, and
 construction refuses a second: it reads the roots the names index lists, each naming its baseline. So while a change request is
-still being drafted, build it into a scratch store such as `/tmp/cw`. A store that already holds an
+still being drafted, build it into a scratch store such as `/tmp/ww`. A store that already holds an
 earlier draft refuses the new one as a second head. Start that store again from empty.
 
 **A platform change re-identifies every snapshot.** A change request drafted before it then names a
@@ -461,8 +477,8 @@ baseline that no longer exists, and the build refuses it. Point it at the rebuil
 release:
 
 ```sh
-python3 -I $T/ledger/check_ledger.py rebase $CW/dossier/CR_1_DIFF_WALLET.md \
-  $CW/dossier/CR_0_FULL_DOMAIN_LEDGER_CRYPTO_WALLET.md $R0
+python3 -I $T/ledger/check_ledger.py rebase $WW/dossier/CR_1_DIFF_WEB_WALLET.md \
+  $WW/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md $R0
 ```
 
 **A change request may remove an artifact.** When the ledger no longer implies an artifact, such as
@@ -485,7 +501,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 | --- | --- | --- |
 | `change_request/` | `number_lines`, `cr_to_package`, `package_to_ledger`, `draw_diagrams`, `check_cr` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
-| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_modules`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
+| `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
 | `evidence/` | `registry_to_derivation`, `check_records`, `check_chain`, `check_parity` | 9e |
 | `release/` | `snapshot_to_package`, `package_to_public_copy`, `package_to_tag` | 8 |
@@ -601,13 +617,13 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/proposal/registry_to_proposal.py registry GENESIS_LOCAL_UNSIGNED platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --shared ../../registry --name local_unsigned.0
 OLD=$(mktemp -d -t ri2-retired) && mkdir -p $OLD/snapshots $OLD/evidence && echo "old snapshots and records: $OLD"
 mv $W/snapshots/* $OLD/snapshots/ 2>/dev/null; mv $W/evidence/* $OLD/evidence/ 2>/dev/null
-$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
+$B construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml --seal ../../../snapshots --evidence ../../../evidence --components ../../../component_cache
 G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
 $B --accept ../../../snapshots/local_unsigned.0/genesis/releases/0/binding
 cd $W/pgc-ri2-domains/collatz_conjecture
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_POLICY platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $G registry/domain-policy/*/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
+$B construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --components ../../component_cache
 ```
 
 The block prints the temporary folder that holds the old snapshots and records. The system clears
@@ -627,7 +643,7 @@ cd $W/pgc-ri2-platforms/platforms/local_unsigned
 G=$(shasum -a 256 $W/snapshots/local_unsigned.0/genesis/releases/0/binding/root.json | cut -c1-64)
 python3 -I $T/proposal/registry_to_proposal.py registry <NAME> platform::PPNP_LOCAL_UNSIGNED platform_architect construction_proposals/<NAME>.yaml \
   --name local_unsigned.0 --baseline $G registry/<lane>/<KIND>/<FILE>.md
-$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --modules ../../../module_cache
+$B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../../../snapshots --evidence ../../../evidence --components ../../../component_cache
 ```
 
 ### 9e. Domain ledgers and lanes
@@ -672,7 +688,7 @@ python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $W/snapshots/local_u
 P=$(shasum -a 256 $W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/policy/root.json | cut -c1-64)
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BEHAVIOR platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $P registry/domain-behavior/*/*.yaml
-$B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
+$B construction_proposals/COLLATZ_CONJECTURE_BEHAVIOR.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --components ../../component_cache
 python3 -I $T/tests/change_cases.py $B registry $W/snapshots $P verification/defects/BEHAVIOR_DEFECTS.json | tail -1  # 8 cases, 0 failed
 ```
 
@@ -707,7 +723,7 @@ from the same crate with a feature, into its own target folder.
 W=~/protocol-governed-computing-ri2
 D=$W/pgc-ri2-domains/collatz_conjecture
 K=$D/implementation/work_out_the_sequence
-# The same module digest on every machine: map the standard library's local paths back to /rustc/<commit>.
+# The same component digest on every machine: map the standard library's local paths back to /rustc/<commit>.
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
 (cd $K && cargo build --target wasm32-unknown-unknown --release)
 (cd $K && cargo build --target wasm32-unknown-unknown --release --features planted_loop --target-dir target/planted_loop)
@@ -717,10 +733,10 @@ M=$W/pgc-ri2-platforms/platforms/local_unsigned/implementation/mutate_external
 (cd $M && cargo build --target wasm32-unknown-unknown --release)
 ```
 
-The component checks run each module against its declaration in the domain's sealed behavior
+The component checks run each component against its declaration in the domain's sealed behavior
 snapshot `S`, and against every run case that reaches it, then write a record to `evidence/` named
-by its digest. A side effect reaches the world only through the platform's effect module (D23), so
-its check takes that module too, and runs the input sets its owner gives, each on fresh scratch
+by its digest. A side effect reaches the world only through the platform's effect component (D23), so
+its check takes that component too, and runs the input sets its owner gives, each on fresh scratch
 stores. Fuel caps each run. Each command prints `passed, bindable`, and exits 0 only on a pass.
 
 ```sh
@@ -731,14 +747,14 @@ $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_
 ```
 
 Once both components pass, the generator writes one execution runtime binding (`DERB`) per M-1 answer, from the
-passing record `R` names for that capability. Each binding names the module digest, and the record
+passing record `R` names for that capability. Each binding names the component digest, and the record
 as provenance. Construction admits it on its declaration alone, and never reads evidence (AI-15).
-Construction copies each module from `module_cache/` into the snapshot as a component leaf, so copy the
-modules there first. Seal the bindings as a change against the behavior.
+Construction copies each component from `component_cache/` into the snapshot as a component leaf, so copy the
+components there first. Seal the bindings as a change against the behavior.
 
 ```sh
-mkdir -p $W/module_cache
-for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/module_cache/$(shasum -a 256 $f | cut -c1-64).wasm; done
+mkdir -p $W/component_cache
+for f in $K/target/wasm32-unknown-unknown/release/collatz_work_out_the_sequence.wasm $A/target/wasm32-unknown-unknown/release/collatz_append_the_run.wasm $M/target/wasm32-unknown-unknown/release/platform_mutate_external.wasm; do cp $f $W/component_cache/$(shasum -a 256 $f | cut -c1-64).wasm; done
 T=$W/pgc-ri2-transformation/tools
 I=$W/pgc-ri2-snapshot/target/release/inspect
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
@@ -746,7 +762,7 @@ G=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
 python3 -I $T/lanes/ledger_to_behavior.py ${=L} registry $I $G --checks ${=R}
 python3 -I $T/proposal/registry_to_proposal.py registry COLLATZ_CONJECTURE_BINDING platform::PPNP_LOCAL_UNSIGNED domain_designer \
   construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --name collatz_conjecture.0@local_unsigned.0 --baseline $(shasum -a 256 $S/root.json | cut -c1-64) registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/*.yaml
-$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --modules ../../module_cache
+$W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_CONJECTURE_BINDING.yaml --snapshots ../../snapshots --seal ../../snapshots --evidence ../../evidence --components ../../component_cache
 ```
 
 ## 10. Clean to ground zero
@@ -755,7 +771,7 @@ This block deletes everything a machine wrote, and keeps everything a person wro
 
 - every file git ignores in every repository: the Rust build folders, the Python caches, the reading
   views and the Finder files;
-- the produced set at the workspace's top: `snapshots/`, `evidence/` and `data/`, with the build cache `module_cache/`;
+- the produced set at the workspace's top: `snapshots/`, `evidence/` and `data/`, with the build cache `component_cache/`;
 - every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
   proposals, run cases and derivation record.
 
@@ -768,10 +784,10 @@ W=~/protocol-governed-computing-ri2
 cd $W
 for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
 find $W -name .DS_Store -not -path "$W/.venv/*" -delete
-rm -rf $W/snapshots $W/evidence $W/module_cache $W/state
+rm -rf $W/snapshots $W/evidence $W/component_cache $W/data
 rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
 rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
-for d in collatz_conjecture address_book book_library crypto_wallet web_mail; do
+for d in collatz_conjecture address_book book_library web_wallet web_mail; do
   D=$(echo $d | tr a-z A-Z)
   rm -rf pgc-ri2-domains/$d/registry pgc-ri2-domains/$d/construction_proposals
   rm -f pgc-ri2-domains/$d/verification/RUN_CASES_$D.json pgc-ri2-domains/$d/verification/DERIVATION_$D.json
@@ -791,7 +807,7 @@ description that section starts with, and run the block. `git read-tree -u --res
 and the index match `dev/<N>` exactly, including the files it deleted.
 
 ```sh
-N=3
+N=4
 D="<the one-line description from .github/INSTANCES.md>"
 cd ~/protocol-governed-computing-ri2
 for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
@@ -823,7 +839,7 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
-| `module_cache/` | A build cache, not part of the produced set: each built module, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
+| `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
 | `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
@@ -835,7 +851,7 @@ Every platform and every domain folder has the same five folders, grouped by who
 |---|---|---|
 | `dossier/` | The definition: its manifest, `MANIFEST_<SYSTEM>.yaml`, which lists every file below (D62); a platform or domain ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds and each full ledger after the first |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The generators for a store module. The capability implementer for the rest |
+| `implementation/` | One folder per component, holding its Rust source | The generators for a store component. The capability implementer for the rest |
 | `construction_proposals/` | What construction takes, one file per sealing | `registry_to_proposal.py` |
 | `verification/` | The proof: a domain's case requests, run cases and derivation record, and `defects/`, the planted defects | The tools, from the dossier and registry. People write the case requests and the defects |
 
@@ -858,7 +874,7 @@ organization. RI-2 cites it by revision and never copies it.
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `check_records.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
 | `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
-| `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted module |
+| `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted component |
 | `release_cases.py` | A release verifies, runs from an empty folder, and refuses each altered or missing member, down its chain |
 | `head_cases.py` | Construction reseals the same successor, and refuses a second head |
 | `measures.py` | The four measures: law coverage, defect detection, mutation detection and escapes |

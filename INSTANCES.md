@@ -282,3 +282,137 @@ of 43 removed rules are noticed, and no defect escapes unplanned.
 - **A real federation.** `signed_federated` runs every node role in one process.
 - **Signed releases.** A release package does not carry the signatures yet.
 - **The independent conformance checker,** `pgc-ri2-conformance`, and standard revision `v2`.
+
+---
+
+## Instance 4
+
+`instance-4`: the platforms `local_unsigned` and `signed_federated`, and the domains
+`collatz_conjecture`, `address_book`, `book_library`, `web_wallet` and `web_mail`, as atoms and
+subdomains.
+
+**Atoms and subdomains inside a domain.** A domain's records belong to subdomains, and each atom
+belongs to one: it owns its workflow, its interface (ingress, egress and one event) and the
+capability chains it steps through. A read across subdomains is declared, and the runtime grants only
+declared reads. web_wallet replaces crypto_wallet: two signed change requests, the identity
+subdomain and then the wallet subdomain built on it. Each stored record carries its State Atom
+envelope, and the inspector shows the atoms by subdomain.
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The canonical design in `reference/`: `DESIGN.md` (decisions to D66), papers 00 to 05, the formats and the dossier process. The catalogs, with law E1 among 25 laws. The tools by stage: `change_request/`, `ledger/`, `lanes/`, `proposal/`, `evidence/`, `release/`, `lib/` and `tests/`, with `build.py` on top |
+| `pgc-ri2-platforms` | The shared policy registry, with the subdomain kind `DPSD` and laws M1 to M6, S8, A1 and E1. `local_unsigned` and `signed_federated`, each with its dossier manifest |
+| `pgc-ri2-domains` | Five domains, each generated from its ledger, each with its manifest and scenario. web_wallet and web_mail are chains of two signed CRs |
+| `pgc-ri2-construction` | Admission, the baseline rules with removal, sealing into one folder per system, one head per system, signing, and acceptance |
+| `pgc-ri2-snapshot` | The snapshot format with its store layout (D61), the inspector with release verification, tracing, reading views on demand and the Atoms page, and the condition language |
+| `pgc-ri2-execution` | The WebAssembly host, the component checks, run cases end to end, the runtime with declared reads and the State Atom envelope, scenarios with their reports, the mail client, and the web edge |
+| `.github` | The architecture, the runbook, the regression in sections with `--domain`, and this manifest |
+
+### Snapshots
+
+Each snapshot seals against the one before it: each system's policy against its baseline, its
+behavior against its policy, and its binding against its behavior. Each change request's release
+seals on the release before it. A clean rebuild must give every identity below.
+`signed_federated`'s snapshots also carry the operator's signature, which a new key changes and which
+no identity covers.
+
+| Snapshot | Identity | Leaves |
+|---|---|---|
+| `local_unsigned.0:policy` | `54b42b303672826bcfd34853edccf2705e067441177d887d3e701655e02f0d23` | 76 |
+| `local_unsigned.0:behavior` | `d5bdec9b46f165d1832c2438acbe35d5d512a5b9d5e138b74fcc3b64d08e1a1d` | 99 |
+| `local_unsigned.0:binding` | `00c5aadf7f79e8a15e0ce5762250fad586bea4e8e3cd02d709364354fa6c4aca` | 107 |
+| `collatz_conjecture.0@local_unsigned.0:policy` | `b10930be3397cf24074498ad8a8464a8bb3f45e18a503ae211493a948d090710` | 110 |
+| `collatz_conjecture.0@local_unsigned.0:behavior` | `0f9494f13967f5df73cc8486ebe4904c7cc09c9ee8942a8ede544709fd779aa5` | 120 |
+| `collatz_conjecture.0@local_unsigned.0:binding` | `28f4b50e7bb6908c10bbd8ff7bc2c20242d5111543a716ec05ea2a9237e93556` | 124 |
+| `address_book.0@local_unsigned.0:policy` | `996cf351d4c6a88b588d78cb4332fa091eca14cf34d065fc7f1694a89dea6318` | 114 |
+| `address_book.0@local_unsigned.0:behavior` | `4239e996ea8059a57edb8e8d986870135257ba55d59524dc612a86d49765b807` | 190 |
+| `address_book.0@local_unsigned.0:binding` | `59fc306cf99bcbbb3bedfe474fb0485880cc2b14b98c0fedd453eef8825ae945` | 214 |
+| `book_library.0@local_unsigned.0:policy` | `dc5ae4517c94ccd8f5f18fa0ad8ef0332b0d86abc639366f37e04a784c482e1a` | 115 |
+| `book_library.0@local_unsigned.0:behavior` | `b61a350471d04b757599275d33cc5ec04d62d3a55b9b3b51ee66debccea5fcd2` | 180 |
+| `book_library.0@local_unsigned.0:binding` | `38355dded8f6d91e530c6e4131f4b87334423c1e71fac58e806b7eac3336bde2` | 200 |
+| `web_wallet.0@local_unsigned.0:policy` | `e878990bd38f65dae1207c86e7fa16adc289a0db1504331e9fd5c94eb88bc57d` | 115 |
+| `web_wallet.0@local_unsigned.0:behavior` | `aa9c5f35a9436c8a782c32c904c5a3bcdae5239f476e93c568a51062771225c8` | 146 |
+| `web_wallet.0@local_unsigned.0:binding` | `d3efc7cddcefd96e394b3233e53ff491c01c17c03a294b941dd77faa502b2b73` | 156 |
+| `web_wallet.1@local_unsigned.0:policy` | `41c8d6177ded0fd07c3323f5baca20ca32dcdc579576d0ddfaee5dd4a81f3ec1` | 158 |
+| `web_wallet.1@local_unsigned.0:behavior` | `b75bac20c4f0a51d05df51593bd7a99a08af0028676a9e6c50d5e61834fc2ab0` | 166 |
+| `web_wallet.1@local_unsigned.0:binding` | `7ecfa9a93fb8197a9a7d2eb7705bcaa0344364de5ee86dab5fd69c9b28c128f3` | 170 |
+| `web_mail.0@local_unsigned.0:policy` | `079017a521081b88e9b52110143caabc065b25bdf2d8c64bc4d3689d774f654e` | 110 |
+| `web_mail.0@local_unsigned.0:behavior` | `a9c52dbe5a9113e75de7fdb20c2edb9c3edcda658f6264c92a22435ea9da6fc6` | 118 |
+| `web_mail.0@local_unsigned.0:binding` | `b17959ed11c804d7c0d69941e4ef248ae1ddf46aa1c209bcc4024d63f7a5ebc9` | 120 |
+| `web_mail.1@local_unsigned.0:policy` | `bdb43fb0ef8240add37637b3c922f09a7c80567d9ed956dc0f368cfd688f49c6` | 120 |
+| `web_mail.1@local_unsigned.0:behavior` | `5c38cdc13e853d0425d94fc707ff088bcf4fa4e6344f359c212407f674abf739` | 141 |
+| `web_mail.1@local_unsigned.0:binding` | `b580a46a56ec183f0e98b87965b9f8f9d63745537928445ee8e89fdd61d300d6` | 147 |
+| `signed_federated.0:policy` | `a47d9e560c030e07d225f80f652a80a6f6e5871908e2fa08f50c0f6f9c40304c` | 76 |
+| `signed_federated.0:behavior` | `e719e98601b085dcbf03c35f2ad2b17f160701695640fa4c98216bf99c733b8b` | 99 |
+| `signed_federated.0:binding` | `799a1c8702df1015c25b6a6690429a1d064f2adf52c7db49f4e248d93ba8fa74` | 103 |
+
+### Components
+
+| Component | Digest |
+|---|---|
+| `platform::PBCS_KEYED_HASH` | `d881caf43098505a545e3f24357bdbdf4e722d35c8bd6d7bd6c1b1a9aae00db3` |
+| `platform::PBCS_MUTATE_EXTERNAL` | `4d8c622ec2c4ade0c7c12f5dfa656d43ef9dc870d51f67f4a3e32cd0c1c923e8` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `platform::PBCS_STORE_RECORDS` | `8210c24f928d869abfde0fd8fd67b54cebc9099b5975c7fc5034f2074595b285` |
+| `collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE` | `40c35645816fee421576f7418f6fbafd0a2551e209a8f0389cd1dde24bffcdef` |
+| `collatz_conjecture::DBCS_APPEND_THE_RUN` | `df41baa91434ebe38b08e257ac5731b556ac02c9d36234ba06e74b867148ef50` |
+| `address_book::DBCS_SIGN_IN` | `fc1df6bb7b459c10c23e3e9568dc934943ea16e33c3652661bb6aa111007a0e8` |
+| `address_book::DBCS_ADD_CONTACT` | `1d3ad8f28a5ea8e4f70025c576375cbf080297d07a2ef3cdecdbe6c745855995` |
+| `address_book::DBCS_VIEW_CONTACT` | `4bfaf7f25426c2fb0af3a7881aecd0e50df70e0e9224877103334af3dcc3decf` |
+| `address_book::DBCS_LIST_CONTACTS` | `812a5b1450f51aca7144736600a888ad67d968eebc8e31925b3abcd0c0389539` |
+| `address_book::DBCS_CHANGE_CONTACT` | `a785ca69ac411716dbcdefd64be396fcae6ad0f6f6c74c936503169bc490f0c5` |
+| `address_book::DBCS_REMOVE_CONTACT` | `c981c59cac16cb258af1a285b38b4af492c84d0b5eba942d25c429b7da96079b` |
+| `address_book::DBCS_CREATE_GROUP` | `e1a4fc2d3e6743b400cf5e6c27c275e881cf2a4068816f4e1f7ba9879a4ddba2` |
+| `address_book::DBCS_REMOVE_GROUP` | `0c7ccd7a5bf55b8207f9ca9d2a9b427b2c6549556123eb97eb604ada6cdfef72` |
+| `address_book::DBCS_ADD_CONTACT_TO_GROUP` | `ba90805797e9377e2fdf69cf4bbaa70f254458f9b5fc1f8b94a61de0344e41c9` |
+| `address_book::DBCS_REMOVE_CONTACT_FROM_GROUP` | `a878b31990be32c3c3259aedd027c35f9248fa15160db655726478656d102deb` |
+| `address_book::DBCS_LIST_GROUPS` | `855e557adc9e063f7f051590d2bf8e097930cbb7f8abdd3a518ee4918431eb1e` |
+| `address_book::DBCS_REVIEW_ACTIVITY` | `799800730dcb1b89e41f2f2466fedcc1acce8f5df5390e39f311d73cd1716e7c` |
+| `book_library::DBCS_REGISTER_BOOK` | `0b07ec545734bbd195e3559918e7add6e44db46efa11a2c1dc638793f9529d8c` |
+| `book_library::DBCS_REGISTER_ADDITIONAL_EDITION` | `7f60db960dca7ccb79f733328fdf70470efe27b3920cf787658261527dc4c01b` |
+| `book_library::DBCS_REGISTER_PHYSICAL_COPY` | `c648b5f28399af03ae722ac0a6305cdcda76fde370a933efa42b64b3fce8e345` |
+| `book_library::DBCS_RETRIEVE_BOOK_DETAILS` | `6b19c6b23cd8763c71f1414193b40b0373e5d6d08827a6a1317ceb4a5342715a` |
+| `book_library::DBCS_SEARCH_CATALOG` | `82e19766249ac30f4304dc7436436c982805d849c6361e915f3e690fad55d6a1` |
+| `book_library::DBCS_UPDATE_BIBLIOGRAPHIC_INFORMATION` | `31b2f8b8e8382d62ef19f3fee6ae37e3078d29a9fecddf4c305d4916b2294278` |
+| `book_library::DBCS_RETIRE_BOOK_RECORD` | `172c8f7cb81d91db40ca91f1b5ddc0d3628b960507797c49860f908c39fa26f3` |
+| `book_library::DBCS_REINSTATE_BOOK_RECORD` | `ae10679159b1a303cd99ebd3e4df2fc4f982d9ef97d725baee0b7f970927a169` |
+| `book_library::DBCS_RETIRE_PHYSICAL_COPY` | `d9a7de3c817483ae194fa110d97df82d7748b38f8e4c186ee9c8324bd015e739` |
+| `book_library::DBCS_REINSTATE_PHYSICAL_COPY` | `88bb084bfab252f10350545bf9913a4d1f141b3aff5025b42b61bbaea979eeb3` |
+| `web_wallet::DBCS_REGISTER_NEW_USER` | `af133313caf8356b540458b497d8626d6881c15c9903c70087f5951ce186d9dd` |
+| `web_wallet::DBCS_WORK_OUT_THE_HANDLE_AND_THE_FINGERPRINTS` | `1e0696e536e576610b24eebe7ab62d4884a09472116ad00562dd18b2b3134db1` |
+| `web_wallet::DBCS_ACCEPT_USER` | `165a74721279ee44405566153fede48d1664125afb8c358c088a1d56108f19bc` |
+| `web_wallet::DBCS_REJECT_USER` | `402ee588fe3bd645b9e0e1ad633cc4cc55527bbf18022972fb46f19a89f17150` |
+| `web_wallet::DBCS_LIST_USERS` | `3d9fe5fabffde0bc564727e35b4dfffaaa75fe9bb66c7177c50b27a80f226563` |
+| `web_wallet::DBCS_CREATE_WALLET` | `d5ec043ebad0d82aec3fc94aff60ff7a5dcf247f569a305730fc9c7788294a08` |
+| `web_wallet::DBCT_DERIVE_THE_ADDRESS` | `73261e34ed1bab45a278c866f578ab7e57c7eb5c28abfa42cd5992128ab797b3` |
+| `web_mail::DBCS_LIST_INBOX` | `6d2d3557027e512ce960ec439d97a80ccef5061272e9cd98b21fe3be111f3038` |
+| `web_mail::DBCS_OPEN_MESSAGE` | `f584c1196a18fc04e850b6928c153e54dcd68e5e052fe262d59a07c4994bdc94` |
+| `web_mail::DBCS_MARK_MESSAGE` | `30035848f7bfbf979d5f5f0c0a8c11f6cfdd5cd71971fa3cb75aa252f07c45f5` |
+| `web_mail::DBCS_SEND_MESSAGE` | `206ed56fd2987c7d33aac69e4207e95ffc5f12a5d514f938cc87413933d6507f` |
+
+Each component's `rust-toolchain.toml` pins its compiler, so a rebuild gives the same digest.
+
+### Standard
+
+Every constitution restates the standard at revision `06749db`.
+
+### Regression
+
+| Mode | Result |
+|---|---|
+| `--clean` | 640 of 641. The one failure was Finder's `.DS_Store` files in the store, and the store check now skips dot files, as acceptance does |
+| scratch | 281 of 281 |
+
+The four measures: 25 of 25 laws have a planted defect, 422 of 422 planted defects are refused, 49
+of 49 removed rules are noticed, and no defect escapes unplanned.
+
+### Not in this instance
+
+- **Event activation.** An event starts no atom yet. Slice 2 adds event paths, listeners and
+  delivery records (papers 04 and 05).
+- **Federation.** Projections across domains, manifests and consent wait for slice 3.
+- **Atom packages.** Each capability is one component. Packaging an atom with the Component Model
+  waits for slice 4.
+- **The independent conformance checker,** `pgc-ri2-conformance`, and standard revision `v2`.
