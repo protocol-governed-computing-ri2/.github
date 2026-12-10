@@ -323,7 +323,7 @@ BLRUN=$(record_of "$OUT")
 check "every book_library check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $BLCK --executions-of $EVID/$BLRUN.json"
 check "the runtime catches every book_library planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no book_library planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
-check "a registration's record names the three events it announced" "^book_library::DBEV_BOOK_REGISTERED book_library::DBEV_PHYSICAL_COPY_REGISTERED book_library::DBEV_WORK_REGISTERED$" python3 -I -c "import json,sys; from pathlib import Path; print(next(' '.join(e['event'] for e in r['determinative']['announced']) for r in map(lambda f: json.loads(f.read_text()), sorted(Path(sys.argv[1]).glob('*.json'))) if 'WORK_REGISTERED' in str(r.get('determinative', {}).get('announced'))))" $EVID
+check "a registration's record names one event, which carries the work, the book and the copy it created" "^book_library::DBEV_BOOK_REGISTERED carries 3 records$" python3 -I -c "import json,sys; from pathlib import Path; a=next(r['determinative']['announced'] for r in map(lambda f: json.loads(f.read_text()), sorted(Path(sys.argv[1]).glob('*.json'))) if 'BOOK_REGISTERED' in str(r.get('determinative', {}).get('announced'))); print(' '.join(e['event'] for e in a), 'carries', len({c['state'] for e in a for c in e['carries']}), 'records')" $EVID
 }
 
 # the domain folder holds the latest change request, so the first release builds as it stood: from a
@@ -403,7 +403,7 @@ WMB=$(field binding)
 check "web_mail's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WMREL --fuel $FUEL
 # the behavior defects judge against the policy the from-scratch build sealed on the genesis
 WMSP=$(printf '%s\n' "$OUT" | awk '/ from scratch, from /{on=1} on && $1 == "policy" {print $2; exit}')
-check "web_mail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, each name mirrors its reference (N1), and each workflow owns its contracts" "8 cases, 0 failed" bash -c "cd $WMC && python3 -I $T/tests/change_cases.py $CB registry $TMP/web_mail_scratch/store/snapshots $WMSP verification/defects/BEHAVIOR_DEFECTS.json"
+check "web_mail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, each name mirrors its reference (N1), each workflow owns its contracts, and announces one event (E1)" "10 cases, 0 failed" bash -c "cd $WMC && python3 -I $T/tests/change_cases.py $CB registry $TMP/web_mail_scratch/store/snapshots $WMSP verification/defects/BEHAVIOR_DEFECTS.json"
 check "web_mail ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WML
 check "web_mail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WML $TMP/web_mail_modules $I $(at $SNAP $G) >/dev/null && for o in $WMOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WMC/implementation/\$o/\$f $TMP/web_mail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_mail run cases regenerate unchanged" "^same$" bash -c "cd $WMC && python3 -I $T/lanes/ledger_to_run_cases.py $WML registry $TMP/web_mail_run_cases.json >/dev/null && cmp -s $TMP/web_mail_run_cases.json verification/RUN_CASES_WEB_MAIL.json && echo same"
@@ -452,19 +452,19 @@ s_web_wallet_changes() {
 mkdir -p $TMP/ww_rebase
 python3 -I -c "import re,sys; from pathlib import Path; t=Path(sys.argv[1]).read_text(); Path(sys.argv[2]).write_text(re.sub(r'(· baseline \x60)[0-9a-f]{64}', r'\g<1>' + '0'*64, t))" $WW/dossier/CR_1_DIFF_WEB_WALLET.md $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md
 check "rebase points web_wallet CR_1 at its predecessor release, and changes nothing else" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py rebase $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md $WW/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_WALLET.md $TMP/releases/$WWR0 >/dev/null && cmp -s $TMP/ww_rebase/CR_1_DIFF_WEB_WALLET.md $WW/dossier/CR_1_DIFF_WEB_WALLET.md && echo same"
-# web_wallet: a change request that removes the user-rejected event, in a copy of the store
+# web_wallet: a change request that renames the user-rejected event, in a copy of the store
 RW=$TMP/removal/web_wallet RWI=$TMP/ww_removal_into
 mkdir -p $RW $RWI && cp -R $SNAP $EVID $RWI/
 rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WW/registry $WW/construction_proposals $RW/
-python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; raw = ledger.questions(Path(sys.argv[2]))['O-4']['raw']; print('\n- '.join(i for i in raw.split('\n- ') if 'user rejected' not in i).rstrip())" $T/lib $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_quiet.yaml
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; print(ledger.questions(Path(sys.argv[2]))['O-4']['raw'].replace('event: user rejected', 'event: user turned down').rstrip())" $T/lib $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_renamed.yaml
 WWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWREL/release.json)
-python3 -I $T/tests/answer.py diff $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_quiet.yaml QUIET_REJECTION $WWH1 >/dev/null
-OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_2_DIFF_QUIET_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
-check "a web_wallet change request removes the event its ledger no longer names" "^4. the behavior changes 1 artifacts and removes 1$" printf '%s\n' "$OUT"
-check "web_wallet's release after the removal passes every run case" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
-check "web_wallet's release after the removal is complete" "^web_wallet is complete$" printf '%s\n' "$OUT"
+python3 -I $T/tests/answer.py diff $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_renamed.yaml RENAMED_REJECTION $WWH1 >/dev/null
+OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_2_DIFF_RENAMED_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
+check "a web_wallet change request renames an event: it adds the new event, points the workflow at it, and removes the old one" "^4. the behavior changes 2 artifacts and removes 1$" printf '%s\n' "$OUT"
+check "web_wallet's release after the rename passes every run case" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's release after the rename is complete" "^web_wallet is complete$" printf '%s\n' "$OUT"
 WWR2=$(field release)
-check "web_wallet's release after the removal verifies down its chain, and lists the removed event as changed" "^verified web_wallet::DBEV_USER_REJECTED$" bash -c "$I --release $TMP/releases/$WWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_USER_REJECTED')))\" $TMP/releases/$WWR2/release.json"
+check "web_wallet's release after the rename verifies down its chain, and lists the removed event as changed" "^verified web_wallet::DBEV_USER_REJECTED$" bash -c "$I --release $TMP/releases/$WWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_USER_REJECTED')))\" $TMP/releases/$WWR2/release.json"
 WWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWR2/release.json)
 mkdir -p $TMP/ww_removes
 for case in "an event a workflow still announces|web_wallet::DBEV_USER_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|web_wallet::DBEV_NEVER_THERE|does not hold"; do
@@ -553,7 +553,7 @@ WI=$WM/registry/domain-behavior/WORKFLOW
 WA="$WR/SUBDOMAIN/DPSD_ADDRESS_BOOK.yaml $WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBWF_SIGN_IN.yaml $WI/DBWF_ADD_CONTACT.yaml $WI/DBWF_VIEW_CONTACT.yaml $WI/DBWF_LIST_CONTACTS.yaml $WI/DBWF_CHANGE_CONTACT.yaml $WI/DBWF_REMOVE_CONTACT.yaml $WI/DBWF_CREATE_GROUP.yaml $WI/DBWF_REMOVE_GROUP.yaml $WI/DBWF_ADD_CONTACT_TO_GROUP.yaml $WI/DBWF_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBWF_LIST_GROUPS.yaml $WI/DBWF_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
-check "address_book law breaches stop at the ledger" "18 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book law breaches stop at the ledger, one event per operation (E1) among them" "22 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book workflows regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py $WL $TMP/address_book_registry $I $(at $SNAP $G) --before-checks >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/WORKFLOW/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/lanes/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
@@ -707,7 +707,7 @@ run s_book_library "book_library, with one command" book_library
 run s_web_wallet "web_wallet: the identity subdomain, then the wallet subdomain built on it" web_wallet
 run s_web_mail "web_mail: CR_0, then CR_1 built on its release, each from a signed CR (D57)" web_mail
 run s_collatz_event "Collatz with one operation that announces an event" collatz_conjecture
-run s_web_wallet_changes "web_wallet: a rebase, a removal and the release tag" web_wallet
+run s_web_wallet_changes "web_wallet: a rebase, an event renamed, refused removals and the release tag" web_wallet
 run s_signed "signed_federated: signed snapshots, and a domain promoted unchanged" web_wallet
 run s_platform_checks "platform" platform
 run s_collatz_checks "Collatz checks" collatz_conjecture
