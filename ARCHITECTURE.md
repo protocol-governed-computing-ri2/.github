@@ -4,7 +4,7 @@ This document describes what RI-2 is, how its repositories compose, and the rule
 follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
 
 Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
-design, with every decision and its reason, lives in `pgc-ri2-transformation/doc/DESIGN.md`.
+design, with every decision and its reason, lives in `pgc-ri2-transformation/reference/DESIGN.md`.
 
 ---
 
@@ -56,11 +56,11 @@ Every file in RI-2 belongs to exactly one of three sets.
 | Set | Holds | Who writes it |
 |---|---|---|
 | **Authored set** | The lane artifacts: what each platform and domain must do, and the policy that judges it | People, who accept each artifact at a declared gate. A tool may draft one |
-| **Implementation** | The code behind each declared capability, built as a WebAssembly module | People, following the declarations |
+| **Implementation** | The code behind each declared capability, built as a component | People, following the declarations |
 | **Produced set** | The snapshots, their projections, and the evidence of every decision | Machines. Nobody edits it |
 
 An authored artifact holds no code, and code holds no rules. An artifact names its implementation
-by the digest of the module's bytes. To change what the system does, a person changes the authored
+by the digest of the component's bytes. To change what the system does, a person changes the authored
 set and the machines build again. The same authored set always gives the same snapshot identity.
 
 ## 4. Four lanes, one engine
@@ -70,7 +70,7 @@ set and the machines build again. The same authored set always gives the same sn
 | Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
 | Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The domain designer | What a business system does: actors, intents, workflows, capabilities, bindings, transport |
+| Domain behavior | `DB` | The domain designer | What a business system does: actors, workflows and their intents, capabilities, bindings, transport |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change,
 and a policy lane seals before the behavior it judges. Every kind code has four letters: the lane,
@@ -82,13 +82,13 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
    business content.
 2. **A platform change seals against the genesis**, as a successor snapshot.
 3. **A domain arrives as three governed changes** against the platform's snapshot: its policy, then
-   its behavior, then the runtime bindings that name each checked module.
+   its behavior, then the execution runtime bindings that name each checked component.
 
 Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
 and get the same identities.
 
 **A domain ships as releases.** The build packages each release into one folder whose root lists
-every member by digest: the chain of seals with every module, the dossier, the run cases, the
+every member by digest: the chain of seals with every component, the dossier, the run cases, the
 derivation record and the records. The inspector verifies a package, and the run cases run from it
 with nothing else. Each later change request is a diff against the ledger before it. It seals each
 lane against the previous release's head, lists only the artifacts that changed, and may remove
@@ -101,7 +101,7 @@ The owner publishes each release's identity as a signed tag.
 |---|---|
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
 | `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
-| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `webmail`, `book_library` and `crypto_wallet` |
+| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `book_library`, `web_mail` and `web_wallet` |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
@@ -123,8 +123,8 @@ The workspace that holds the repositories also holds the produced set, outside e
 |---|---|
 | `snapshots/` | Each sealed snapshot, in a folder named by its identity |
 | `evidence/` | Each determination record, named by its digest |
-| `modules/` | Each built module, named `<digest>.wasm`. Construction reads it when it seals; the runtime never does |
-| `state/` | What runs keep: the platform's logs and each domain's bound places |
+| `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
+| `data/` | What runs keep: the platform's logs and each domain's bound places |
 
 ## 7. Rules every repository follows
 
@@ -182,9 +182,9 @@ passes unplanned.
 
 ## 10. Where the architecture is explained
 
-- `pgc-ri2-transformation/doc/DESIGN.md`: the design and every decision.
-- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
-- `pgc-ri2-transformation/doc/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
+- `pgc-ri2-transformation/reference/DESIGN.md`: the design and every decision.
+- `pgc-ri2-transformation/reference/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/reference/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `.github/process/RUNBOOK.md`: every command.

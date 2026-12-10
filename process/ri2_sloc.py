@@ -13,7 +13,7 @@ and comments.
   that builds to WebAssembly;
 - `rs_test`: Rust test modules (`#[cfg(test)]`) and `tests/` folders;
 - `py_impl`: the Python tools that generate, check and seal;
-- `py_test`: the Python tools that plant defects and compare readers (`*_cases.py`, `parity.py`).
+- `py_test`: the Python tools that plant defects and compare readers (`*_cases.py`, `check_parity.py`).
   Docstrings do not count.
 
 The rest is counted apart: `dossier` (ledgers, decision logs, change requests and seeds, non-blank
@@ -126,7 +126,7 @@ def measure(root: Path) -> dict[str, int]:
                     out["rs_component" if "implementation" in parts else "rs_impl"] += code
                     out["rs_test"] += tests
             elif name.endswith(".py"):
-                kind = "py_test" if name.endswith("_cases.py") or name == "parity.py" or "tests" in parts else "py_impl"
+                kind = "py_test" if name.endswith("_cases.py") or name == "check_parity.py" or "tests" in parts else "py_impl"
                 out[kind] += py_sloc(path)
             elif name.endswith(".md"):
                 text = path.read_text(errors="ignore")
