@@ -56,11 +56,11 @@ Every file in RI-2 belongs to exactly one of three sets.
 | Set | Holds | Who writes it |
 |---|---|---|
 | **Authored set** | The lane artifacts: what each platform and domain must do, and the policy that judges it | People, who accept each artifact at a declared gate. A tool may draft one |
-| **Implementation** | The code behind each declared capability, built as a WebAssembly module | People, following the declarations |
+| **Implementation** | The code behind each declared capability, built as a component | People, following the declarations |
 | **Produced set** | The snapshots, their projections, and the evidence of every decision | Machines. Nobody edits it |
 
 An authored artifact holds no code, and code holds no rules. An artifact names its implementation
-by the digest of the module's bytes. To change what the system does, a person changes the authored
+by the digest of the component's bytes. To change what the system does, a person changes the authored
 set and the machines build again. The same authored set always gives the same snapshot identity.
 
 ## 4. Four lanes, one engine
@@ -82,13 +82,13 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
    business content.
 2. **A platform change seals against the genesis**, as a successor snapshot.
 3. **A domain arrives as three governed changes** against the platform's snapshot: its policy, then
-   its behavior, then the execution runtime bindings that name each checked module.
+   its behavior, then the execution runtime bindings that name each checked component.
 
 Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
 and get the same identities.
 
 **A domain ships as releases.** The build packages each release into one folder whose root lists
-every member by digest: the chain of seals with every module, the dossier, the run cases, the
+every member by digest: the chain of seals with every component, the dossier, the run cases, the
 derivation record and the records. The inspector verifies a package, and the run cases run from it
 with nothing else. Each later change request is a diff against the ledger before it. It seals each
 lane against the previous release's head, lists only the artifacts that changed, and may remove
@@ -123,7 +123,7 @@ The workspace that holds the repositories also holds the produced set, outside e
 |---|---|
 | `snapshots/` | Each sealed snapshot, in a folder named by its identity |
 | `evidence/` | Each determination record, named by its digest |
-| `module_cache/` | A build cache, not part of the produced set: each built module, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
+| `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
 | `data/` | What runs keep: the platform's logs and each domain's bound places |
 
 ## 7. Rules every repository follows

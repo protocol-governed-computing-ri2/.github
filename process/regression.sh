@@ -13,14 +13,14 @@
 # domain with one command each (pgc-ri2-transformation/tools/build.py). The build regenerates
 # every generated file in place, seals every proposal in order, checks each component and runs the
 # run cases. The regression then runs every check the build leaves out: the defect suites, the
-# planted modules, the probes, the record shape checks and the web pages.
+# planted components, the probes, the record shape checks and the web pages.
 #
 # - The default mode writes snapshots and records to a scratch folder. It changes no live snapshot
 #   or record. A generated file it rewrites keeps its bytes, unless a ledger or a tool changed.
 # - --live seals into the live snapshots/ and evidence/. A committed proposal seals to the identity
 #   already there, so the live set gains only new records. The script fails when a seal makes a
 #   snapshot that was not there before.
-# - --clean starts from a clean slate. It moves the live snapshots/, evidence/, module_cache/ and data/
+# - --clean starts from a clean slate. It moves the live snapshots/, evidence/, component_cache/ and data/
 #   aside, deletes every build folder and reading view, and deletes every generated file: the seeds,
 #   every proposal, the domain's registry, its run cases and its derivation record. It then
 #   regenerates each one from the platform and domain ledgers, the authored platform registry and the
@@ -84,8 +84,8 @@ WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_1_FULL_DOMAIN_LEDGE
 WWOPS="register_new_user accept_user reject_user list_users create_wallet"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
-# writes the standard library's local paths into a module. Map them back to /rustc/<commit>, as rustc
-# does without rust-src, so every machine builds the same module digest.
+# writes the standard library's local paths into a component. Map them back to /rustc/<commit>, as rustc
+# does without rust-src, so every machine builds the same component digest.
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE.json
@@ -176,7 +176,7 @@ GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/P
 
 clean_slate() {
 mkdir -p $TMP/retired/before
-for f in snapshots evidence module_cache data; do
+for f in snapshots evidence component_cache data; do
   [ -d $W/$f ] && mv $W/$f $TMP/retired/$f
   mkdir -p $W/$f
 done
@@ -248,9 +248,9 @@ check "inspector cases: a reader needs standing, and every read leaves a record"
 P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
 R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
 R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
-check "the Collatz package reruns every case from an empty folder, its planted module with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
-check "the Collatz binding holds each module it binds as a component leaf" "^6$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
-check "the runtime takes no module store: modules come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --modules $W/module_cache --data $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
+check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
+check "the Collatz binding holds each component it binds as a component leaf" "^6$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
+check "the runtime takes no component store: components come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --components $W/component_cache --data $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 }
 
 s_address_book() {
@@ -265,14 +265,14 @@ check "the inspector names what writes a contact" '"operation":"remove_contact",
 check "the inspector names what moves a contact between states" '"by":"remove_contact","from":"active","to":"removed","workflow":"address_book::DBWF_REMOVE_CONTACT"' \
   $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_TRANSITIONS_OF identity=address_book::DPOT_CONTACT
 cd $WM
-check "address_book modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
+check "address_book components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WL $TMP/address_book_modules $I $(at $SNAP $G) >/dev/null && for o in $WOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WI/\$o/\$f $TMP/address_book_modules/\$o/\$f || exit 1; done; done && echo same"
 check "address_book run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $WL registry $TMP/address_book_run_cases.json --requests $WCR >/dev/null && cmp -s $TMP/address_book_run_cases.json $WRC && echo same"
-# the planted defects: each makes one edit to a generated module, which the runtime must catch
+# the planted defects: each makes one edit to a generated component, which the runtime must catch
 WPL=""
 for f in $WM/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
-  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
-  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $WI $TMP/$N && cd $TMP/$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['crate'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_component.py $f $WI $TMP/$N && cd $TMP/$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
   WPL="$WPL --planted $f $TMP/$N/$M/target/wasm32-unknown-unknown/release/address_book_$M.wasm"
 done
 WS=$TMP/address_book_state
@@ -307,14 +307,14 @@ BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json 
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
 check "book_library ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library ledger defects: lookups, filters, links, sameness, events and a masked refusal (K8), and their lookalikes" "20 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md
-check "book_library modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
+check "book_library components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
 check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/ledger_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
-# the planted defects: each makes one edit to a generated module, which a run case must catch
+# the planted defects: each makes one edit to a generated component, which a run case must catch
 BPL=""
 for f in $BL/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
-  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
-  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $BL/implementation $TMP/bl_$N && cd $TMP/bl_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['crate'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_component.py $f $BL/implementation $TMP/bl_$N && cd $TMP/bl_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
   BPL="$BPL --planted $f $TMP/bl_$N/$M/target/wasm32-unknown-unknown/release/book_library_$M.wasm"
 done
 OUT=$(cd $BL && $X/run-cases $(at $SNAP $BLB) verification/RUN_CASES_BOOK_LIBRARY.json --evidence $EVID --fuel $FUEL $BPL 2>&1)
@@ -352,20 +352,20 @@ WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "web_wallet CR_1's release names the first as its predecessor" "^$WWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$WWREL/release.json
 check "web_wallet's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WWREL --fuel $FUEL
 check "the inspector renders each artifact's reading view from the release, as the authoring tool writes it, and the package holds none (D63)" "^[0-9]+ views, 0 failed$" python3 -I $T/tests/view_cases.py $I $TMP/releases/$WWREL
-check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/module_cache WEB_WALLET_POLICY registry/domain-policy/SUBDOMAIN/DPSD_WALLET.yaml "the Ethereum accounts of the users the compliance officer accepted" "the Ethereum accounts of accepted users"
+check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/component_cache WEB_WALLET_POLICY registry/domain-policy/SUBDOMAIN/DPSD_WALLET.yaml "the Ethereum accounts of the users the compliance officer accepted" "the Ethereum accounts of accepted users"
 check "web_wallet's ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, and their lookalikes" "13 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
-check "web_wallet modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WWL $TMP/web_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $WWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WW/implementation/\$o/\$f $TMP/web_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
+check "web_wallet components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WWL $TMP/web_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $WWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WW/implementation/\$o/\$f $TMP/web_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_wallet run cases regenerate unchanged" "^same$" bash -c "cd $WW && python3 -I $T/lanes/ledger_to_run_cases.py $WWL registry $TMP/web_wallet_run_cases.json --requests verification/CASE_REQUESTS_WEB_WALLET.md >/dev/null && cmp -s $TMP/web_wallet_run_cases.json verification/RUN_CASES_WEB_WALLET.json && echo same"
 WPL2=""
 for f in $WW/verification/defects/PLANTED_*.json; do
   N=$(basename $f .json)
-  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['module'])" $f)
-  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_module.py $f $WW/implementation $TMP/ww_$N && cd $TMP/ww_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
+  M=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['edit']['crate'])" $f)
+  check "planted $N builds" "^planted" bash -c "python3 -I $T/tests/plant_component.py $f $WW/implementation $TMP/ww_$N && cd $TMP/ww_$N/$M && cargo build -q --target wasm32-unknown-unknown --release"
   WPL2="$WPL2 --planted $f $TMP/ww_$N/$M/target/wasm32-unknown-unknown/release/web_wallet_$M.wasm"
 done
 OUT=$(cd $WW && $X/run-cases $(at $SNAP $WWB) verification/RUN_CASES_WEB_WALLET.json --evidence $EVID --fuel $FUEL $WPL2 2>&1)
-check "web_wallet run cases pass with its planted modules beside them" "35 of 35 cases pass" printf '%s\n' "$OUT"
+check "web_wallet run cases pass with its planted components beside them" "35 of 35 cases pass" printf '%s\n' "$OUT"
 WWRUN=$(record_of "$OUT")
 check "every web_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WWCK --executions-of $EVID/$WWRUN.json"
 check "the runtime catches every web_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
@@ -374,8 +374,9 @@ check "no web_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\"
 
 # The chain builds in a copy whose registry and proposals start empty, so the live folder's later
 # artifacts never meet an earlier CR, in either mode. Each later CR holds only its change, and each
-# change build proves it equals its full ledger built from scratch. The copy's generated folders then
-# replace the live ones: --clean refills them, and the default mode writes the same bytes back
+# change build proves it equals its full ledger built from scratch. The copy's generated folders and
+# component sources then replace the live ones: --clean refills them, and the default mode writes the
+# same bytes back
 s_web_mail() {
 WMC0=$TMP/first_release/web_mail
 mkdir -p $WMC0/registry $WMC0/construction_proposals
@@ -398,6 +399,7 @@ done
 rsync -a --delete $WMC0/registry/ $WMC/registry/
 rsync -a --delete $WMC0/construction_proposals/ $WMC/construction_proposals/
 cp $WMC0/verification/RUN_CASES_WEB_MAIL.json $WMC0/verification/DERIVATION_WEB_MAIL.json $WMC/verification/
+for o in $WMOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cp $WMC0/implementation/$o/$f $WMC/implementation/$o/$f; done; done
 check "all four web_mail components pass their checks" "^4$" bash -c "printf '%s\n' \"\$1\" | awk '\$1 == \"check\" && \$3 ~ /^web_mail::DBCS_/ {print \$3}' | sort -u | wc -l | tr -d ' '" _ "$OUT"
 WMB=$(field binding)
 check "web_mail's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WMREL --fuel $FUEL
@@ -405,7 +407,7 @@ check "web_mail's release chain verifies, and refuses a past release altered or 
 WMSP=$(printf '%s\n' "$OUT" | awk '/ from scratch, from /{on=1} on && $1 == "policy" {print $2; exit}')
 check "web_mail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, each name mirrors its reference (N1), each workflow owns its contracts, and announces one event (E1)" "10 cases, 0 failed" bash -c "cd $WMC && python3 -I $T/tests/change_cases.py $CB registry $TMP/web_mail_scratch/store/snapshots $WMSP verification/defects/BEHAVIOR_DEFECTS.json"
 check "web_mail ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WML
-check "web_mail modules regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_modules.py $WML $TMP/web_mail_modules $I $(at $SNAP $G) >/dev/null && for o in $WMOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WMC/implementation/\$o/\$f $TMP/web_mail_modules/\$o/\$f || exit 1; done; done && echo same"
+check "web_mail components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WML $TMP/web_mail_modules $I $(at $SNAP $G) >/dev/null && for o in $WMOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WMC/implementation/\$o/\$f $TMP/web_mail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_mail run cases regenerate unchanged" "^same$" bash -c "cd $WMC && python3 -I $T/lanes/ledger_to_run_cases.py $WML registry $TMP/web_mail_run_cases.json >/dev/null && cmp -s $TMP/web_mail_run_cases.json verification/RUN_CASES_WEB_MAIL.json && echo same"
 check "a web_mail list reads the inbox through the observing door" '"serves":"observe_external"' \
   $I $(at $SNAP $WMB) --evidence $EVID --token $TOKEN platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PBCS_OBSERVE_EXTERNAL
@@ -486,7 +488,7 @@ check "the promoted release is complete on all three measures" "^web_wallet is c
 PBN=$(field binding)
 PB=$(at $TMP/signed/snapshots $PBN)
 check "every snapshot on the signed platform carries the operator's signature" "^6$" bash -c "ls $TMP/signed/snapshots/signatures | grep -c '\.json$'"
-check "promotion keeps every module, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_USER DERB_LIST_USERS DERB_REGISTER_NEW_USER DERB_REJECT_USER DERB_WORK_OUT_THE_HANDLE_AND_THE_FINGERPRINTS DPNP_WEB_WALLET$" bash -c "diff -rq -x target $WWC/implementation $PM/implementation >/dev/null && diff -rq $WWC/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
+check "promotion keeps every component, and every artifact but the profile it claims and the bindings' check records" "^DERB_ACCEPT_USER DERB_LIST_USERS DERB_REGISTER_NEW_USER DERB_REJECT_USER DERB_WORK_OUT_THE_HANDLE_AND_THE_FINGERPRINTS DPNP_WEB_WALLET$" bash -c "diff -rq -x target $WWC/implementation $PM/implementation >/dev/null && diff -rq $WWC/registry $PM/registry | awk '{print \$2}' | xargs -n1 basename | sed 's/\.yaml$//' | sort | tr '\n' ' ' | sed 's/ $//'"
 check "a node with no trusted key runs nothing from a signed snapshot" "give --trust" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_WEB_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL 2>&1; true"
 $CB --keygen $TMP/other_operator >/dev/null
 check "a node that trusts another key refuses the snapshot" "the verifier trusts" bash -c "$X/run-cases $PB $PM/verification/RUN_CASES_WEB_WALLET.json --evidence $TMP/signed_runs --fuel $FUEL --trust $TMP/other_operator.pub 2>&1; true"
@@ -506,11 +508,11 @@ GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/lanes/check_lanes.py $GP
 check "parity" "82 cases, 0 failed" python3 -I $T/evidence/check_parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
-check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --modules $W/module_cache
-check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --modules $W/module_cache
+check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --components $W/component_cache
+check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --components $W/component_cache
 check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^36 of 36 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
 check "lookalikes construction admits: conditions that refuse nothing their requirement permits (EN-3)" "^33 of 36 conditions have an admitted lookalike" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
-check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --modules $W/module_cache
+check "acceptance cases" "6 cases, 0 failed" python3 -I $T/tests/acceptance_cases.py $CB $GP $C/ACCEPTANCE_CASES.json --components $W/component_cache
 check "census" "every requirement belongs to exactly one place" python3 -I $T/lanes/check_census.py $SPEC $GP
 check "condition language cases" "58 cases, 0 failed" python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt
 check "platform ledger checks clean" "unplaced: 0" python3 -I $T/ledger/check_ledger.py check $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_LOCAL_UNSIGNED.md dossier/PLATFORM_DECISIONS_LOCAL_UNSIGNED.md
