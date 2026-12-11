@@ -590,7 +590,9 @@ lrun $LR web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=
 check "a replay from an empty data folder gives the same records, the wallet among them" "^same records, 1 account$" python3 -I -c "import json,sys; a, b = (json.load(open(f))['records'] for f in sys.argv[1:]); print(f\"same records, {len(a.get('eth_account', {}))} account\" if a == b else 'changed')" $TMP/listener_after_ada.json $LR/web_wallet/records.json
 # a delivery that stops parks on its first attempt (C15-2), and the operator's release delivers it
 GRACE=$(reg $LD Grace Hopper grace@example.com $K1)
-OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel 60000000 user=$GRACE "grounds=Documents checked" 2>&1)
+# a ceiling one below create_wallet's base runs the acceptance and stops the delivered run
+CEIL=$(( $(grep -m1 '^  base:' $WW/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_CREATE_WALLET.yaml | awk '{print $2}') - 1 ))
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $CEIL user=$GRACE "grounds=Documents checked" 2>&1)
 check "a delivery whose step needs more fuel than the node allows stops, and the acceptance stands" "^web_wallet.accept_user: user_accepted" bash -c "printf '%s\n' \"\$1\" | grep -q '^stopped, a closure failure' && printf '%s\n' \"\$1\"" _ "$OUT"
 PARKED=$(python3 -I -c "import json,sys; print(' '.join(p['event_id'] for p in json.load(open(sys.argv[1]))['listener']['parked']))" $LD/web_wallet/records.json)
 check "the stopped delivery parks, and the listener owes nothing until the operator acts" "^0 deliveries$" bash -c "[ -n '$PARKED' ] && $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL"
@@ -644,7 +646,7 @@ check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L 
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "8 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
-check "binding defects: each binding gives its component a budget of fuel (B1)" "4 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $S verification/defects/BINDING_DEFECTS.json
+check "binding defects: each binding gives its component a base of fuel and rates of at least zero (B1)" "5 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $S verification/defects/BINDING_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "6 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 }
 
@@ -676,7 +678,7 @@ mkdir -p $TMP/probe_evidence
 probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
 OUT=$(probe --fuel 100 start=7)
-check "a node whose ceiling is below a binding's budget runs nothing of it (B1)" "above this node's ceiling of 100" printf '%s\n' "$OUT"
+check "a node whose ceiling is below a binding's base runs nothing of it (B1)" "above this node's ceiling of 100" printf '%s\n' "$OUT"
 check "a run stopped by the platform records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
 mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm -r $(dirname $(dirname $(dirname $NB)))/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE
 check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --data $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
@@ -779,20 +781,21 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   fi
 done
 # a component that reads the store uses fuel in proportion to its records, so a store larger than
-# any the build measured runs it past its budget: the binding's budget, not the node's ceiling, stops it
+# any the build measured needs more fuel than any measured run: it earns that fuel from what it reads
 if want address_book; then
   rm -rf $TMP/overrun && cp -R $INTO/data $TMP/overrun
   ab() { op=$1; shift; $X/run $(at $SNAP $WBB) $op --data $TMP/overrun --evidence $TMP/overrun_evidence --fuel $FUEL "$@" 2>&1; }
   for i in $(seq 35); do ab address_book.sign_in --caller ann >/dev/null; done
   OUT=$(ab address_book.review_activity --caller ann)
-  check "a run that needs more fuel than its binding's budget stops at the budget (B1, EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
-  check "a binding's budget stops the run, not the node's ceiling (B1)" "budget_exhausted, component [0-9a-f]*…, $(grep -m1 '^  budget:' $WM/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_REVIEW_ACTIVITY.yaml | awk '{print $2}') fuel" printf '%s\n' "$OUT"
+  check "a run on a store larger than any the build measured earns the fuel it needs (B1, EX-5)" "activity_reviewed" printf '%s\n' "$OUT"
+  BASE=$(grep -m1 '^  base:' $WM/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_REVIEW_ACTIVITY.yaml | awk '{print $2}')
+  check "the run earned more fuel than its base, from the records it read (B1)" "^earned$" python3 -I -c 'import json, sys; p = json.load(open(sys.argv[1]))["determinative"]["path"]; print("earned" if any(s.get("credit", 0) > int(sys.argv[2]) and s["fuel"] > int(sys.argv[2]) for s in p) else "not earned")' $TMP/overrun_evidence/$(record_of "$OUT").json $BASE
 fi
 # the fuel profile: a row per binding, from the execution records under the snapshot; fuel counts the
 # same on every machine, so the same evidence gives the same answer
 if want address_book; then
   prof() { $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_PROFILE system=address_book 2>&1; }
-  check "the fuel profile gives one row per address_book binding, with its runs against its budget" "^12$" bash -c "printf '%s\n' \"\$1\" | python3 -I -c 'import json,sys; print(len([r for r in json.load(sys.stdin)[\"steps\"] if r[\"budget\"] > 0]))'" _ "$(prof)"
+  check "the fuel profile gives one row per address_book binding, with its runs against the fuel they earned" "^12$" bash -c "printf '%s\n' \"\$1\" | python3 -I -c 'import json,sys; print(len([r for r in json.load(sys.stdin)[\"steps\"] if r[\"base\"] > 0]))'" _ "$(prof)"
   check "the fuel profile gives the same answer twice from the same evidence" "^same$" bash -c "[ \"\$1\" = \"\$2\" ] && echo same" _ "$(prof)" "$(prof)"
 fi
 if want web_wallet; then
