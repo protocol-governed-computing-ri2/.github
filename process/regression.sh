@@ -552,6 +552,7 @@ check "no kind contract writes out a part its block gives" "^0 parts restate wha
 for d in collatz_conjecture address_book web_mail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/lanes/draw_reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
 done
+check "the meta-model view draws every kind the genesis seals, as a class with its fields, references and laws" "^wrote the meta-model of 39 kinds" python3 -I $T/lanes/draw_meta_model.py $I $(at $SNAP $G) $TMP/META_MODEL.md
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
   check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/ledger_to_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
@@ -709,6 +710,13 @@ if want address_book; then
   OUT=$(ab address_book.review_activity --caller ann)
   check "a run that needs more fuel than its binding's budget stops at the budget (B1, EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
   check "a binding's budget stops the run, not the node's ceiling (B1)" "budget_exhausted, component [0-9a-f]*…, $(grep -m1 '^  budget:' $WM/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_REVIEW_ACTIVITY.yaml | awk '{print $2}') fuel" printf '%s\n' "$OUT"
+fi
+# the fuel profile: a row per binding, from the execution records under the snapshot; fuel counts the
+# same on every machine, so the same evidence gives the same answer
+if want address_book; then
+  prof() { $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_PROFILE system=address_book 2>&1; }
+  check "the fuel profile gives one row per address_book binding, with its runs against its budget" "^12$" bash -c "printf '%s\n' \"\$1\" | python3 -I -c 'import json,sys; print(len([r for r in json.load(sys.stdin)[\"steps\"] if r[\"budget\"] > 0]))'" _ "$(prof)"
+  check "the fuel profile gives the same answer twice from the same evidence" "^same$" bash -c "[ \"\$1\" = \"\$2\" ] && echo same" _ "$(prof)" "$(prof)"
 fi
 if want web_wallet; then
   check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
