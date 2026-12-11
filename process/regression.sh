@@ -89,7 +89,7 @@ WOPS="sign_in add_contact view_contact list_contacts change_contact remove_conta
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
 L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE.json
-FUEL=100000000
+FUEL=1000000000
 PASS=0
 FAIL=0
 
@@ -226,9 +226,9 @@ s_platform_lanes() {
 check "one command builds signed_federated, a second profile on the same template" "^genesis " bash -c "python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
 cd $PL
-check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
+check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes $W/pgc-ri2-platforms/registry >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
 F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
-check "signed_federated's lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes >/dev/null && cd $TMP/federated_lanes && for f in */*/*.yaml; do cmp -s \$f $W/pgc-ri2-platforms/platforms/signed_federated/registry/\$f || exit 1; done && echo same"
+check "signed_federated's lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes $W/pgc-ri2-platforms/registry >/dev/null && cd $TMP/federated_lanes && for f in */*/*.yaml; do cmp -s \$f $W/pgc-ri2-platforms/platforms/signed_federated/registry/\$f || exit 1; done && echo same"
 for sys in local_unsigned signed_federated; do
   S=$W/pgc-ri2-platforms/platforms/$sys/dossier/seeds; U=$(printf '%s' $sys | tr a-z A-Z)
   check "the lane map writes only what the kind contracts admit, for $sys" "^0 findings " python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md $S/SEED_POLICY_$U.yaml $S/SEED_BEHAVIOR_$U.yaml $W/pgc-ri2-platforms/registry/platform-policy/*/*.md $(find $W/pgc-ri2-platforms/platforms/$sys/registry -name '*.md' | sort)
@@ -303,6 +303,13 @@ check "book_library is complete on all three measures" "^book_library is complet
 check "each book_library component passes its checks" "^10$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* book_library::DBCS_'" _ "$OUT"
 BLB=$(field binding)
 BLREL=$(field release)
+BLP=$(field policy)
+check "book_library behavior defects: an event names its subject (V1), carries typed records its workflow changes (V2), only fields its record types declare (V3), and a workflow types its record inputs (I1) and names the record it changes (K10)" "10 cases, 0 failed" bash -c "cd $BL && python3 -I $T/tests/change_cases.py $CB registry $SNAP $BLP verification/defects/BEHAVIOR_DEFECTS.json"
+br() { op=$1; shift; $X/run $(at $SNAP $BLB) $op --caller ruth --data $TMP/corrected --evidence $TMP/corrected_evidence --fuel $FUEL "$@"; }
+br book_library.register_book title=Dune author="Frank Herbert" publication_year=1965 subject="science fiction" barcode=B-9 >/dev/null 2>&1
+br book_library.update_bibliographic_information book=1 title="Dune Messiah" author="Frank Herbert" publication_year=1969 subject="science fiction" >/dev/null 2>&1
+check "an announced event copies the field its event carries, as it stands at commit" '"fields":\{"title":"Dune Messiah"\}' cat $TMP/corrected/book_library/records.json
+check "the log's events carry the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $TMP/corrected/book_library/records.json book_library $BLB $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
 BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
 check "book_library ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
@@ -509,7 +516,7 @@ cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/lanes/check_lanes.py $GP
-check "parity" "82 cases, 0 failed" python3 -I $T/evidence/check_parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "84 cases, 0 failed" python3 -I $T/evidence/check_parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --components $W/component_cache
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --components $W/component_cache
 check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^36 of 36 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
@@ -544,6 +551,7 @@ check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L 
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "8 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
+check "binding defects: each binding gives its component a budget of fuel (B1)" "4 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $S verification/defects/BINDING_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "6 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 }
 
@@ -558,7 +566,7 @@ WA="$WR/SUBDOMAIN/DPSD_ADDRESS_BOOK.yaml $WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/O
 WN="$WI/DBWF_SIGN_IN.yaml $WI/DBWF_ADD_CONTACT.yaml $WI/DBWF_VIEW_CONTACT.yaml $WI/DBWF_LIST_CONTACTS.yaml $WI/DBWF_CHANGE_CONTACT.yaml $WI/DBWF_REMOVE_CONTACT.yaml $WI/DBWF_CREATE_GROUP.yaml $WI/DBWF_REMOVE_GROUP.yaml $WI/DBWF_ADD_CONTACT_TO_GROUP.yaml $WI/DBWF_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBWF_LIST_GROUPS.yaml $WI/DBWF_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
 check "address_book law breaches stop at the ledger, one event per operation (E1) among them" "22 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
-check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
+check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry $I $(at $SNAP $G) >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book workflows regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py $WL $TMP/address_book_registry $I $(at $SNAP $G) --before-checks >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/WORKFLOW/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/lanes/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
 check "staged contracts, address_book models and workflow intents meet their conditions" "21 artifacts, 0 findings" python3 -I $T/lanes/check_models.py $KC -- $KS $WA $WN
@@ -575,8 +583,8 @@ mkdir -p $TMP/probe_evidence
 probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
 OUT=$(probe --fuel 100 start=7)
-check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
-check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
+check "a node whose ceiling is below a binding's budget runs nothing of it (B1)" "above this node's ceiling of 100" printf '%s\n' "$OUT"
+check "a run stopped by the platform records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
 mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm -r $(dirname $(dirname $(dirname $NB)))/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE
 check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --data $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
@@ -673,9 +681,19 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
   check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
   if [ -f $INTO/data/$dom/records.json ]; then
-    check "every record the $dom scenario keeps carries its State Atom envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind
+    check "every record the $dom scenario keeps carries its State Atom envelope, and every event its log announces the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
   fi
 done
+# a component that reads the store uses fuel in proportion to its records, so a store larger than
+# any the build measured runs it past its budget: the binding's budget, not the node's ceiling, stops it
+if want address_book; then
+  rm -rf $TMP/overrun && cp -R $INTO/data $TMP/overrun
+  ab() { op=$1; shift; $X/run $(at $SNAP $WBB) $op --data $TMP/overrun --evidence $TMP/overrun_evidence --fuel $FUEL "$@" 2>&1; }
+  for i in $(seq 35); do ab address_book.sign_in --caller ann >/dev/null; done
+  OUT=$(ab address_book.review_activity --caller ann)
+  check "a run that needs more fuel than its binding's budget stops at the budget (B1, EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
+  check "a binding's budget stops the run, not the node's ceiling (B1)" "budget_exhausted, component [0-9a-f]*…, $(grep -m1 '^  budget:' $WM/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_REVIEW_ACTIVITY.yaml | awk '{print $2}') fuel" printf '%s\n' "$OUT"
+fi
 if want web_wallet; then
   check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
 fi
@@ -697,6 +715,13 @@ check "every planted defect is refused and every removed rule noticed" "^escapes
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
+}
+
+# The shared writer (plan 2a, section 6a) writes every generated artifact. Its gate parses each one,
+# writes it again and parses the result: an equal parse means an equal identity. It also fits each
+# artifact to its kind contract, so the writer refuses nothing that construction admits.
+s_writer() {
+check "every generated artifact round-trips through the shared writer, and fits its kind contract" " 0 differ" python3 -I $T/tests/writer_cases.py $W/pgc-ri2-domains/*/registry/*/*/*.yaml $W/pgc-ri2-platforms/platforms/*/registry/*/*/*.yaml --kinds $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/*.md
 }
 
 printf '== %s%s · scratch %s\n' "$MODE" "${ONLY:+ · only $ONLY}" "$TMP" | tee -a "$LOG"
@@ -725,6 +750,7 @@ run s_derivation "derivation" collatz_conjecture
 run s_web_collatz "web: the Collatz page" collatz_conjecture
 run s_web_address_book "web: the address_book page" address_book
 run s_store "the store: every snapshot accepted, each leaf stored once" always
+run s_writer "the shared writer: every generated artifact round-trips and fits its kind contract" always
 if [ "$MODE" = --clean ]; then run s_regenerated "every regenerated file equals its old bytes" always; fi
 run s_scenarios "scenarios: business records that stay in data/" always
 run s_manifests "dossier manifests" always
