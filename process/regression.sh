@@ -98,6 +98,8 @@ SNAP=$INTO/snapshots EVID=$INTO/evidence
 mkdir -p $SNAP $EVID $TMP/serve_data
 
 LOG=$TMP/checks.log
+# the seconds since the last check ended, so a build before a check counts toward it
+LAST=$SECONDS
 SECTION=""
 FAILED=()
 # what the sections hand on; a section --domain leaves out leaves them empty
@@ -106,21 +108,23 @@ G="" B="" P="" S="" RUN="" R1="" R2="" WBB="" WCK="" WBRUN="" BLB="" WWB="" WWR0
 check() {
   local name=$1 want=$2
   shift 2
-  local out code n lines
+  local out code n lines spent
   out=$("$@" 2>&1)
   code=$?
   n=$((PASS + FAIL + 1))
+  spent=$((SECONDS - LAST))
+  LAST=$SECONDS
   printf '%s\n' "$out" > "$TMP/out/$n.txt"
   if [ $code -eq 0 ] && printf '%s\n' "$out" | grep -Eq -- "$want"; then
     PASS=$((PASS + 1))
-    printf 'ok    %s\n' "$name" >> "$LOG"
+    printf 'ok    %4ds  %s\n' $spent "$name" >> "$LOG"
     if [ $VERBOSE = 1 ]; then printf 'ok    %s\n' "$name"; fi
   else
     FAIL=$((FAIL + 1))
     FAILED+=("[$SECTION] $name")
     lines=$(printf '%s\n' "$out" | wc -l | tr -d ' ')
     {
-      printf 'FAIL  %s\n' "$name"
+      printf 'FAIL  %4ds  %s\n' $spent "$name"
       printf '      exit %s, and wanted a line matching: %s\n' "$code" "$want"
       printf '      command: %s\n' "$(printf '%s ' "$@" | cut -c1-600)"
       printf '      output, %s lines (all of them in %s):\n' "$lines" "$TMP/out/$n.txt"
