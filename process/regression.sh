@@ -80,7 +80,7 @@ BL=$W/pgc-ri2-domains/book_library
 BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
 BLOPS="register_book register_additional_edition register_physical_copy update_bibliographic_information retire_book_record reinstate_book_record retire_physical_copy reinstate_physical_copy retrieve_book_details search_catalog"
 WW=$W/pgc-ri2-domains/web_wallet
-WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $WW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md"
+WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md $WW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md"
 WWOPS="register_new_user accept_user reject_user list_users create_wallet"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
@@ -380,9 +380,18 @@ WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "web_wallet CR_1's release names the first as its predecessor" "^$WWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$WWREL/release.json
 check "web_wallet's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WWREL --fuel $FUEL
 check "the inspector renders each artifact's reading view from the release, as the authoring tool writes it, and the package holds none (D63)" "^[0-9]+ views, 0 failed$" python3 -I $T/tests/view_cases.py $I $TMP/releases/$WWREL
-check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/component_cache WEB_WALLET_POLICY registry/domain-policy/SUBDOMAIN/DPSD_WALLET.yaml "the Ethereum accounts of the users the compliance officer accepted" "the Ethereum accounts of accepted users"
+# CR_2: an accepted user who gave a public key gets a wallet at once, through an event path (plan 2b)
+OUT=$(python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WW/dossier/CR_2_DIFF_WEB_WALLET.md --predecessor $TMP/releases/$WWREL 2>&1)
+check "web_wallet CR_2 lets an accepted user's wallet open at once, and passes every run case, old and new" "^38 of 38 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet CR_2 is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+check "web_wallet CR_2 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "create_wallet starts on user accepted, under a standing policy of web_wallet's constitution (T3)" "^authorized_by: \{constitution: web_wallet::DPCN_WEB_WALLET, requirement: WW-[0-9]+\}$" bash -c "grep -o 'authorized_by: .*' $WW/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_CREATE_WALLET.yaml"
+WWB=$(field binding)
+WWREL=$(field release)
+WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/component_cache WEB_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_WEB_WALLET.yaml "needs nothing more to hold a wallet" "may hold a wallet at once"
 check "web_wallet's ledger checks clean under its laws" "26 of 26 questions answered" python3 -I $T/ledger/check_ledger.py check $WWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
-check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, and their lookalikes" "13 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
+check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, the event paths of O-6, and their lookalikes" "20 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
 check "web_wallet components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WWL $TMP/web_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $WWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WW/implementation/\$o/\$f $TMP/web_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_wallet run cases regenerate unchanged" "^same$" bash -c "cd $WW && python3 -I $T/lanes/ledger_to_run_cases.py $WWL registry $TMP/web_wallet_run_cases.json --requests verification/CASE_REQUESTS_WEB_WALLET.md >/dev/null && cmp -s $TMP/web_wallet_run_cases.json verification/RUN_CASES_WEB_WALLET.json && echo same"
 WPL2=""
@@ -393,7 +402,7 @@ for f in $WW/verification/defects/PLANTED_*.json; do
   WPL2="$WPL2 --planted $f $TMP/ww_$N/$M/target/wasm32-unknown-unknown/release/web_wallet_$M.wasm"
 done
 OUT=$(cd $WW && $X/run-cases $(at $SNAP $WWB) verification/RUN_CASES_WEB_WALLET.json --evidence $EVID --fuel $FUEL $WPL2 2>&1)
-check "web_wallet run cases pass with its planted components beside them" "35 of 35 cases pass" printf '%s\n' "$OUT"
+check "web_wallet run cases pass with its planted components beside them" "38 of 38 cases pass" printf '%s\n' "$OUT"
 WWRUN=$(record_of "$OUT")
 check "every web_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WWCK --executions-of $EVID/$WWRUN.json"
 check "the runtime catches every web_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
@@ -486,12 +495,12 @@ check "rebase points web_wallet CR_1 at its predecessor release, and changes not
 RW=$TMP/removal/web_wallet RWI=$TMP/ww_removal_into
 mkdir -p $RW $RWI && cp -R $SNAP $EVID $RWI/
 rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WW/registry $WW/construction_proposals $RW/
-python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; print(ledger.questions(Path(sys.argv[2]))['O-4']['raw'].replace('event: user rejected', 'event: user turned down').rstrip())" $T/lib $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_renamed.yaml
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; print(ledger.questions(Path(sys.argv[2]))['O-4']['raw'].replace('event: user rejected', 'event: user turned down').rstrip())" $T/lib $RW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_renamed.yaml
 WWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWREL/release.json)
-python3 -I $T/tests/answer.py diff $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_renamed.yaml RENAMED_REJECTION $WWH1 >/dev/null
-OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_2_DIFF_RENAMED_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
+python3 -I $T/tests/answer.py diff $RW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_renamed.yaml RENAMED_REJECTION $WWH1 >/dev/null
+OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_3_DIFF_RENAMED_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
 check "a web_wallet change request renames an event: it adds the new event, points the workflow at it, and removes the old one" "^4. the behavior changes 2 artifacts and removes 1$" printf '%s\n' "$OUT"
-check "web_wallet's release after the rename passes every run case" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's release after the rename passes every run case" "^38 of 38 cases pass their run" printf '%s\n' "$OUT"
 check "web_wallet's release after the rename is complete" "^web_wallet is complete$" printf '%s\n' "$OUT"
 WWR2=$(field release)
 check "web_wallet's release after the rename verifies down its chain, and lists the removed event as changed" "^verified web_wallet::DBEV_USER_REJECTED$" bash -c "$I --release $TMP/releases/$WWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_USER_REJECTED')))\" $TMP/releases/$WWR2/release.json"
@@ -499,10 +508,10 @@ WWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'
 mkdir -p $TMP/ww_removes
 for case in "an event a workflow still announces|web_wallet::DBEV_USER_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|web_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
-  printf 'proposal: REMOVE\nname: web_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $WWH2 $gone > $TMP/ww_removes/P.yaml
+  printf 'proposal: REMOVE\nname: web_wallet.3@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $WWH2 $gone > $TMP/ww_removes/P.yaml
   check "construction refuses to remove from web_wallet $what" "$says" bash -c "cd $TMP/ww_removes && $CB P.yaml --snapshots $RWI/snapshots --evidence $TMP/ww_removes/evidence; true"
 done
-check "web_wallet's release identity is published as a signed tag the owner makes" "tag -s release/web_wallet/cr-2 " python3 -I $T/release/package_to_tag.py $TMP/releases/$WWR2 $W/pgc-ri2-domains
+check "web_wallet's release identity is published as a signed tag the owner makes" "tag -s release/web_wallet/cr-3 " python3 -I $T/release/package_to_tag.py $TMP/releases/$WWR2 $W/pgc-ri2-domains
 }
 
 s_signed() {
@@ -528,6 +537,50 @@ CZ=$TMP/promoted/collatz_conjecture
 mkdir -p $CZ/registry $CZ/construction_proposals
 rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
 check "a domain that needs a capability the platform lacks is refused before anything runs" "imports mutate_external, and 0 platform capabilities serve it" bash -c "python3 -I $T/build.py domain $CZ --platform $SF --workspace $W --into $TMP/signed_collatz 2>&1; true"
+}
+
+# The listener (plan 2b, paper 04 sections 5 to 7). web_wallet's CR_2 lets accepting a user who
+# gave a public key open the user's wallet at once: user accepted starts create_wallet through an
+# event path, under a standing policy of web_wallet's constitution. The proving case runs the chain
+# end to end, survives a replay and a repeat delivery, parks a delivery that stops and releases it,
+# and names each authority in the run records.
+s_listener() {
+K1=79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+K2=C6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE51AE168FEA63DC339A3C58419466CEAEEF7F632653266D0E1236431A950CFE52A
+LD=$TMP/listener_data LE=$TMP/listener_evidence
+mkdir -p $LD/platform/secrets && cp $INTO/data/platform/secrets/web_wallet.secret $LD/platform/secrets/
+lrun() { d=$1; shift; $X/run $(at $SNAP $WWB) "$@" --data $d --evidence $LE; }
+reg() { lrun $1 web_wallet.register_new_user --caller visitor --fuel $FUEL first_name=$2 last_name=$3 email_address=$4 public_key=$5 | awk '$1 == "id:" {print $2}'; }
+ADA=$(reg $LD Ada Lovelace ada@example.com $K2)
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$ADA "grounds=Documents checked" 2>&1)
+check "accepting a user who gave a public key starts create_wallet, which opens the wallet" "^web_wallet.create_wallet: wallet_created \(accepted\)$" bash -c "printf '%s\n' \"\$1\" | grep -q '^delivered an event to web_wallet::DBWF_CREATE_WALLET$' && printf '%s\n' \"\$1\"" _ "$OUT"
+DREC=$(printf '%s\n' "$OUT" | awk '$1 == "record" {r=$2} END {print r}')
+check "the delivered run's record names its trigger, the event that caused it, and the standing policy that authorized it" "^event [0-9a-f]{64} web_wallet::DPCN_WEB_WALLET#WW-[0-9]+ holds$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]))['determinative']; pol=[(x['rule'], x['result']) for x in r['results'] if '#WW-' in x['rule']]; print(r['trigger'], r['cause'], *pol[0])" $LE/$DREC.json
+EVA=$(python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); print([e['event_id'] for x in s['log'] for e in x.get('announced', []) if e['event'].endswith('DBEV_USER_ACCEPTED')][0])" $LD/web_wallet/records.json)
+check "the wallet's event names the acceptance as its cause, and keeps its correlation" "^caused by the acceptance$" python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); ev=[e for x in s['log'] for e in x.get('announced', [])]; a=[e for e in ev if e['event'].endswith('USER_ACCEPTED')][0]; w=[e for e in ev if e['event'].endswith('WALLET_CREATED')][0]; print('caused by the acceptance' if (w['trigger'], w['causation_id'], w['correlation_id']) == ('event', a['event_id'], a['correlation_id']) else w)" $LD/web_wallet/records.json
+cp $LD/web_wallet/records.json $TMP/listener_after_ada.json
+check "a repeat delivery of the acceptance is dropped by its delivery key, and a delivery record says so" "^dropped 1 repeats of $EVA$" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL --again $EVA
+check "the repeat changes no record" "^same records$" python3 -I -c "import json,sys; a, b = (json.load(open(f))['records'] for f in sys.argv[1:]); print('same records' if a == b else 'changed')" $TMP/listener_after_ada.json $LD/web_wallet/records.json
+check "the listener owes nothing more" "^0 deliveries$" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL
+# a replay from an empty data folder gives the same records
+LR=$TMP/listener_replay
+mkdir -p $LR/platform/secrets && cp $INTO/data/platform/secrets/web_wallet.secret $LR/platform/secrets/
+ADA2=$(reg $LR Ada Lovelace ada@example.com $K2)
+lrun $LR web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$ADA2 "grounds=Documents checked" >/dev/null 2>&1
+check "a replay from an empty data folder gives the same records, the wallet among them" "^same records, 1 account$" python3 -I -c "import json,sys; a, b = (json.load(open(f))['records'] for f in sys.argv[1:]); print(f\"same records, {len(a.get('eth_account', {}))} account\" if a == b else 'changed')" $TMP/listener_after_ada.json $LR/web_wallet/records.json
+# a delivery that stops parks on its first attempt (C15-2), and the operator's release delivers it
+GRACE=$(reg $LD Grace Hopper grace@example.com $K1)
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel 60000000 user=$GRACE "grounds=Documents checked" 2>&1)
+check "a delivery whose step needs more fuel than the node allows stops, and the acceptance stands" "^web_wallet.accept_user: user_accepted" bash -c "printf '%s\n' \"\$1\" | grep -q '^stopped, a closure failure' && printf '%s\n' \"\$1\"" _ "$OUT"
+PARKED=$(python3 -I -c "import json,sys; print(' '.join(p['event_id'] for p in json.load(open(sys.argv[1]))['listener']['parked']))" $LD/web_wallet/records.json)
+check "the stopped delivery parks, and the listener owes nothing until the operator acts" "^0 deliveries$" bash -c "[ -n '$PARKED' ] && $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL"
+check "the operator's release delivers the parked event, and opens the wallet" "^delivered to web_wallet::DBWF_CREATE_WALLET: wallet_created" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL --release $PARKED
+# a user who gave no key: the standing policy refuses, and the refusal completes the delivery
+LIN=$(reg $LD Linus Pauling linus@example.com "")
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$LIN "grounds=Documents checked" 2>&1)
+check "the standing policy refuses to open a wallet for a user who gave no key" "^refused by web_wallet::DPCN_WEB_WALLET#WW-[0-9]+: The user gave no public key, so the wallet waits for the user\.$" printf '%s\n' "$OUT"
+check "every delivery is settled: three completed, one parked then released, one repeat dropped" "^completed 3, parked 1, released 1, repeat_dropped 1; cursor at the end$" python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); l=s['listener']; c={}; [c.__setitem__(d['outcome'], c.get(d['outcome'], 0) + 1) for d in l['deliveries']]; print(', '.join(f'{k} {c[k]}' for k in sorted(c)) + ('; cursor at the end' if list(l['cursors'].values()) == [len(s['log'])] and not l['parked'] else '; ' + str(l)))" $LD/web_wallet/records.json
+check "every event's envelope holds, each event's cause is the event before it, and the listener's part names only what the trail holds" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $LD/web_wallet/records.json web_wallet $WWB $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
 }
 
 s_platform_checks() {
@@ -769,6 +822,7 @@ run s_web_mail "web_mail: CR_0, then CR_1 built on its release, each from a sign
 run s_collatz_event "Collatz with one operation that announces an event" collatz_conjecture
 run s_web_wallet_changes "web_wallet: a rebase, an event renamed, refused removals and the release tag" web_wallet
 run s_signed "signed_federated: signed snapshots, and a domain promoted unchanged" web_wallet
+run s_listener "the listener: an accepted user's wallet opens through an event path" web_wallet
 run s_platform_checks "platform" platform
 run s_collatz_checks "Collatz checks" collatz_conjecture
 run s_address_book_model "address_book semantic model" address_book
