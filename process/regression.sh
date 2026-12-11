@@ -87,7 +87,7 @@ WOPS="sign_in add_contact view_contact list_contacts change_contact remove_conta
 # writes the standard library's local paths into a component. Map them back to /rustc/<commit>, as rustc
 # does without rust-src, so every machine builds the same component digest.
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
-L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_1_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE.json
 FUEL=1000000000
 PASS=0
@@ -239,16 +239,29 @@ check "the lane map check refuses a map that writes the interaction binding with
 }
 
 s_collatz() {
-OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
-check "one command builds Collatz to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
+# the first release builds from a copy whose registry and proposals start empty, and CR_1, which adds
+# the event's meaning, builds on it in the domain folder
+CZC=$TMP/first_release/collatz_conjecture
+mkdir -p $CZC/registry $CZC/construction_proposals
+rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZC/
+OUT=$(python3 -I $T/build.py domain $CZC --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds Collatz's first release to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
 check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n' "$OUT"
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "Collatz is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
 check "inspector cases: a reader needs standing, and every read leaves a record" "16 cases, 0 failed" python3 -I $T/tests/inspector_cases.py $I $(at $SNAP $G) $W/pgc-ri2-platforms/registry
-P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
-R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
-R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
-check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
+P=$(field policy) CZR0=$(field release)
+check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CZR0 --fuel $FUEL
+OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $D/dossier/CR_1_DIFF_COLLATZ_CONJECTURE.md --predecessor $TMP/releases/$CZR0 2>&1)
+check "Collatz CR_1 changes no policy and one behavior artifact, the event" "^4\. the behavior changes 1 artifacts$" bash -c "printf '%s\n' \"\$1\" | grep -q '^3\. the policy changes 0 artifacts$' && printf '%s\n' \"\$1\"" _ "$OUT"
+check "Collatz CR_1 passes every run case" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
+check "Collatz CR_1 is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
+check "Collatz CR_1 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "the event states the fact it reports" "^  meaning: " cat $D/registry/domain-behavior/DOMAIN_EVENT/DBEV_SEQUENCE_COMPUTED.yaml
+S=$(field behavior) B=$(field binding) RUN=$(field run)
+R1=$(own | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
+R2=$(own | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
+check "Collatz CR_1's release names the first as its predecessor" "^$CZR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$(field release)/release.json
 check "the Collatz binding holds each component it binds as a component leaf" "^6$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
 check "the runtime takes no component store: components come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --components $W/component_cache --data $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 }
