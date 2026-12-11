@@ -74,7 +74,7 @@ WI=$WM/implementation
 WRC=$WM/verification/RUN_CASES_ADDRESS_BOOK.json
 WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
 WMC=$W/pgc-ri2-domains/web_mail
-WML="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WMC/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_MAIL.md $WMC/dossier/DOMAIN_DECISIONS_WEB_MAIL.md"
+WML="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WMC/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_MAIL.md $WMC/dossier/DOMAIN_DECISIONS_WEB_MAIL.md"
 WMOPS="list_inbox open_message mark_message send_message"
 BL=$W/pgc-ri2-domains/book_library
 BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
@@ -423,7 +423,7 @@ check "one command builds web_mail's first release, list inbox" "^9 of 9 cases p
 check "web_mail's first release is complete on all three measures" "^web_mail is complete$" printf '%s\n' "$OUT"
 WMREL=$(field release)
 check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build.py domain $WMC0 --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $WMREL' && echo same"
-for c in "1:open, mark and send a message:34"; do
+for c in "1:open, mark and send a message:34" "2:each event states its meaning:34"; do
   n=${c%%:*} rest=${c#*:} what=${rest%:*} cases=${rest##*:}
   SCR=""
   [ $n = 1 ] && SCR="--scratch $TMP/web_mail_scratch"
@@ -638,7 +638,7 @@ WI=$WM/registry/domain-behavior/WORKFLOW
 WA="$WR/SUBDOMAIN/DPSD_ADDRESS_BOOK.yaml $WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBWF_SIGN_IN.yaml $WI/DBWF_ADD_CONTACT.yaml $WI/DBWF_VIEW_CONTACT.yaml $WI/DBWF_LIST_CONTACTS.yaml $WI/DBWF_CHANGE_CONTACT.yaml $WI/DBWF_REMOVE_CONTACT.yaml $WI/DBWF_CREATE_GROUP.yaml $WI/DBWF_REMOVE_GROUP.yaml $WI/DBWF_ADD_CONTACT_TO_GROUP.yaml $WI/DBWF_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBWF_LIST_GROUPS.yaml $WI/DBWF_REVIEW_ACTIVITY.yaml"
 check "address_book ledger checks clean under its laws" "26 of 26 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
-check "address_book law breaches stop at the ledger, one event per operation (E1) among them" "22 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book law breaches stop at the ledger, one event per operation (E1) and an event that would start an operation finding the caller's account among them" "23 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
 check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry $I $(at $SNAP $G) >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book workflows regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py $WL $TMP/address_book_registry $I $(at $SNAP $G) --before-checks >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/WORKFLOW/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/lanes/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
@@ -818,7 +818,7 @@ run s_collatz "Collatz, with one command" collatz_conjecture
 run s_address_book "address_book, with one command" address_book
 run s_book_library "book_library, with one command" book_library
 run s_web_wallet "web_wallet: the identity subdomain, then the wallet subdomain built on it" web_wallet
-run s_web_mail "web_mail: CR_0, then CR_1 built on its release, each from a signed CR (D57)" web_mail
+run s_web_mail "web_mail: CR_0, then CR_1 and CR_2, each built on the release before it from a signed CR (D57)" web_mail
 run s_collatz_event "Collatz with one operation that announces an event" collatz_conjecture
 run s_web_wallet_changes "web_wallet: a rebase, an event renamed, refused removals and the release tag" web_wallet
 run s_signed "signed_federated: signed snapshots, and a domain promoted unchanged" web_wallet
