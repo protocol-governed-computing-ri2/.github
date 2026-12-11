@@ -741,7 +741,7 @@ check "every planted defect is refused and every removed rule noticed" "^escapes
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
 }
 
-# The shared writer (plan 2a, section 6a) writes every generated artifact. Its gate parses each one,
+# The shared writer (D68) writes every generated artifact. Its gate parses each one,
 # writes it again and parses the result: an equal parse means an equal identity. It also fits each
 # artifact to its kind contract, so the writer refuses nothing that construction admits.
 s_writer() {
