@@ -252,6 +252,8 @@ check "Collatz is complete on all three measures" "^collatz_conjecture is comple
 check "inspector cases: a reader needs standing, and every read leaves a record" "16 cases, 0 failed" python3 -I $T/tests/inspector_cases.py $I $(at $SNAP $G) $W/pgc-ri2-platforms/registry
 P=$(field policy) CZR0=$(field release)
 check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CZR0 --fuel $FUEL
+# CR_1 changes no policy, so the proposal that sealed the policy is the first release's
+mkdir -p $D/construction_proposals && cp $CZC/construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml $D/construction_proposals/
 OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $D/dossier/CR_1_DIFF_COLLATZ_CONJECTURE.md --predecessor $TMP/releases/$CZR0 2>&1)
 check "Collatz CR_1 changes no policy and one behavior artifact, the event" "^4\. the behavior changes 1 artifacts$" bash -c "printf '%s\n' \"\$1\" | grep -q '^3\. the policy changes 0 artifacts$' && printf '%s\n' \"\$1\"" _ "$OUT"
 check "Collatz CR_1 passes every run case" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
@@ -317,7 +319,7 @@ check "each book_library component passes its checks" "^10$" bash -c "printf '%s
 BLB=$(field binding)
 BLREL=$(field release)
 BLP=$(field policy)
-check "book_library behavior defects: an event names its subject (V1), carries typed records its workflow changes (V2), only fields its record types declare (V3), and a workflow types its record inputs (I1) and names the record it changes (K10)" "10 cases, 0 failed" bash -c "cd $BL && python3 -I $T/tests/change_cases.py $CB registry $SNAP $BLP verification/defects/BEHAVIOR_DEFECTS.json"
+check "book_library behavior defects: an event names its subject (V1), carries typed records its workflow changes (V2), only fields its record types declare (V3), a workflow types its record inputs (I1) and names the record it changes (K10), each ingress path is one command or one event and fills its intent (T1), and an event path takes only what its event carries (T2)" "16 cases, 0 failed" bash -c "cd $BL && python3 -I $T/tests/change_cases.py $CB registry $SNAP $BLP verification/defects/BEHAVIOR_DEFECTS.json"
 br() { op=$1; shift; $X/run $(at $SNAP $BLB) $op --caller ruth --data $TMP/corrected --evidence $TMP/corrected_evidence --fuel $FUEL "$@"; }
 br book_library.register_book title=Dune author="Frank Herbert" publication_year=1965 subject="science fiction" barcode=B-9 >/dev/null 2>&1
 br book_library.update_bibliographic_information book=1 title="Dune Messiah" author="Frank Herbert" publication_year=1969 subject="science fiction" >/dev/null 2>&1
@@ -608,6 +610,7 @@ check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_r
 K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget= --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
+check "an execution record names the path that started its run" '"trigger":"command"' cat $TMP/k4_evidence/$K4A.json
 check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $TMP/probe_evidence/*.json"
 for s in 7 27 abc; do $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/chain_state --evidence $TMP/chain_evidence --fuel $FUEL start=$s >/dev/null 2>&1; done
 check "a domain's execution records form one chain from its head (D52)" "^3 execution records chained, none missing$" python3 -I $T/evidence/check_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_evidence
