@@ -6,7 +6,7 @@
 #   bash .github/process/regression.sh --clean    delete every generated file, then rebuild it all from what people write
 #
 #   --domain <name>   run only what one domain needs, in scratch mode: platform, collatz_conjecture,
-#                     address_book, book_library, web_wallet or web_mail. The full run comes before a commit
+#                     address_book, book_library, web_wallet, web_mail or web_shop. The full run comes before a commit
 #   --verbose         print one line per check, as well as each section's totals
 #
 # Every mode builds and tests the three machine workspaces. It then builds the platform and each
@@ -39,7 +39,7 @@
 
 set -u
 MODE=scratch VERBOSE=0 ONLY=""
-DOMAINS="platform collatz_conjecture address_book book_library web_wallet web_mail"
+DOMAINS="platform collatz_conjecture address_book book_library web_wallet web_mail web_shop"
 usage() { echo "usage: regression.sh [--live | --clean] [--domain <name>] [--verbose]"; exit 2; }
 while [ $# -gt 0 ]; do
   case $1 in
@@ -76,6 +76,9 @@ WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
 WMC=$W/pgc-ri2-domains/web_mail
 WML="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WMC/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_MAIL.md $WMC/dossier/DOMAIN_DECISIONS_WEB_MAIL.md"
 WMOPS="list_inbox open_message mark_message send_message"
+SH=$W/pgc-ri2-domains/web_shop
+SHL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $SH/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md $SH/dossier/DOMAIN_DECISIONS_WEB_SHOP.md"
+SHOPS="add_item add_unit place_order pay_order pick_order ship_order cancel_order view_unit"
 BL=$W/pgc-ri2-domains/book_library
 BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
 BLOPS="register_book register_additional_edition register_physical_copy update_bibliographic_information retire_book_record reinstate_book_record retire_physical_copy reinstate_physical_copy retrieve_book_details search_catalog"
@@ -103,7 +106,7 @@ LAST=$SECONDS
 SECTION=""
 FAILED=()
 # what the sections hand on; a section --domain leaves out leaves them empty
-G="" B="" P="" S="" RUN="" R1="" R2="" WBB="" WCK="" WBRUN="" BLB="" WWB="" WWR0="" WWREL="" WMB=""
+G="" B="" P="" S="" RUN="" R1="" R2="" WBB="" WCK="" WBRUN="" BLB="" WWB="" WWR0="" WWREL="" WMB="" SHB=""
 
 check() {
   local name=$1 want=$2
@@ -174,7 +177,7 @@ field() { own | awk -v k="$1" '$1 == k {print $2}'; }
 
 
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json pgc-ri2-domains/web_wallet/registry pgc-ri2-domains/web_wallet/construction_proposals pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json pgc-ri2-domains/web_wallet/verification/DERIVATION_WEB_WALLET.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json pgc-ri2-domains/web_wallet/registry pgc-ri2-domains/web_wallet/construction_proposals pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json pgc-ri2-domains/web_wallet/verification/DERIVATION_WEB_WALLET.json pgc-ri2-domains/web_shop/registry pgc-ri2-domains/web_shop/construction_proposals pgc-ri2-domains/web_shop/verification/RUN_CASES_WEB_SHOP.json pgc-ri2-domains/web_shop/verification/DERIVATION_WEB_SHOP.json"
 
 
 
@@ -198,7 +201,7 @@ s_machines() {
   fi
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "38 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "41 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 }
 
@@ -206,7 +209,7 @@ check "the mail client passes its tests against the stand-in" "12 passed" bash -
 # ledger, decision log and case requests with a fresh projection. A later CR holds only its change,
 # and its check composes it with the CRs before it and compares the committed diff too (D57)
 s_change_requests() {
-for c in web_wallet:0 web_wallet:1 collatz_conjecture:0 web_mail:0 web_mail:1; do
+for c in web_wallet:0 web_wallet:1 collatz_conjecture:0 web_mail:0 web_mail:1 web_shop:0; do
   d=${c%:*} n=${c#*:}
   want $d || continue
   CRF=$W/pgc-ri2-domains/$d/dossier/change_requests/cr_$n/CR_${n}_REQUEST_$(printf '%s' $d | tr a-z A-Z).md
@@ -407,6 +410,23 @@ WWRUN=$(record_of "$OUT")
 check "every web_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WWCK --executions-of $EVID/$WWRUN.json"
 check "the runtime catches every web_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no web_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
+}
+
+# web_shop: a shop built to test waiting (plan 2c). Shipping listens for an order's payment and its
+# pick, and its join takes only a picked unit. An order left unpaid for an hour cancels itself through
+# a deadline path. Each standing policy is a row of the shop's own constitution
+s_web_shop() {
+OUT=$(python3 -I $T/build.py domain $SH --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds web_shop from its signed CR_0, and every run case passes, the join's deliveries among them" "^28 of 28 cases pass their run" printf '%s\n' "$OUT"
+check "web_shop is complete on all three measures" "^web_shop is complete$" printf '%s\n' "$OUT"
+check "all eight web_shop components pass their checks" "^8$" bash -c "printf '%s\n' \"\$1\" | awk '\$1 == \"check\" && \$3 ~ /^web_shop::DBCS_/ {print \$3}' | sort -u | wc -l | tr -d ' '" _ "$OUT"
+SHB=$(field binding)
+SHREL=$(field release)
+check "web_shop's release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$SHREL --fuel $FUEL
+check "shipping joins on the unit's stage: each of its two event paths takes only a picked unit (W1)" "^2$" bash -c "grep -c 'when: {carried: unit, in: \[picked\]}' $SH/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_SHIP_ORDER.yaml"
+check "an unpaid order waits an hour on cancel_order's deadline path, under a row of web_shop's constitution (D1, T3)" "^on_deadline: \{record: unit, state: ordered\}$" bash -c "grep -q '^        after: 3600$' $SH/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_CANCEL_ORDER.yaml && grep -o 'on_deadline: .*' $SH/registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_WEB_SHOP.yaml"
+check "web_shop's ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $SHL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "web_shop components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $SHL $TMP/web_shop_modules $I $(at $SNAP $G) >/dev/null && for o in $SHOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $SH/implementation/\$o/\$f $TMP/web_shop_modules/\$o/\$f || exit 1; done; done && echo same"
 }
 
 # The chain builds in a copy whose registry and proposals start empty, so the live folder's later
@@ -745,7 +765,7 @@ check "regenerates no file it did not have before" "^none$" bash -c "cd $W && fo
 # Each domain replays its scenario into the store's data folder, so its records stay on disk for
 # people to read. --live moves the last run's records aside first; --clean and scratch start empty.
 s_scenarios() {
-for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20"; do
+for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20" "web_shop:$SHB:41:30 of 30"; do
   dom=${s%%:*} rest=${s#*:} bind=${rest%%:*} rest=${rest#*:} steps=${rest%%:*} reach=${rest#*:}
   want $dom || continue
   if [ "$MODE" = --live ] && [ -d $INTO/data/$dom ]; then mkdir -p $TMP/retired_data && mv $INTO/data/$dom $TMP/retired_data/; fi
@@ -792,7 +812,7 @@ check "a manifest refuses a dossier file it does not list" "the manifest does no
 s_measures() {
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/web_shop/verification/RUN_CASES_WEB_SHOP.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
@@ -811,7 +831,7 @@ if [ "$MODE" = --clean ]; then
   clean_slate
 fi
 run s_machines "machines" always
-run s_change_requests "change requests" collatz_conjecture web_wallet web_mail
+run s_change_requests "change requests" collatz_conjecture web_wallet web_mail web_shop
 run s_platform "the platform, with one command" always
 run s_platform_lanes "platform lanes and the signed_federated genesis" platform
 run s_collatz "Collatz, with one command" collatz_conjecture
@@ -819,6 +839,7 @@ run s_address_book "address_book, with one command" address_book
 run s_book_library "book_library, with one command" book_library
 run s_web_wallet "web_wallet: the identity subdomain, then the wallet subdomain built on it" web_wallet
 run s_web_mail "web_mail: CR_0, then CR_1 and CR_2, each built on the release before it from a signed CR (D57)" web_mail
+run s_web_shop "web_shop: a shop whose orders wait for payment and ship on a join, from a signed CR_0 (plan 2c)" web_shop
 run s_collatz_event "Collatz with one operation that announces an event" collatz_conjecture
 run s_web_wallet_changes "web_wallet: a rebase, an event renamed, refused removals and the release tag" web_wallet
 run s_signed "signed_federated: signed snapshots, and a domain promoted unchanged" web_wallet
