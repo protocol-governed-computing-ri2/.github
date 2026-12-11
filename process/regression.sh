@@ -6,7 +6,7 @@
 #   bash .github/process/regression.sh --clean    delete every generated file, then rebuild it all from what people write
 #
 #   --domain <name>   run only what one domain needs, in scratch mode: platform, collatz_conjecture,
-#                     address_book, book_library, web_wallet or web_mail. The full run comes before a commit
+#                     address_book, book_library, web_wallet, web_mail or web_shop. The full run comes before a commit
 #   --verbose         print one line per check, as well as each section's totals
 #
 # Every mode builds and tests the three machine workspaces. It then builds the platform and each
@@ -39,7 +39,7 @@
 
 set -u
 MODE=scratch VERBOSE=0 ONLY=""
-DOMAINS="platform collatz_conjecture address_book book_library web_wallet web_mail"
+DOMAINS="platform collatz_conjecture address_book book_library web_wallet web_mail web_shop"
 usage() { echo "usage: regression.sh [--live | --clean] [--domain <name>] [--verbose]"; exit 2; }
 while [ $# -gt 0 ]; do
   case $1 in
@@ -74,22 +74,25 @@ WI=$WM/implementation
 WRC=$WM/verification/RUN_CASES_ADDRESS_BOOK.json
 WCR=$WM/verification/CASE_REQUESTS_ADDRESS_BOOK.md
 WMC=$W/pgc-ri2-domains/web_mail
-WML="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WMC/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_MAIL.md $WMC/dossier/DOMAIN_DECISIONS_WEB_MAIL.md"
+WML="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WMC/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_MAIL.md $WMC/dossier/DOMAIN_DECISIONS_WEB_MAIL.md"
 WMOPS="list_inbox open_message mark_message send_message"
+SH=$W/pgc-ri2-domains/web_shop
+SHL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $SH/dossier/CR_0_FULL_DOMAIN_LEDGER_WEB_SHOP.md $SH/dossier/DOMAIN_DECISIONS_WEB_SHOP.md"
+SHOPS="add_item add_unit place_order pay_order pick_order ship_order cancel_order view_unit"
 BL=$W/pgc-ri2-domains/book_library
 BLL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $BL/dossier/CR_0_FULL_DOMAIN_LEDGER_BOOK_LIBRARY.md $BL/dossier/DOMAIN_DECISIONS_BOOK_LIBRARY.md"
 BLOPS="register_book register_additional_edition register_physical_copy update_bibliographic_information retire_book_record reinstate_book_record retire_physical_copy reinstate_physical_copy retrieve_book_details search_catalog"
 WW=$W/pgc-ri2-domains/web_wallet
-WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $WW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md"
+WWL="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md $WW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md $WW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md"
 WWOPS="register_new_user accept_user reject_user list_users create_wallet"
 WOPS="sign_in add_contact view_contact list_contacts change_contact remove_contact create_group remove_group add_contact_to_group remove_contact_from_group list_groups review_activity"
 # A component's bytes must not depend on the machine. With the rust-src component installed, rustc
 # writes the standard library's local paths into a component. Map them back to /rustc/<commit>, as rustc
 # does without rust-src, so every machine builds the same component digest.
 export CARGO_TARGET_WASM32_UNKNOWN_UNKNOWN_RUSTFLAGS="--remap-path-prefix=$(cd $K && rustc --print sysroot)/lib/rustlib/src/rust=/rustc/$(cd $K && rustc -vV | awk '/commit-hash/{print $2}')"
-L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_0_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
+L="$T/../catalogs/DOMAIN_LEDGER_TEMPLATE.md dossier/CR_1_FULL_DOMAIN_LEDGER_COLLATZ_CONJECTURE.md dossier/DOMAIN_DECISIONS_COLLATZ_CONJECTURE.md"
 RC=verification/RUN_CASES_COLLATZ_CONJECTURE.json
-FUEL=100000000
+FUEL=1000000000
 PASS=0
 FAIL=0
 
@@ -98,29 +101,33 @@ SNAP=$INTO/snapshots EVID=$INTO/evidence
 mkdir -p $SNAP $EVID $TMP/serve_data
 
 LOG=$TMP/checks.log
+# the seconds since the last check ended, so a build before a check counts toward it
+LAST=$SECONDS
 SECTION=""
 FAILED=()
 # what the sections hand on; a section --domain leaves out leaves them empty
-G="" B="" P="" S="" RUN="" R1="" R2="" WBB="" WCK="" WBRUN="" BLB="" WWB="" WWR0="" WWREL="" WMB=""
+G="" B="" P="" S="" RUN="" R1="" R2="" WBB="" WCK="" WBRUN="" BLB="" WWB="" WWR0="" WWREL="" WMB="" SHB=""
 
 check() {
   local name=$1 want=$2
   shift 2
-  local out code n lines
+  local out code n lines spent
   out=$("$@" 2>&1)
   code=$?
   n=$((PASS + FAIL + 1))
+  spent=$((SECONDS - LAST))
+  LAST=$SECONDS
   printf '%s\n' "$out" > "$TMP/out/$n.txt"
   if [ $code -eq 0 ] && printf '%s\n' "$out" | grep -Eq -- "$want"; then
     PASS=$((PASS + 1))
-    printf 'ok    %s\n' "$name" >> "$LOG"
+    printf 'ok    %4ds  %s\n' $spent "$name" >> "$LOG"
     if [ $VERBOSE = 1 ]; then printf 'ok    %s\n' "$name"; fi
   else
     FAIL=$((FAIL + 1))
     FAILED+=("[$SECTION] $name")
     lines=$(printf '%s\n' "$out" | wc -l | tr -d ' ')
     {
-      printf 'FAIL  %s\n' "$name"
+      printf 'FAIL  %4ds  %s\n' $spent "$name"
       printf '      exit %s, and wanted a line matching: %s\n' "$code" "$want"
       printf '      command: %s\n' "$(printf '%s ' "$@" | cut -c1-600)"
       printf '      output, %s lines (all of them in %s):\n' "$lines" "$TMP/out/$n.txt"
@@ -170,7 +177,7 @@ field() { own | awk -v k="$1" '$1 == k {print $2}'; }
 
 
 
-GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json pgc-ri2-domains/web_wallet/registry pgc-ri2-domains/web_wallet/construction_proposals pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json pgc-ri2-domains/web_wallet/verification/DERIVATION_WEB_WALLET.json"
+GENERATED="pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/PLATFORM_PROFILE/PPNP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLACEMENT/PBPL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/SCHEDULING/PBSC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/STATE_AND_STORAGE/PBST_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/RECOVERY/PBRC_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/INTERACTION_BINDING/PBBD_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/BUDGET/PBBG_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/DEBUG_LOG/PBDL_LOCAL_UNSIGNED.yaml pgc-ri2-platforms/platforms/local_unsigned/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/PLATFORM_PROFILE/PPNP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-policy/ENVIRONMENT_PROFILE/PPEP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLACEMENT/PBPL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/SCHEDULING/PBSC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/STATE_AND_STORAGE/PBST_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/RECOVERY/PBRC_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/EXTERNAL_EFFECTS/PBEF_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/INTERACTION_BINDING/PBBD_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/BUDGET/PBBG_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/CHANGE_AND_VERSIONING/PBUP_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/DEBUG_LOG/PBDL_SIGNED_FEDERATED.yaml pgc-ri2-platforms/platforms/signed_federated/registry/platform-behavior/READ_OPERATION pgc-ri2-platforms/platforms/signed_federated/construction_proposals pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds pgc-ri2-platforms/platforms/local_unsigned/construction_proposals pgc-ri2-domains/collatz_conjecture/registry pgc-ri2-domains/collatz_conjecture/construction_proposals pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json pgc-ri2-domains/collatz_conjecture/verification/DERIVATION_COLLATZ_CONJECTURE.json pgc-ri2-domains/address_book/registry pgc-ri2-domains/address_book/construction_proposals pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json pgc-ri2-domains/address_book/verification/DERIVATION_ADDRESS_BOOK.json pgc-ri2-domains/book_library/registry pgc-ri2-domains/book_library/construction_proposals pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json pgc-ri2-domains/book_library/verification/DERIVATION_BOOK_LIBRARY.json pgc-ri2-domains/web_mail/registry pgc-ri2-domains/web_mail/construction_proposals pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json pgc-ri2-domains/web_mail/verification/DERIVATION_WEB_MAIL.json pgc-ri2-domains/web_wallet/registry pgc-ri2-domains/web_wallet/construction_proposals pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json pgc-ri2-domains/web_wallet/verification/DERIVATION_WEB_WALLET.json pgc-ri2-domains/web_shop/registry pgc-ri2-domains/web_shop/construction_proposals pgc-ri2-domains/web_shop/verification/RUN_CASES_WEB_SHOP.json pgc-ri2-domains/web_shop/verification/DERIVATION_WEB_SHOP.json"
 
 
 
@@ -194,7 +201,7 @@ s_machines() {
   fi
 check "snapshot crates build and test" "test result: ok" bash -c "cd $W/pgc-ri2-snapshot && cargo build --release -q && cargo test --release -q"
 check "construction builds and tests" "test result: ok" bash -c "cd $W/pgc-ri2-construction && cargo build --release -q && cargo test --release -q"
-check "execution builds and tests" "37 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
+check "execution builds and tests" "41 passed" bash -c "cd $W/pgc-ri2-execution && cargo build --release -q && cargo test --release -q"
 check "the mail client passes its tests against the stand-in" "12 passed" bash -c "cd $W/pgc-ri2-execution && cargo test --release -q -p pgc-ri2-mail"
 }
 
@@ -202,7 +209,7 @@ check "the mail client passes its tests against the stand-in" "12 passed" bash -
 # ledger, decision log and case requests with a fresh projection. A later CR holds only its change,
 # and its check composes it with the CRs before it and compares the committed diff too (D57)
 s_change_requests() {
-for c in web_wallet:0 web_wallet:1 collatz_conjecture:0 web_mail:0 web_mail:1; do
+for c in web_wallet:0 web_wallet:1 collatz_conjecture:0 web_mail:0 web_mail:1 web_shop:0; do
   d=${c%:*} n=${c#*:}
   want $d || continue
   CRF=$W/pgc-ri2-domains/$d/dossier/change_requests/cr_$n/CR_${n}_REQUEST_$(printf '%s' $d | tr a-z A-Z).md
@@ -226,9 +233,9 @@ s_platform_lanes() {
 check "one command builds signed_federated, a second profile on the same template" "^genesis " bash -c "python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W --into $TMP/build_federated"
 check "the store commits whole or not at all, and replays the same" "7 of 7 store checks pass" $X/check-store $PR/target/wasm32-unknown-unknown/release/platform_store_records.wasm --fuel $FUEL
 cd $PL
-check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
+check "platform lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py dossier/seeds/SEED_POLICY_LOCAL_UNSIGNED.yaml dossier/seeds/SEED_BEHAVIOR_LOCAL_UNSIGNED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/lanes $W/pgc-ri2-platforms/registry >/dev/null && cd $TMP/lanes && for f in */*/*.yaml; do cmp -s \$f $PL/registry/\$f || exit 1; done && echo same"
 F=$W/pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
-check "signed_federated's lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes >/dev/null && cd $TMP/federated_lanes && for f in */*/*.yaml; do cmp -s \$f $W/pgc-ri2-platforms/platforms/signed_federated/registry/\$f || exit 1; done && echo same"
+check "signed_federated's lanes regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/seeds_to_platform_lanes.py $F/SEED_POLICY_SIGNED_FEDERATED.yaml $F/SEED_BEHAVIOR_SIGNED_FEDERATED.yaml $T/../catalogs/PLATFORM_LANE_MAP.md $TMP/federated_lanes $W/pgc-ri2-platforms/registry >/dev/null && cd $TMP/federated_lanes && for f in */*/*.yaml; do cmp -s \$f $W/pgc-ri2-platforms/platforms/signed_federated/registry/\$f || exit 1; done && echo same"
 for sys in local_unsigned signed_federated; do
   S=$W/pgc-ri2-platforms/platforms/$sys/dossier/seeds; U=$(printf '%s' $sys | tr a-z A-Z)
   check "the lane map writes only what the kind contracts admit, for $sys" "^0 findings " python3 -I $T/lanes/check_lane_map.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md $T/../catalogs/PLATFORM_LANE_MAP.md $S/SEED_POLICY_$U.yaml $S/SEED_BEHAVIOR_$U.yaml $W/pgc-ri2-platforms/registry/platform-policy/*/*.md $(find $W/pgc-ri2-platforms/platforms/$sys/registry -name '*.md' | sort)
@@ -239,16 +246,31 @@ check "the lane map check refuses a map that writes the interaction binding with
 }
 
 s_collatz() {
-OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
-check "one command builds Collatz to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
+# the first release builds from a copy whose registry and proposals start empty, and CR_1, which adds
+# the event's meaning, builds on it in the domain folder
+CZC=$TMP/first_release/collatz_conjecture
+mkdir -p $CZC/registry $CZC/construction_proposals
+rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZC/
+OUT=$(python3 -I $T/build.py domain $CZC --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds Collatz's first release to an executable snapshot" "^executable snapshot " printf '%s\n' "$OUT"
 check "the Collatz build seals on the same genesis" "^genesis $G$" printf '%s\n' "$OUT"
 check "Collatz passes every run case end to end" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
 check "Collatz is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
 check "inspector cases: a reader needs standing, and every read leaves a record" "16 cases, 0 failed" python3 -I $T/tests/inspector_cases.py $I $(at $SNAP $G) $W/pgc-ri2-platforms/registry
-P=$(field policy) S=$(field behavior) B=$(field binding) RUN=$(field run)
-R1=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
-R2=$(printf '%s\n' "$OUT" | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
-check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$(field release) --fuel $FUEL
+P=$(field policy) CZR0=$(field release)
+check "the Collatz package reruns every case from an empty folder, its planted component with it" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$CZR0 --fuel $FUEL
+# CR_1 changes no policy, so the proposal that sealed the policy is the first release's
+mkdir -p $D/construction_proposals && cp $CZC/construction_proposals/COLLATZ_CONJECTURE_POLICY.yaml $D/construction_proposals/
+OUT=$(python3 -I $T/build.py domain $D --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $D/dossier/CR_1_DIFF_COLLATZ_CONJECTURE.md --predecessor $TMP/releases/$CZR0 2>&1)
+check "Collatz CR_1 changes no policy and one behavior artifact, the event" "^4\. the behavior changes 1 artifacts$" bash -c "printf '%s\n' \"\$1\" | grep -q '^3\. the policy changes 0 artifacts$' && printf '%s\n' \"\$1\"" _ "$OUT"
+check "Collatz CR_1 passes every run case" "^24 of 24 cases pass their run" printf '%s\n' "$OUT"
+check "Collatz CR_1 is complete on all three measures" "^collatz_conjecture is complete$" printf '%s\n' "$OUT"
+check "Collatz CR_1 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "the event states the fact it reports" "^  meaning: " cat $D/registry/domain-behavior/DOMAIN_EVENT/DBEV_SEQUENCE_COMPUTED.yaml
+S=$(field behavior) B=$(field binding) RUN=$(field run)
+R1=$(own | awk '$1 == "check" && $3 ~ /DBCT_WORK_OUT_THE_SEQUENCE/ {print $2}')
+R2=$(own | awk '$1 == "check" && $3 ~ /DBCS_APPEND_THE_RUN/ {print $2}')
+check "Collatz CR_1's release names the first as its predecessor" "^$CZR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$(field release)/release.json
 check "the Collatz binding holds each component it binds as a component leaf" "^6$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]+'/root.json')); print(sum(1 for m in r['members'] for p in m['parts'] for l in p['leaves'] if l['type']=='component'))" $(at $SNAP $B)
 check "the runtime takes no component store: components come only from the snapshot" "is not a flag of run" bash -c "$X/run $(at $SNAP $B) collatz.sequence --caller x --components $W/component_cache --data $TMP/x --evidence $TMP/x --fuel 1 start=7 2>&1 || true"
 }
@@ -303,9 +325,16 @@ check "book_library is complete on all three measures" "^book_library is complet
 check "each book_library component passes its checks" "^10$" bash -c "printf '%s\n' \"\$1\" | grep -c '^check [0-9a-f]* book_library::DBCS_'" _ "$OUT"
 BLB=$(field binding)
 BLREL=$(field release)
+BLP=$(field policy)
+check "book_library behavior defects: an event names its subject (V1), carries typed records its workflow changes (V2), only fields its record types declare (V3), a workflow types its record inputs (I1) and names the record it changes (K10), each ingress path is one command or one event and fills its intent (T1), an event path takes only what its event carries (T2), and a row of its own constitution authorizes it (T3), an event finds its record through the key (C1), a join waits on a state the record can reach (W1), and a deadline waits in a state it can leave (D1)" "24 cases, 0 failed" bash -c "cd $BL && python3 -I $T/tests/change_cases.py $CB registry $SNAP $BLP verification/defects/BEHAVIOR_DEFECTS.json"
+br() { op=$1; shift; $X/run $(at $SNAP $BLB) $op --caller ruth --data $TMP/corrected --evidence $TMP/corrected_evidence --fuel $FUEL "$@"; }
+br book_library.register_book title=Dune author="Frank Herbert" publication_year=1965 subject="science fiction" barcode=B-9 >/dev/null 2>&1
+br book_library.update_bibliographic_information book=1 title="Dune Messiah" author="Frank Herbert" publication_year=1969 subject="science fiction" >/dev/null 2>&1
+check "an announced event copies the field its event carries, as it stands at commit" '"fields":\{"title":"Dune Messiah"\}' cat $TMP/corrected/book_library/records.json
+check "the log's events carry the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $TMP/corrected/book_library/records.json book_library $BLB $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
 BLCK=$(printf '%s\n' "$OUT" | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "the book_library release package verifies, runs from an empty folder, traces each artifact and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$BLREL --fuel $FUEL
-check "book_library ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "book_library ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $BLL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library ledger defects: lookups, filters, links, sameness, events and a masked refusal (K8), and their lookalikes" "20 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $BLL $BL/verification/defects/LEDGER_DEFECTS.json --laws $T/../catalogs/DOMAIN_LEDGER_LAWS.md
 check "book_library components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $BLL $TMP/book_library_modules $I $(at $SNAP $G) >/dev/null && for o in $BLOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $BL/implementation/\$o/\$f $TMP/book_library_modules/\$o/\$f || exit 1; done; done && echo same"
 check "book_library run cases regenerate unchanged" "^same$" bash -c "cd $BL && python3 -I $T/lanes/ledger_to_run_cases.py $BLL registry $TMP/book_library_run_cases.json --requests verification/CASE_REQUESTS_BOOK_LIBRARY.md >/dev/null && cmp -s $TMP/book_library_run_cases.json verification/RUN_CASES_BOOK_LIBRARY.json && echo same"
@@ -354,9 +383,18 @@ WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
 check "web_wallet CR_1's release names the first as its predecessor" "^$WWR0$" python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['predecessor'])" $TMP/releases/$WWREL/release.json
 check "web_wallet's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WWREL --fuel $FUEL
 check "the inspector renders each artifact's reading view from the release, as the authoring tool writes it, and the package holds none (D63)" "^[0-9]+ views, 0 failed$" python3 -I $T/tests/view_cases.py $I $TMP/releases/$WWREL
-check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/component_cache WEB_WALLET_POLICY registry/domain-policy/SUBDOMAIN/DPSD_WALLET.yaml "the Ethereum accounts of the users the compliance officer accepted" "the Ethereum accounts of accepted users"
-check "web_wallet's ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
-check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, and their lookalikes" "13 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
+# CR_2: an accepted user who gave a public key gets a wallet at once, through an event path (plan 2b)
+OUT=$(python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $INTO --package $TMP/releases --change $WW/dossier/CR_2_DIFF_WEB_WALLET.md --predecessor $TMP/releases/$WWREL 2>&1)
+check "web_wallet CR_2 lets an accepted user's wallet open at once, and passes every run case, old and new" "^38 of 38 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet CR_2 is complete on all three measures" "^web_wallet is complete$" printf '%s\n' "$OUT"
+check "web_wallet CR_2 equals its full ledger built from scratch, apart from the chain" "^7\. from scratch: the same executable snapshot, apart from the chain$" printf '%s\n' "$OUT"
+check "create_wallet starts on user accepted, under a standing policy of web_wallet's constitution (T3)" "^authorized_by: \{constitution: web_wallet::DPCN_WEB_WALLET, requirement: WW-[0-9]+\}$" bash -c "grep -o 'authorized_by: .*' $WW/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_CREATE_WALLET.yaml"
+WWB=$(field binding)
+WWREL=$(field release)
+WWCK=$(own | awk -v e=$EVID '$1 == "check" {printf "%s/%s.json ", e, $2}')
+check "construction seals one successor in web_wallet's chain, and refuses a second head" "2 cases, 0 failed" python3 -I $T/tests/head_cases.py $CB $WW $SNAP $W/component_cache WEB_WALLET_POLICY registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_WEB_WALLET.yaml "needs nothing more to hold a wallet" "may hold a wallet at once"
+check "web_wallet's ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $WWL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "web_wallet ledger defects: computations, finds across subdomains, links, unique fields, patterns, the event paths and joins of O-6, the key an event fills (C1), the deadlines of O-7, and their lookalikes" "32 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WWL $WW/verification/defects/LEDGER_DEFECTS.json
 check "web_wallet components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WWL $TMP/web_wallet_modules $I $(at $SNAP $G) >/dev/null && for o in $WWOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WW/implementation/\$o/\$f $TMP/web_wallet_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_wallet run cases regenerate unchanged" "^same$" bash -c "cd $WW && python3 -I $T/lanes/ledger_to_run_cases.py $WWL registry $TMP/web_wallet_run_cases.json --requests verification/CASE_REQUESTS_WEB_WALLET.md >/dev/null && cmp -s $TMP/web_wallet_run_cases.json verification/RUN_CASES_WEB_WALLET.json && echo same"
 WPL2=""
@@ -367,11 +405,28 @@ for f in $WW/verification/defects/PLANTED_*.json; do
   WPL2="$WPL2 --planted $f $TMP/ww_$N/$M/target/wasm32-unknown-unknown/release/web_wallet_$M.wasm"
 done
 OUT=$(cd $WW && $X/run-cases $(at $SNAP $WWB) verification/RUN_CASES_WEB_WALLET.json --evidence $EVID --fuel $FUEL $WPL2 2>&1)
-check "web_wallet run cases pass with its planted components beside them" "35 of 35 cases pass" printf '%s\n' "$OUT"
+check "web_wallet run cases pass with its planted components beside them" "38 of 38 cases pass" printf '%s\n' "$OUT"
 WWRUN=$(record_of "$OUT")
 check "every web_wallet check record and run record fits the shape" " 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $WWCK --executions-of $EVID/$WWRUN.json"
 check "the runtime catches every web_wallet planted defect" "^3$" bash -c "printf '%s\n' \"\$1\" | grep -c '^ok   the planted defect'" _ "$OUT"
 check "no web_wallet planted defect passes" "^0$" bash -c "printf '%s\n' \"\$1\" | grep -c '^FAIL the planted defect' || true" _ "$OUT"
+}
+
+# web_shop: a shop built to test waiting (plan 2c). Shipping listens for an order's payment and its
+# pick, and its join takes only a picked unit. An order left unpaid for an hour cancels itself through
+# a deadline path. Each standing policy is a row of the shop's own constitution
+s_web_shop() {
+OUT=$(python3 -I $T/build.py domain $SH --platform $PL --workspace $W --into $INTO --package $TMP/releases 2>&1)
+check "one command builds web_shop from its signed CR_0, and every run case passes, the join's deliveries among them" "^28 of 28 cases pass their run" printf '%s\n' "$OUT"
+check "web_shop is complete on all three measures" "^web_shop is complete$" printf '%s\n' "$OUT"
+check "all eight web_shop components pass their checks" "^8$" bash -c "printf '%s\n' \"\$1\" | awk '\$1 == \"check\" && \$3 ~ /^web_shop::DBCS_/ {print \$3}' | sort -u | wc -l | tr -d ' '" _ "$OUT"
+SHB=$(field binding)
+SHREL=$(field release)
+check "web_shop's release verifies, runs from an empty folder and refuses each altered member" "16 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$SHREL --fuel $FUEL
+check "shipping joins on the unit's stage: each of its two event paths takes only a picked unit (W1)" "^2$" bash -c "grep -c 'when: {carried: unit, in: \[picked\]}' $SH/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_SHIP_ORDER.yaml"
+check "an unpaid order waits an hour on cancel_order's deadline path, under a row of web_shop's constitution (D1, T3)" "^on_deadline: \{record: unit, state: ordered\}$" bash -c "grep -q '^        after: 3600$' $SH/registry/domain-behavior/TRANSPORT_INGRESS/DBTI_CANCEL_ORDER.yaml && grep -o 'on_deadline: .*' $SH/registry/domain-policy/DOMAIN_CONSTITUTION/DPCN_WEB_SHOP.yaml"
+check "web_shop's ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $SHL --laws $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_OBJECT_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_LINK_TYPE.md $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_WORKFLOW.md $T/../catalogs/DOMAIN_LEDGER_LAWS.md
+check "web_shop components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $SHL $TMP/web_shop_modules $I $(at $SNAP $G) >/dev/null && for o in $SHOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $SH/implementation/\$o/\$f $TMP/web_shop_modules/\$o/\$f || exit 1; done; done && echo same"
 }
 
 # The chain builds in a copy whose registry and proposals start empty, so the live folder's later
@@ -388,7 +443,7 @@ check "one command builds web_mail's first release, list inbox" "^9 of 9 cases p
 check "web_mail's first release is complete on all three measures" "^web_mail is complete$" printf '%s\n' "$OUT"
 WMREL=$(field release)
 check "a second build reproduces the release identity" "^same$" bash -c "mkdir -p $TMP/again && python3 -I $T/build.py domain $WMC0 --platform $PL --workspace $W --into $TMP/again --package $TMP/releases_again 2>&1 | grep -qx 'release $WMREL' && echo same"
-for c in "1:open, mark and send a message:34"; do
+for c in "1:open, mark and send a message:34" "2:each event states its meaning:34"; do
   n=${c%%:*} rest=${c#*:} what=${rest%:*} cases=${rest##*:}
   SCR=""
   [ $n = 1 ] && SCR="--scratch $TMP/web_mail_scratch"
@@ -407,8 +462,8 @@ WMB=$(field binding)
 check "web_mail's release chain verifies, and refuses a past release altered or left out" "18 cases, 0 failed" python3 -I $T/tests/release_cases.py $I $X/run-cases $TMP/releases/$WMREL --fuel $FUEL
 # the behavior defects judge against the policy the from-scratch build sealed on the genesis
 WMSP=$(printf '%s\n' "$OUT" | awk '/ from scratch, from /{on=1} on && $1 == "policy" {print $2; exit}')
-check "web_mail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, each name mirrors its reference (N1), each workflow owns its contracts, and announces one event (E1)" "10 cases, 0 failed" bash -c "cd $WMC && python3 -I $T/tests/change_cases.py $CB registry $TMP/web_mail_scratch/store/snapshots $WMSP verification/defects/BEHAVIOR_DEFECTS.json"
-check "web_mail ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WML
+check "web_mail behavior defects: each side effect asks what its door declares, reads the domain secret exactly when it imports keyed_hash, each name mirrors its reference (N1), each workflow owns its contracts, announces one event (E1), and runs at least one rule in each check step (K9)" "11 cases, 0 failed" bash -c "cd $WMC && python3 -I $T/tests/change_cases.py $CB registry $TMP/web_mail_scratch/store/snapshots $WMSP verification/defects/BEHAVIOR_DEFECTS.json"
+check "web_mail ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $WML
 check "web_mail components regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_components.py $WML $TMP/web_mail_modules $I $(at $SNAP $G) >/dev/null && for o in $WMOPS; do for f in Cargo.toml rust-toolchain.toml src/lib.rs; do cmp -s $WMC/implementation/\$o/\$f $TMP/web_mail_modules/\$o/\$f || exit 1; done; done && echo same"
 check "web_mail run cases regenerate unchanged" "^same$" bash -c "cd $WMC && python3 -I $T/lanes/ledger_to_run_cases.py $WML registry $TMP/web_mail_run_cases.json >/dev/null && cmp -s $TMP/web_mail_run_cases.json verification/RUN_CASES_WEB_MAIL.json && echo same"
 check "a web_mail list reads the inbox through the observing door" '"serves":"observe_external"' \
@@ -460,12 +515,12 @@ check "rebase points web_wallet CR_1 at its predecessor release, and changes not
 RW=$TMP/removal/web_wallet RWI=$TMP/ww_removal_into
 mkdir -p $RW $RWI && cp -R $SNAP $EVID $RWI/
 rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $WW/registry $WW/construction_proposals $RW/
-python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; print(ledger.questions(Path(sys.argv[2]))['O-4']['raw'].replace('event: user rejected', 'event: user turned down').rstrip())" $T/lib $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_renamed.yaml
+python3 -I -c "import sys; sys.path.insert(0, sys.argv[1]); import ledger; from pathlib import Path; print(ledger.questions(Path(sys.argv[2]))['O-4']['raw'].replace('event: user rejected', 'event: user turned down').rstrip())" $T/lib $RW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md > $TMP/ww_renamed.yaml
 WWH1=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'])" $TMP/releases/$WWREL/release.json)
-python3 -I $T/tests/answer.py diff $RW/dossier/CR_1_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_renamed.yaml RENAMED_REJECTION $WWH1 >/dev/null
-OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_2_DIFF_RENAMED_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
+python3 -I $T/tests/answer.py diff $RW/dossier/CR_2_FULL_DOMAIN_LEDGER_WEB_WALLET.md $RW/dossier/DOMAIN_DECISIONS_WEB_WALLET.md O-4 $TMP/ww_renamed.yaml RENAMED_REJECTION $WWH1 >/dev/null
+OUT=$(python3 -I $T/build.py domain $RW --platform $PL --workspace $W --into $RWI --package $TMP/releases --change $RW/dossier/CR_3_DIFF_RENAMED_REJECTION.md --predecessor $TMP/releases/$WWREL 2>&1)
 check "a web_wallet change request renames an event: it adds the new event, points the workflow at it, and removes the old one" "^4. the behavior changes 2 artifacts and removes 1$" printf '%s\n' "$OUT"
-check "web_wallet's release after the rename passes every run case" "^35 of 35 cases pass their run" printf '%s\n' "$OUT"
+check "web_wallet's release after the rename passes every run case" "^38 of 38 cases pass their run" printf '%s\n' "$OUT"
 check "web_wallet's release after the rename is complete" "^web_wallet is complete$" printf '%s\n' "$OUT"
 WWR2=$(field release)
 check "web_wallet's release after the rename verifies down its chain, and lists the removed event as changed" "^verified web_wallet::DBEV_USER_REJECTED$" bash -c "$I --release $TMP/releases/$WWR2 >/dev/null && python3 -I -c \"import json,sys; r=json.load(open(sys.argv[1])); print('verified', next(c for c in r['changed'] if c.endswith('DBEV_USER_REJECTED')))\" $TMP/releases/$WWR2/release.json"
@@ -473,10 +528,10 @@ WWH2=$(python3 -I -c "import json,sys; print(json.load(open(sys.argv[1]))['head'
 mkdir -p $TMP/ww_removes
 for case in "an event a workflow still announces|web_wallet::DBEV_USER_ACCEPTED|matches no identity" "a platform artifact|platform::PPKC_WORKFLOW|may not remove" "an artifact the baseline lacks|web_wallet::DBEV_NEVER_THERE|does not hold"; do
   IFS='|' read -r what gone says <<< "$case"
-  printf 'proposal: REMOVE\nname: web_wallet.2@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $WWH2 $gone > $TMP/ww_removes/P.yaml
+  printf 'proposal: REMOVE\nname: web_wallet.3@local_unsigned.0\nbaseline: %s\nproposed_by: domain_designer\nclosure:\n  claimed_profile: platform::PPNP_LOCAL_UNSIGNED\n  policy: []\ncandidates: []\nremoves:\n  - %s\n' $WWH2 $gone > $TMP/ww_removes/P.yaml
   check "construction refuses to remove from web_wallet $what" "$says" bash -c "cd $TMP/ww_removes && $CB P.yaml --snapshots $RWI/snapshots --evidence $TMP/ww_removes/evidence; true"
 done
-check "web_wallet's release identity is published as a signed tag the owner makes" "tag -s release/web_wallet/cr-2 " python3 -I $T/release/package_to_tag.py $TMP/releases/$WWR2 $W/pgc-ri2-domains
+check "web_wallet's release identity is published as a signed tag the owner makes" "tag -s release/web_wallet/cr-3 " python3 -I $T/release/package_to_tag.py $TMP/releases/$WWR2 $W/pgc-ri2-domains
 }
 
 s_signed() {
@@ -504,12 +559,58 @@ rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
 check "a domain that needs a capability the platform lacks is refused before anything runs" "imports mutate_external, and 0 platform capabilities serve it" bash -c "python3 -I $T/build.py domain $CZ --platform $SF --workspace $W --into $TMP/signed_collatz 2>&1; true"
 }
 
+# The listener (plan 2b, paper 04 sections 5 to 7). web_wallet's CR_2 lets accepting a user who
+# gave a public key open the user's wallet at once: user accepted starts create_wallet through an
+# event path, under a standing policy of web_wallet's constitution. The proving case runs the chain
+# end to end, survives a replay and a repeat delivery, parks a delivery that stops and releases it,
+# and names each authority in the run records.
+s_listener() {
+K1=79BE667EF9DCBBAC55A06295CE870B07029BFCDB2DCE28D959F2815B16F81798483ADA7726A3C4655DA4FBFC0E1108A8FD17B448A68554199C47D08FFB10D4B8
+K2=C6047F9441ED7D6D3045406E95C07CD85C778E4B8CEF3CA7ABAC09B95C709EE51AE168FEA63DC339A3C58419466CEAEEF7F632653266D0E1236431A950CFE52A
+LD=$TMP/listener_data LE=$TMP/listener_evidence
+mkdir -p $LD/platform/secrets && cp $INTO/data/platform/secrets/web_wallet.secret $LD/platform/secrets/
+lrun() { d=$1; shift; $X/run $(at $SNAP $WWB) "$@" --data $d --evidence $LE; }
+reg() { lrun $1 web_wallet.register_new_user --caller visitor --fuel $FUEL first_name=$2 last_name=$3 email_address=$4 public_key=$5 | awk '$1 == "id:" {print $2}'; }
+ADA=$(reg $LD Ada Lovelace ada@example.com $K2)
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$ADA "grounds=Documents checked" 2>&1)
+check "accepting a user who gave a public key starts create_wallet, which opens the wallet" "^web_wallet.create_wallet: wallet_created \(accepted\)$" bash -c "printf '%s\n' \"\$1\" | grep -q '^delivered an event to web_wallet::DBWF_CREATE_WALLET$' && printf '%s\n' \"\$1\"" _ "$OUT"
+DREC=$(printf '%s\n' "$OUT" | awk '$1 == "record" {r=$2} END {print r}')
+check "the delivered run's record names its trigger, the event that caused it, and the standing policy that authorized it" "^event [0-9a-f]{64} web_wallet::DPCN_WEB_WALLET#WW-[0-9]+ holds$" python3 -I -c "import json,sys; r=json.load(open(sys.argv[1]))['determinative']; pol=[(x['rule'], x['result']) for x in r['results'] if '#WW-' in x['rule']]; print(r['trigger'], r['cause'], *pol[0])" $LE/$DREC.json
+EVA=$(python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); print([e['event_id'] for x in s['log'] for e in x.get('announced', []) if e['event'].endswith('DBEV_USER_ACCEPTED')][0])" $LD/web_wallet/records.json)
+check "the wallet's event names the acceptance as its cause, and keeps its correlation" "^caused by the acceptance$" python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); ev=[e for x in s['log'] for e in x.get('announced', [])]; a=[e for e in ev if e['event'].endswith('USER_ACCEPTED')][0]; w=[e for e in ev if e['event'].endswith('WALLET_CREATED')][0]; print('caused by the acceptance' if (w['trigger'], w['causation_id'], w['correlation_id']) == ('event', a['event_id'], a['correlation_id']) else w)" $LD/web_wallet/records.json
+cp $LD/web_wallet/records.json $TMP/listener_after_ada.json
+check "a repeat delivery of the acceptance is dropped by its delivery key, and a delivery record says so" "^dropped 1 repeats of $EVA$" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL --again $EVA
+check "the repeat changes no record" "^same records$" python3 -I -c "import json,sys; a, b = (json.load(open(f))['records'] for f in sys.argv[1:]); print('same records' if a == b else 'changed')" $TMP/listener_after_ada.json $LD/web_wallet/records.json
+check "the listener owes nothing more" "^0 deliveries$" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL
+# a replay from an empty data folder gives the same records
+LR=$TMP/listener_replay
+mkdir -p $LR/platform/secrets && cp $INTO/data/platform/secrets/web_wallet.secret $LR/platform/secrets/
+ADA2=$(reg $LR Ada Lovelace ada@example.com $K2)
+lrun $LR web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$ADA2 "grounds=Documents checked" >/dev/null 2>&1
+check "a replay from an empty data folder gives the same records, the wallet among them" "^same records, 1 account$" python3 -I -c "import json,sys; a, b = (json.load(open(f))['records'] for f in sys.argv[1:]); print(f\"same records, {len(a.get('eth_account', {}))} account\" if a == b else 'changed')" $TMP/listener_after_ada.json $LR/web_wallet/records.json
+# a delivery that stops parks on its first attempt (C15-2), and the operator's release delivers it
+GRACE=$(reg $LD Grace Hopper grace@example.com $K1)
+# a ceiling one below create_wallet's base runs the acceptance and stops the delivered run
+CEIL=$(( $(grep -m1 '^  base:' $WW/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_CREATE_WALLET.yaml | awk '{print $2}') - 1 ))
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $CEIL user=$GRACE "grounds=Documents checked" 2>&1)
+check "a delivery whose step needs more fuel than the node allows stops, and the acceptance stands" "^web_wallet.accept_user: user_accepted" bash -c "printf '%s\n' \"\$1\" | grep -q '^stopped, a closure failure' && printf '%s\n' \"\$1\"" _ "$OUT"
+PARKED=$(python3 -I -c "import json,sys; print(' '.join(p['event_id'] for p in json.load(open(sys.argv[1]))['listener']['parked']))" $LD/web_wallet/records.json)
+check "the stopped delivery parks, and the listener owes nothing until the operator acts" "^0 deliveries$" bash -c "[ -n '$PARKED' ] && $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL"
+check "the operator's release delivers the parked event, and opens the wallet" "^delivered to web_wallet::DBWF_CREATE_WALLET: wallet_created" $X/deliver $(at $SNAP $WWB) web_wallet --data $LD --evidence $LE --fuel $FUEL --release $PARKED
+# a user who gave no key: the standing policy refuses, and the refusal completes the delivery
+LIN=$(reg $LD Linus Pauling linus@example.com "")
+OUT=$(lrun $LD web_wallet.accept_user --caller "compliance officer" --fuel $FUEL user=$LIN "grounds=Documents checked" 2>&1)
+check "the standing policy refuses to open a wallet for a user who gave no key" "^refused by web_wallet::DPCN_WEB_WALLET#WW-[0-9]+: The user gave no public key, so the wallet waits for the user\.$" printf '%s\n' "$OUT"
+check "every delivery is settled: three completed, one parked then released, one repeat dropped" "^completed 3, parked 1, released 1, repeat_dropped 1; cursor at the end$" python3 -I -c "import json,sys; s=json.load(open(sys.argv[1])); l=s['listener']; c={}; [c.__setitem__(d['outcome'], c.get(d['outcome'], 0) + 1) for d in l['deliveries']]; print(', '.join(f'{k} {c[k]}' for k in sorted(c)) + ('; cursor at the end' if list(l['cursors'].values()) == [len(s['log'])] and not l['parked'] else '; ' + str(l)))" $LD/web_wallet/records.json
+check "every event's envelope holds, each event's cause is the event before it, and the listener's part names only what the trail holds" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $LD/web_wallet/records.json web_wallet $WWB $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
+}
+
 s_platform_checks() {
 cd $PL
 GP=construction_proposals/GENESIS_LOCAL_UNSIGNED.yaml
 C=verification/defects
 check "check_lanes refuses nothing" " 0 refused" python3 -I $T/lanes/check_lanes.py $GP
-check "parity" "82 cases, 0 failed" python3 -I $T/evidence/check_parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
+check "parity" "84 cases, 0 failed" python3 -I $T/evidence/check_parity.py $CB registry:../../registry $GP $C/PARITY_CASES.json
 check "baseline cases" "15 cases, 0 failed" python3 -I $T/tests/baseline_cases.py $CB registry:../../registry $GP $C/BASELINE_CASES.json --components $W/component_cache
 check "construction cases: what holds by construction's own code" "12 cases, 0 failed" python3 -I $T/tests/construction_cases.py $CB $GP --components $W/component_cache
 check "every refusal row can refuse: each condition has a planted defect (TR-3a)" "^36 of 36 conditions have a planted defect" python3 -I $T/tests/refusal_coverage.py $W/pgc-ri2-platforms/registry/platform-policy/PLATFORM_CONSTITUTION $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/PPKC_KIND_CONTRACT.md --defects $W/pgc-ri2-platforms/platforms/*/verification/defects/*.json $W/pgc-ri2-domains/*/verification/defects/*.json
@@ -525,11 +626,12 @@ for c in ../../registry/platform-policy/PLATFORM_CONSTITUTION/*.md; do
   p=$(grep -m1 '^  restates:' $c | awk '{print $2}')
   check "rows of $(basename $c .md)" "." python3 -I $T/lanes/check_rows.py $c $SPEC/${p}_*.md --view views/$(basename $c)
 done
-check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 82 artifacts with prose" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
+check "reading views from the machine blocks; no prose names what its block lacks" "^0 of 83 artifacts with prose" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
 check "no kind contract writes out a part its block gives" "^0 parts restate what their block gives" python3 -I $T/lanes/draw_reading_views.py views/blocks $GP --compare
 for d in collatz_conjecture address_book web_mail; do
   check "reading views of $d" "^wrote [0-9]+ views" bash -c "cd $W/pgc-ri2-domains/$d && python3 -I $T/lanes/draw_reading_views.py views construction_proposals/*_POLICY.yaml construction_proposals/*_BEHAVIOR.yaml construction_proposals/*_BINDING.yaml"
 done
+check "the meta-model view draws every kind the genesis seals, as a class with its fields, references and laws" "^wrote the meta-model of 40 kinds" python3 -I $T/lanes/draw_meta_model.py $I $(at $SNAP $G) $TMP/META_MODEL.md
 for sys in local_unsigned signed_federated; do
   NAME=$(echo $sys | tr a-z A-Z)
   check "seeds of $sys regenerate unchanged" "^unchanged$" bash -c "cd $W/pgc-ri2-platforms/platforms/$sys && python3 -I $T/ledger/ledger_to_seeds.py $T/../catalogs/PLATFORM_LEDGER_TEMPLATE.md dossier/CR_0_FULL_PLATFORM_LEDGER_${NAME}.md dossier/PLATFORM_DECISIONS_${NAME}.md dossier/seeds >/dev/null && git diff --quiet -- dossier/seeds && echo unchanged"
@@ -544,6 +646,7 @@ check "case defects" "6 cases, 0 failed" python3 -I $T/tests/case_defects.py $L 
 check "run cases regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_run_cases.py $L registry $TMP/run_cases.json >/dev/null && cmp -s $TMP/run_cases.json $RC && echo same"
 check "behavior defects" "8 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $P verification/defects/BEHAVIOR_DEFECTS.json
 check "policy defects" "2 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $G verification/defects/POLICY_DEFECTS.json
+check "binding defects: each binding gives its component a base of fuel and rates of at least zero (B1)" "5 cases, 0 failed" python3 -I $T/tests/change_cases.py $CB registry $SNAP $S verification/defects/BINDING_DEFECTS.json
 check "build defects: each cause stops the build at its stage" "6 cases, 0 failed" python3 -I $T/tests/build_cases.py $D $PL $W verification/defects/BUILD_DEFECTS.json
 }
 
@@ -556,9 +659,9 @@ WR=$WM/registry/domain-policy
 WI=$WM/registry/domain-behavior/WORKFLOW
 WA="$WR/SUBDOMAIN/DPSD_ADDRESS_BOOK.yaml $WR/OBJECT_TYPE/DPOT_ACCOUNT.yaml $WR/OBJECT_TYPE/DPOT_CONTACT.yaml $WR/OBJECT_TYPE/DPOT_GROUP.yaml $WR/LINK_TYPE/DPLT_GROUP_MEMBERSHIP.yaml"
 WN="$WI/DBWF_SIGN_IN.yaml $WI/DBWF_ADD_CONTACT.yaml $WI/DBWF_VIEW_CONTACT.yaml $WI/DBWF_LIST_CONTACTS.yaml $WI/DBWF_CHANGE_CONTACT.yaml $WI/DBWF_REMOVE_CONTACT.yaml $WI/DBWF_CREATE_GROUP.yaml $WI/DBWF_REMOVE_GROUP.yaml $WI/DBWF_ADD_CONTACT_TO_GROUP.yaml $WI/DBWF_REMOVE_CONTACT_FROM_GROUP.yaml $WI/DBWF_LIST_GROUPS.yaml $WI/DBWF_REVIEW_ACTIVITY.yaml"
-check "address_book ledger checks clean under its laws" "25 of 25 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
-check "address_book law breaches stop at the ledger, one event per operation (E1) among them" "22 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
-check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
+check "address_book ledger checks clean under its laws" "27 of 27 questions answered" python3 -I $T/ledger/check_ledger.py check $WL --laws $KS $LL
+check "address_book law breaches stop at the ledger, one event per operation (E1) and an event that would start an operation finding the caller's account among them" "23 cases, 0 failed" python3 -I $T/tests/ledger_cases.py $WL $WM/verification/defects/LEDGER_DEFECTS.json --laws $KS $LL
+check "address_book models regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_models.py $WL $TMP/address_book_registry $I $(at $SNAP $G) >/dev/null && for f in $WA; do cmp -s \$f $TMP/address_book_registry/domain-policy/\$(basename \$(dirname \$f))/\$(basename \$f) || exit 1; done && echo same"
 check "address_book workflows regenerate unchanged" "^same$" bash -c "python3 -I $T/lanes/ledger_to_behavior.py $WL $TMP/address_book_registry $I $(at $SNAP $G) --before-checks >/dev/null && for f in $WN; do cmp -s \$f $TMP/address_book_registry/domain-behavior/WORKFLOW/\$(basename \$f) || exit 1; done && echo same"
 check "the ledger's model view equals the artifacts' view" "^same$" bash -c "python3 -I $T/ledger/check_ledger.py view $WM/dossier/CR_0_FULL_DOMAIN_LEDGER_ADDRESS_BOOK.md > $TMP/view_ledger.json && python3 -I $T/lanes/check_models.py --view -- $WA $WN > $TMP/view_artifacts.json && cmp -s $TMP/view_ledger.json $TMP/view_artifacts.json && echo same"
 check "staged contracts, address_book models and workflow intents meet their conditions" "21 artifacts, 0 findings" python3 -I $T/lanes/check_models.py $KC -- $KS $WA $WN
@@ -575,8 +678,8 @@ mkdir -p $TMP/probe_evidence
 probe() { $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/probe_state --evidence $TMP/probe_evidence "$@" 2>&1; }
 consequence() { python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1]))["determinative"]["consequence"])' "$TMP/probe_evidence/$(record_of "$1").json"; }
 OUT=$(probe --fuel 100 start=7)
-check "an outcome its step does not route stops the run (EX-5)" "routes no budget_exhausted" printf '%s\n' "$OUT"
-check "a run stopped on an unrouted outcome records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
+check "a node whose ceiling is below a binding's base runs nothing of it (B1)" "above this node's ceiling of 100" printf '%s\n' "$OUT"
+check "a run stopped by the platform records a closure failure (EN-9)" "^refused_closure_failure$" consequence "$OUT"
 mkdir -p $TMP/no_component && cp -R $SNAP/. $TMP/no_component/ && NB=$(at $TMP/no_component $B) && rm -r $(dirname $(dirname $(dirname $NB)))/components/collatz_conjecture/DBCT_WORK_OUT_THE_SEQUENCE
 check "a snapshot that lacks a component leaf runs nothing (EX-14)" "integrity" bash -c "$X/run $NB collatz.sequence --caller 'collatz user' --data $TMP/probe_state --evidence $TMP/probe_evidence --fuel $FUEL start=7 2>&1 || true"
 OUT=$(probe --fuel $FUEL start=7 extra=1)
@@ -587,6 +690,7 @@ check "a refusal by a domain rule records refused_by_rule (EN-9)" "^refused_by_r
 K4A=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget= --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 K4B=$(record_of "$($X/run $(at $SNAP $B) collatz.sequence --caller 'collatz user' start=27 step_budget=1000 --data $TMP/probe_state --evidence $TMP/k4_evidence --fuel $FUEL)")
 check "an empty optional entry takes its declared value (K4)" "^same$" python3 -I -c 'import json, sys; c = [json.load(open(f))["determinative"]["captured_inputs"] for f in sys.argv[1:]]; print("same" if c[0] == c[1] else "differs")' $TMP/k4_evidence/$K4A.json $TMP/k4_evidence/$K4B.json
+check "an execution record names the path that started its run" '"trigger":"command"' cat $TMP/k4_evidence/$K4A.json
 check "every probe record fits the shape" "3 records, 0 misses" bash -c "cd $PL && python3 -I $T/evidence/check_records.py ../../registry $TMP/probe_evidence/*.json"
 for s in 7 27 abc; do $X/run $(at $SNAP $B) collatz.sequence --caller "collatz user" step_budget= --data $TMP/chain_state --evidence $TMP/chain_evidence --fuel $FUEL start=$s >/dev/null 2>&1; done
 check "a domain's execution records form one chain from its head (D52)" "^3 execution records chained, none missing$" python3 -I $T/evidence/check_chain.py $TMP/chain_state collatz_conjecture $TMP/chain_evidence
@@ -663,7 +767,7 @@ check "regenerates no file it did not have before" "^none$" bash -c "cd $W && fo
 # Each domain replays its scenario into the store's data folder, so its records stay on disk for
 # people to read. --live moves the last run's records aside first; --clean and scratch start empty.
 s_scenarios() {
-for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20"; do
+for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_library:$BLB:42:38 of 38" "web_wallet:$WWB:29:20 of 20" "web_shop:$SHB:41:30 of 30"; do
   dom=${s%%:*} rest=${s#*:} bind=${rest%%:*} rest=${rest#*:} steps=${rest%%:*} reach=${rest#*:}
   want $dom || continue
   if [ "$MODE" = --live ] && [ -d $INTO/data/$dom ]; then mkdir -p $TMP/retired_data && mv $INTO/data/$dom $TMP/retired_data/; fi
@@ -673,9 +777,27 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
   check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
   if [ -f $INTO/data/$dom/records.json ]; then
-    check "every record the $dom scenario keeps carries its State Atom envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind
+    check "every record the $dom scenario keeps carries its State Atom envelope, and every event its log announces the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
   fi
 done
+# a component that reads the store uses fuel in proportion to its records, so a store larger than
+# any the build measured needs more fuel than any measured run: it earns that fuel from what it reads
+if want address_book; then
+  rm -rf $TMP/overrun && cp -R $INTO/data $TMP/overrun
+  ab() { op=$1; shift; $X/run $(at $SNAP $WBB) $op --data $TMP/overrun --evidence $TMP/overrun_evidence --fuel $FUEL "$@" 2>&1; }
+  for i in $(seq 35); do ab address_book.sign_in --caller ann >/dev/null; done
+  OUT=$(ab address_book.review_activity --caller ann)
+  check "a run on a store larger than any the build measured earns the fuel it needs (B1, EX-5)" "activity_reviewed" printf '%s\n' "$OUT"
+  BASE=$(grep -m1 '^  base:' $WM/registry/domain-binding/DOMAIN_EXECUTION_RUNTIME_BINDING/DERB_REVIEW_ACTIVITY.yaml | awk '{print $2}')
+  check "the run earned more fuel than its base, from the records it read (B1)" "^earned$" python3 -I -c 'import json, sys; p = json.load(open(sys.argv[1]))["determinative"]["path"]; print("earned" if any(s.get("credit", 0) > int(sys.argv[2]) and s["fuel"] > int(sys.argv[2]) for s in p) else "not earned")' $TMP/overrun_evidence/$(record_of "$OUT").json $BASE
+fi
+# the fuel profile: a row per binding, from the execution records under the snapshot; fuel counts the
+# same on every machine, so the same evidence gives the same answer
+if want address_book; then
+  prof() { $I $(at $SNAP $WBB) --evidence $EVID --token $TOKEN platform::PBRO_PROFILE system=address_book 2>&1; }
+  check "the fuel profile gives one row per address_book binding, with its runs against the fuel they earned" "^12$" bash -c "printf '%s\n' \"\$1\" | python3 -I -c 'import json,sys; print(len([r for r in json.load(sys.stdin)[\"steps\"] if r[\"base\"] > 0]))'" _ "$(prof)"
+  check "the fuel profile gives the same answer twice from the same evidence" "^same$" bash -c "[ \"\$1\" = \"\$2\" ] && echo same" _ "$(prof)" "$(prof)"
+fi
 if want web_wallet; then
   check "a scenario refuses a store that already holds records" "already holds what earlier runs kept" bash -c "$X/run-scenario $(at $SNAP $WWB) $WW/verification/SCENARIO_WEB_WALLET.json --data $INTO/data --evidence $EVID --fuel $FUEL 2>&1; true"
 fi
@@ -693,10 +815,17 @@ check "a manifest refuses a dossier file it does not list" "the manifest does no
 s_measures() {
 check "every planted defect is refused and every removed rule noticed" "^escapes: 0 unplanned" \
   python3 -I $T/tests/measures.py $W/pgc-ri2-transformation/catalogs/COHERENCE_LAWS.md $TMP/out \
-  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json \
+  --run-cases $W/pgc-ri2-domains/collatz_conjecture/verification/RUN_CASES_COLLATZ_CONJECTURE.json $W/pgc-ri2-domains/address_book/verification/RUN_CASES_ADDRESS_BOOK.json $W/pgc-ri2-domains/web_mail/verification/RUN_CASES_WEB_MAIL.json $W/pgc-ri2-domains/web_shop/verification/RUN_CASES_WEB_SHOP.json $W/pgc-ri2-domains/book_library/verification/RUN_CASES_BOOK_LIBRARY.json $W/pgc-ri2-domains/web_wallet/verification/RUN_CASES_WEB_WALLET.json \
   --defects $W/pgc-ri2-domains/*/verification/defects/*.json $PL/verification/defects/*.json
 # a failed check already shows the measures; a passed one shows them here
 if grep -q '^escapes: 0 unplanned' "$TMP/out/$((PASS + FAIL)).txt"; then sed 's/^/      /' "$TMP/out/$((PASS + FAIL)).txt"; fi
+}
+
+# The shared writer (D68) writes every generated artifact. Its gate parses each one,
+# writes it again and parses the result: an equal parse means an equal identity. It also fits each
+# artifact to its kind contract, so the writer refuses nothing that construction admits.
+s_writer() {
+check "every generated artifact round-trips through the shared writer, and fits its kind contract" " 0 differ" python3 -I $T/tests/writer_cases.py $W/pgc-ri2-domains/*/registry/*/*/*.yaml $W/pgc-ri2-platforms/platforms/*/registry/*/*/*.yaml --kinds $W/pgc-ri2-platforms/registry/platform-policy/KIND_CONTRACT/*.md
 }
 
 printf '== %s%s · scratch %s\n' "$MODE" "${ONLY:+ · only $ONLY}" "$TMP" | tee -a "$LOG"
@@ -705,17 +834,19 @@ if [ "$MODE" = --clean ]; then
   clean_slate
 fi
 run s_machines "machines" always
-run s_change_requests "change requests" collatz_conjecture web_wallet web_mail
+run s_change_requests "change requests" collatz_conjecture web_wallet web_mail web_shop
 run s_platform "the platform, with one command" always
 run s_platform_lanes "platform lanes and the signed_federated genesis" platform
 run s_collatz "Collatz, with one command" collatz_conjecture
 run s_address_book "address_book, with one command" address_book
 run s_book_library "book_library, with one command" book_library
 run s_web_wallet "web_wallet: the identity subdomain, then the wallet subdomain built on it" web_wallet
-run s_web_mail "web_mail: CR_0, then CR_1 built on its release, each from a signed CR (D57)" web_mail
+run s_web_mail "web_mail: CR_0, then CR_1 and CR_2, each built on the release before it from a signed CR (D57)" web_mail
+run s_web_shop "web_shop: a shop whose orders wait for payment and ship on a join, from a signed CR_0 (plan 2c)" web_shop
 run s_collatz_event "Collatz with one operation that announces an event" collatz_conjecture
 run s_web_wallet_changes "web_wallet: a rebase, an event renamed, refused removals and the release tag" web_wallet
 run s_signed "signed_federated: signed snapshots, and a domain promoted unchanged" web_wallet
+run s_listener "the listener: an accepted user's wallet opens through an event path" web_wallet
 run s_platform_checks "platform" platform
 run s_collatz_checks "Collatz checks" collatz_conjecture
 run s_address_book_model "address_book semantic model" address_book
@@ -725,6 +856,7 @@ run s_derivation "derivation" collatz_conjecture
 run s_web_collatz "web: the Collatz page" collatz_conjecture
 run s_web_address_book "web: the address_book page" address_book
 run s_store "the store: every snapshot accepted, each leaf stored once" always
+run s_writer "the shared writer: every generated artifact round-trips and fits its kind contract" always
 if [ "$MODE" = --clean ]; then run s_regenerated "every regenerated file equals its old bytes" always; fi
 run s_scenarios "scenarios: business records that stay in data/" always
 run s_manifests "dossier manifests" always

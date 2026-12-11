@@ -63,12 +63,12 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/build.py platform $PL --workspace $W
-for d in collatz_conjecture address_book book_library; do
+for d in address_book book_library web_shop; do
   python3 -I $T/build.py domain $W/pgc-ri2-domains/$d --platform $PL --workspace $W
 done
 ```
 
-`web_mail` and `web_wallet` build as chains of releases: sections 7a, 7b and 8.
+`collatz_conjecture`, `web_mail` and `web_wallet` build as chains of releases: sections 7a, 7b and 8.
 
 **A signed platform.** `signed_federated`'s profile asks for a signed manifest (A-7, A-15). Its
 build makes the operator key the first time, in the store's `data/keys/signed_federated.key`, and
@@ -121,7 +121,7 @@ bash .github/process/regression.sh --clean
 ```
 
 Add `--domain <name>` to run only what one domain needs, in scratch mode: `platform`,
-`collatz_conjecture`, `address_book`, `book_library`, `web_wallet` or `web_mail`. It takes 1 to 10
+`collatz_conjecture`, `address_book`, `book_library`, `web_wallet`, `web_mail` or `web_shop`. It takes 1 to 10
 minutes, and the full run, about 20, comes before a commit. Add `--verbose` to print every check.
 `checks.log` in the scratch folder holds one line per check, and `out/` holds each check's output.
 
@@ -242,15 +242,29 @@ W=~/protocol-governed-computing-ri2
 I=$W/pgc-ri2-snapshot/target/release/inspect
 S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
 A="--evidence $W/evidence --token $W/data/platform/operator.token"   # who reads, and where each read is recorded
-$I $S $A --reads                                                      # the questions this snapshot declares
-$I $S $A platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
-$I $S $A platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
-$I $S $A platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
-$I $S $A platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/web_wallet/releases/1/binding $A platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
-$I $S $A platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
-$I $S $A --show platform::PPAU_OWNER                                  # one leaf, indented for people
-$I $S $A --view platform::PPAU_OWNER                                  # its reading view (D63)
+$I $S ${=A} --reads                                                      # the questions this snapshot declares
+$I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # identities of one kind
+$I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
+$I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
+$I $S ${=A} platform::PBRO_SNAPSHOT_SELF
+$I $W/snapshots/local_unsigned.0/web_wallet/releases/2/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
+$I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
+$I $S ${=A} --show platform::PPAU_OWNER                                  # one leaf, indented for people
+$I $S ${=A} --view platform::PPAU_OWNER                                  # its reading view (D63)
+```
+
+**The fuel profile** (D74, D88). A run earns its fuel from the data it is handed: each binding
+declares a `base`, a cost `per_record` the store hands back and a cost `per_byte` of the request and
+of each store reply. The profile gives one row per workflow step: the workflow, the step, the
+component, its three costs, and the runs, median, 95th percentile and maximum fuel that the
+execution records under the snapshot show. `peak_percent` is the most any run used of the fuel it
+earned. The **Profile** page of `--serve` shows the same rows. To see one binding's costs, show its
+leaf:
+
+```sh
+B=$W/snapshots/local_unsigned.0/address_book/releases/0/binding
+$I $B ${=A} platform::PBRO_PROFILE system=address_book
+$I $B ${=A} --show address_book::DERB_REVIEW_ACTIVITY
 ```
 
 Pick the lines you need. Each answer prints in canonical JSON on one line, with exit status 0. A
@@ -339,7 +353,7 @@ live `data/` keeps no stand-in:
 ```sh
 W=~/protocol-governed-computing-ri2
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_mail/releases/3/binding
+B=$W/snapshots/local_unsigned.0/web_mail/releases/2/binding
 S=$(mktemp -d)
 cat > $S/mailbox.json <<'EOF'
 {"inbox": [{"from": "Ann <ann@example.org>", "to": "owner@example.org", "subject": "Lunch on Friday", "date": "Mon, 2 Mar 2026 10:00:00 +0000", "text": "Shall we meet at noon?"}]}
@@ -358,7 +372,7 @@ Open http://127.0.0.1:7879/. Stop both with Ctrl-C and `kill %1`.
 
    ```sh
    W=~/protocol-governed-computing-ri2
-   B=$W/snapshots/local_unsigned.0/web_mail/releases/3/binding
+   B=$W/snapshots/local_unsigned.0/web_mail/releases/2/binding
    $W/pgc-ri2-execution/target/release/serve $B --data $W/data --evidence $W/evidence --fuel 100000000
    ```
 
@@ -403,20 +417,65 @@ mkdir -p $R/first/web_wallet/registry $R/first/web_wallet/construction_proposals
 rsync -a --exclude target $WW/dossier $WW/implementation $WW/verification $R/first/web_wallet/
 python3 -I $T/build.py domain $R/first/web_wallet --platform $PL --workspace $W --into $W --package $R/releases | tee $R/0.log
 P=$R/releases/$(awk '$1 == "release" {print $2}' $R/0.log)
-python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $W --package $R/releases \
-  --change $WW/dossier/CR_1_DIFF_WEB_WALLET.md --predecessor $P
+for n in 1 2; do
+  python3 -I $T/build.py domain $WW --platform $PL --workspace $W --into $W --package $R/releases \
+    --change $WW/dossier/CR_${n}_DIFF_WEB_WALLET.md --predecessor $P | tee $R/$n.log
+  P=$R/releases/$(awk '$1 == "release" {print $2}' $R/$n.log | tail -1)
+done
 ```
+
+`CR_2` lets an accepted user's wallet open at once: the acceptance's event starts `create_wallet`
+through the domain's listener (section 7c).
 
 The build writes the domain's secret once, into `data/platform/secrets/web_wallet.secret`, and ends
 with `web_wallet is complete`. Register, accept and create a wallet through the runtime or the web
 page:
 
 ```sh
-B=snapshots/local_unsigned.0/web_wallet/releases/1/binding
+B=snapshots/local_unsigned.0/web_wallet/releases/2/binding
 pgc-ri2-execution/target/release/run $B web_wallet.register_new_user --caller visitor \
   --data data --evidence evidence --fuel 100000000 first_name=John last_name=Smith email_address=john@example.com
 pgc-ri2-execution/target/release/serve $B --data data --evidence evidence --fuel 100000000 --port 7879
 python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data web_wallet evidence
+```
+
+### 7c. Events and time: web_shop
+
+An event can start a workflow (papers 04 and 05). After each request, the platform's scheduler raises
+each time event that has come due, and the domain's listener delivers every new event to the
+workflows that wait on it. Each delivery writes a run record or a delivery record. `web_shop` proves
+all three paths (D87). Paying and picking an order ships it, once the unit stands picked (a join,
+D83). An order left unpaid for an hour cancels itself, and its unit goes back on the shelf (a
+deadline, D84 and D85).
+
+```sh
+W=~/protocol-governed-computing-ri2
+X=$W/pgc-ri2-execution/target/release
+B=$W/snapshots/local_unsigned.0/web_shop/releases/0/binding
+S=$(mktemp -d)
+r() { $X/run $B "$@" --data $S/data --evidence $S/evidence --fuel 1000000000; }
+r web_shop.add_item --caller shopkeeper title=Teapot price=2400
+r web_shop.add_unit --caller shopkeeper item=1 barcode=T-001
+r web_shop.place_order --caller customer unit=1
+r web_shop.pay_order --caller customer unit=1
+r web_shop.pick_order --caller warehouse unit=1                     # the listener ships the order
+r web_shop.add_unit --caller shopkeeper item=1 barcode=T-002
+r web_shop.place_order --caller customer unit=2
+$X/deliver $B web_shop --data $S/data --evidence $S/evidence --fuel 1000000000 --now +3601   # an hour on: the order cancels
+```
+
+`deliver` delivers whatever the listener owes, and `--now` gives the scheduler a time, as an
+instant or as seconds from now. A delivery whose run stops parks. `--release <event_id>` delivers a
+parked event again, and `--again <event_id>` repeats a delivery, which its delivery key drops. Prices
+are in pence, since the canonical form refuses text that reads as a decimal number.
+
+**A scenario tells the domain's story.** Each domain's `verification/SCENARIO_<DOMAIN>.json` runs
+every operation at least once, and may let time pass. `run-scenario` replays it into a data folder
+that holds no records yet, checks each step's outcome and what its events start, and writes
+`SCENARIO_REPORT.md` beside the records, one row per step with a link to its execution record:
+
+```sh
+$X/run-scenario $B $W/pgc-ri2-domains/web_shop/verification/SCENARIO_WEB_SHOP.json --data $(mktemp -d) --evidence $S/evidence --fuel 1000000000
 ```
 
 ## 8. Release a domain
@@ -737,7 +796,10 @@ The component checks run each component against its declaration in the domain's 
 snapshot `S`, and against every run case that reaches it, then write a record to `evidence/` named
 by its digest. A side effect reaches the world only through the platform's effect component (D23), so
 its check takes that component too, and runs the input sets its owner gives, each on fresh scratch
-stores. Fuel caps each run. Each command prints `passed, bindable`, and exits 0 only on a pass.
+stores. Fuel caps each run. The check runs each input set again three times, to measure what a
+binding's costs must be: with each listed record handed back eight times, with each input eight
+times as long, and with each text the store hands back eight times as long (D89). Each command
+prints `passed, bindable`, and exits 0 only on a pass.
 
 ```sh
 cd $D
@@ -748,7 +810,8 @@ $W/pgc-ri2-execution/target/release/check-component $S collatz_conjecture::DBWF_
 
 Once both components pass, the generator writes one execution runtime binding (`DERB`) per M-1 answer, from the
 passing record `R` names for that capability. Each binding names the component digest, and the record
-as provenance. Construction admits it on its declaration alone, and never reads evidence (AI-15).
+as provenance. It declares the fuel a run earns: the dearest measured run as its `base`, and the
+steepest rise the measuring runs show as `per_record` and `per_byte`. Construction admits it on its declaration alone, and never reads evidence (AI-15).
 Construction copies each component from `component_cache/` into the snapshot as a component leaf, so copy the
 components there first. Seal the bindings as a change against the behavior.
 
@@ -807,7 +870,7 @@ description that section starts with, and run the block. `git read-tree -u --res
 and the index match `dev/<N>` exactly, including the files it deleted.
 
 ```sh
-N=4
+N=5
 D="<the one-line description from .github/INSTANCES.md>"
 cd ~/protocol-governed-computing-ri2
 for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
@@ -873,8 +936,9 @@ organization. RI-2 cites it by revision and never copies it.
 | `ledger_cases.py` | The ledger checker finds each planted ledger defect, and admits each lookalike |
 | `change_cases.py` | Construction refuses each planted defect in a domain's change against its sealed baseline, such as a step input that resolves to nothing (EX-7) |
 | `check_records.py` | Every determination record it is given fits the shape `PPCN_EVIDENCE_ATTESTATION_PROVENANCE` defines |
-| `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects |
+| `check-component` | A component exports the core-module interface, imports only what it declares, replies within its fuel with the same bytes each time, and gives every run case that reaches it the outcome the case expects. Its measuring runs give the binding's costs |
 | `run-cases` | Every run case ends, end to end through the runtime, in the outcome, result class, refusal, output and kept entry its case expects, and the runtime catches each planted component |
+| `run-scenario` | A domain's story, told in requests, reaches each outcome it expects, starts the runs it names, and exercises every operation |
 | `release_cases.py` | A release verifies, runs from an empty folder, and refuses each altered or missing member, down its chain |
 | `head_cases.py` | Construction reseals the same successor, and refuses a second head |
 | `measures.py` | The four measures: law coverage, defect detection, mutation detection and escapes |
