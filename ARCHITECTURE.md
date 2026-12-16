@@ -151,15 +151,15 @@ One command rebuilds everything and runs every check:
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-bash .github/process/regression.sh
+bash pgc-ri2-conformance/conform.sh
 ```
 
-It builds the machines and the components, seals the genesis and every domain in order, builds
-and verifies the releases, runs every check, and serves the web page once. It prints one line per
-check and a summary:
+It builds the machines, seals both platforms' genesis, builds `web_contacts`, runs its change
+request checks, planted defects, state cases and scenario, applies a test change request as a
+release, and reports the four measures. It prints one line per check and a summary:
 
 ```
-205 passed, 0 failed · scratch · genesis 32129a78… · bindings 60d9b105…
+25 checks: 25 passed, 0 failed, in 50s. Scratch folder: …
 ```
 
 Then browse what it sealed, and run a domain from a browser. The runbook,
@@ -167,9 +167,9 @@ Then browse what it sealed, and run a domain from a browser. The runbook,
 
 ## 9. How to know it works
 
-`regression.sh --clean` is the one to trust. It deletes every generated file, regenerates all of
-them from the ledgers, the authored platform registry and the component source, and compares each
-with its old bytes. A clean result proves three things at once: the chain starts from nothing, every
+`conform.sh --clean` is the one to trust. It moves the produced set aside, regenerates every generated
+file from the ledgers, the authored platform registry and the component source, and compares each
+with its committed bytes. A clean result proves three things at once: the chain starts from nothing, every
 generator reproduces its output, and every snapshot identity comes back unchanged.
 
 A system counts as complete on three measures, each reported on its own:
