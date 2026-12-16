@@ -400,7 +400,7 @@ outcome. A send's intent holds its addresses, subject and text, as an outbox wou
 
 ### 7b. web_wallet
 
-`web_wallet` is a web wallet in two subdomains (paper 03, section 9). `CR_0` builds the identity
+`web_wallet` is a web wallet in two subdomains (design 2b §7). `CR_0` builds the identity
 subdomain: users register, and a compliance officer accepts or rejects them. `CR_1` adds the wallet
 subdomain: each accepted user gets one Ethereum account, at the address their public key gives,
 worked out by a transform a developer wrote. Each CR is signed, in
@@ -441,7 +441,7 @@ python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data web_wallet 
 
 ### 7c. Events and time: web_shop
 
-An event can start a workflow (papers 04 and 05). After each request, the platform's scheduler raises
+An event can start a workflow (design 3c and 3d). After each request, the platform's scheduler raises
 each time event that has come due, and the domain's listener delivers every new event to the
 workflows that wait on it. Each delivery writes a run record or a delivery record. `web_shop` proves
 all three paths (D87). Paying and picking an order ships it, once the unit stands picked (a join,
@@ -480,7 +480,7 @@ $X/run-scenario $B $W/pgc-ri2-domains/web_shop/verification/SCENARIO_WEB_SHOP.js
 
 ### 7d. A federation: regression_suite
 
-A federation composes domains through a sealed manifest (paper 01, D90 to D103). Its steward writes
+A federation composes domains through a sealed manifest (design 2a, D90 to D103). Its steward writes
 the federation's ledger in `pgc-ri2-federations/<federation>/dossier/`, and each change `CR_<n>` of
 that ledger seals manifest version `n` on version `n-1` (F5). Each member names in its own profile
 the federations that may compose it (B-8, F6). Construction counts the authorities the members
@@ -618,7 +618,7 @@ none. The shared code they import is in `lib/`: `ledger`, `condition_language`, 
 ### 9a. Change requests
 
 A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
-blocks under the lines (`pgc-ri2-transformation/reference/CR_FORMAT.md`). It sits in the domain's
+blocks under the lines (`pgc-ri2-transformation/design/4b_design_change_requests.md`). It sits in the domain's
 `dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
 number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
 CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
@@ -684,7 +684,7 @@ python3 -I $C/template_to_schema.py $W $W/pgc-ri2-transformation/catalogs/CR_SCH
 
 A platform designer answers one platform ledger per platform, copied from the platform template,
 and a worker records each confirmed answer in the decision log beside it
-(`pgc-ri2-transformation/reference/DOSSIER_PROCESS.md`). Every platform ledger asks the same questions
+(`pgc-ri2-transformation/design/4a_design_dossier_process.md`). Every platform ledger asks the same questions
 with the same options. A tool generates one seed per lane from the ledger. Nobody edits a seed.
 
 ```sh
@@ -754,7 +754,7 @@ $B construction_proposals/<NAME>.yaml --snapshots ../../../snapshots --seal ../.
 
 A designer answers one domain ledger per domain, copied from
 `catalogs/DOMAIN_LEDGER_TEMPLATE.md`, and a worker records each confirmed answer in the decision
-log beside it (`reference/DOSSIER_PROCESS.md`). The first command checks a ledger against its template,
+log beside it (`design/4a_design_dossier_process.md`). The first command checks a ledger against its template,
 its log and the ledger laws, and prints its state. The second prints the digest of one answer, or
 one item of a list answer, for a new log entry. The third plants one defect at a time and checks
 that the checker finds each.
@@ -941,7 +941,7 @@ git, and nobody runs `git` at the workspace root.
 | Folder | Holds |
 |---|---|
 | `.github/` | The architecture, this runbook, the regression, and what applies to every repository |
-| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the reference documents in `reference/` (the design and the formats), and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
+| `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-domains/` | One folder per domain, such as `collatz_conjecture/`, in the five folders below |
 | `pgc-ri2-federations/` | One folder per federation, such as `regression_suite/`: its ledger, decision log, generated profile and manifest, cast, scenario and planted defects. It holds no domain's artifacts and no code |

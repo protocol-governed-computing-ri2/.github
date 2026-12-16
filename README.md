@@ -50,7 +50,7 @@ Each prints one line per check and exits 1 when any check fails.
 | `pgc-ri2-execution` | sealed snapshot → checked components and governed runs |
 
 Each repository's `README.md` says how to build and use it, and its `ARCHITECTURE.md` says what it
-owns. `pgc-ri2-transformation/reference/DESIGN.md` holds the whole design, with every decision and its
+owns. `pgc-ri2-transformation/design/DESIGN.md` holds the whole design, with every decision and its
 reason, and `pgc-ri2-transformation/doc/ROADMAP.md` the open work.
 
 ## Branches and instances

@@ -604,7 +604,7 @@ rsync -a --exclude target $D/dossier $D/implementation $D/verification $CZ/
 check "a domain that needs a capability the platform lacks is refused before anything runs" "imports mutate_external, and 0 platform capabilities serve it" bash -c "python3 -I $T/build.py domain $CZ --platform $SF --workspace $W --into $TMP/signed_collatz 2>&1; true"
 }
 
-# The listener (plan 2b, paper 04 sections 5 to 7). web_wallet's CR_2 lets accepting a user who
+# The listener (plan 2b, design 3c §5 to §7). web_wallet's CR_2 lets accepting a user who
 # gave a public key open the user's wallet at once: user accepted starts create_wallet through an
 # event path, under a standing policy of web_wallet's constitution. The proving case runs the chain
 # end to end, survives a replay and a repeat delivery, parks a delivery that stops and releases it,
@@ -822,7 +822,7 @@ for s in "collatz_conjecture:$B:7:4 of 5" "address_book:$WBB:38:29 of 29" "book_
   check "the $dom scenario reaches $reach outcomes" "^outcomes: $reach reached$" printf '%s\n' "$OUT"
   check "the $dom scenario writes its report, one row per step" "^$steps$" bash -c "grep -c '^| [0-9]* |' $INTO/data/$dom/SCENARIO_REPORT.md"
   if [ -f $INTO/data/$dom/records.json ]; then
-    check "every record the $dom scenario keeps carries its State Atom envelope, and every event its log announces the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
+    check "every record the $dom scenario keeps carries its record envelope, and every event its log announces the platform's event envelope" " 0 problems$" python3 -I $T/evidence/check_envelopes.py $INTO/data/$dom/records.json $dom $bind $PL/registry/platform-behavior/PLATFORM_EVIDENCE/PBEV_LOCAL_UNSIGNED.yaml
   fi
 done
 # a component that reads the store uses fuel in proportion to its records, so a store larger than
