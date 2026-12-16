@@ -107,33 +107,30 @@ platform or domain is released (section 8).
 
 ## 4. Rebuild and check everything
 
-`regression.sh` builds everything, seals every proposal in order, builds and verifies the releases,
-runs every check in sections 5 to 9, and serves the web pages once. It prints each section as it
-starts, and its totals and time when it ends. A failed check prints in full: its command, what it
-wanted and its output. The summary lists every failure again, and the run exits 1 when any fails.
-Choose one of the three commands.
+`pgc-ri2-conformance/conform.sh` is the regression. It builds the machines, seals both platforms'
+genesis, builds `web_contacts`, and runs its change request checks, planted defects, state cases,
+scenario and release test. It then reports the four measures. A failed check prints its command,
+what it wanted and its output, and the run exits 1. The conformance README describes each check.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-bash .github/process/regression.sh
-bash .github/process/regression.sh --live
-bash .github/process/regression.sh --clean
+bash pgc-ri2-conformance/conform.sh           # build into a scratch folder; the workspace stays as it is
+bash pgc-ri2-conformance/conform.sh --clean   # move snapshots/, evidence/ and data/ aside, and build them fresh
 ```
 
-Add `--domain <name>` to run only what one domain needs, in scratch mode: `platform`,
-`collatz_conjecture`, `address_book`, `book_library`, `web_wallet`, `web_mail` or `web_shop`. It takes 1 to 10
-minutes, and the full run, about 20, comes before a commit. Add `--verbose` to print every check.
-`checks.log` in the scratch folder holds one line per check, and `out/` holds each check's output.
+Every regenerated file must equal its committed bytes, including the sealed identities in
+`web_contacts/verification/IDENTITIES.txt`. After a change, the first run names the files that
+differ. Commit them, and the next run passes.
 
-| Mode | Seals into | Changes |
-|---|---|---|
-| none | A scratch folder | No live file. Run it any time |
-| `--live` | The live `snapshots/` and `evidence/` | Adds records to `evidence/`. Each committed proposal seals to the identity already there, and the run fails if a new snapshot appears |
-| `--clean` | The live `snapshots/` and `evidence/`, from nothing | Moves the live `snapshots/`, `evidence/`, `component_cache/` and `data/` aside, deletes every build folder, reading view and generated file, then regenerates them all from the platform and domain ledgers, the authored platform registry and the component source. Every regenerated file must equal its old bytes. After a platform or domain change, the first run reports the files that change. Commit them, and the next run passes |
+A store must be ready before its first request. After `--clean`, the scenario has already readied
+`data/web_contacts`. For a new data folder, run readiness first:
 
-The run prints the scratch folder it used. For `--clean`, that folder also holds the old live set
-and every file it deleted. The last line counts the checks, and the four measures above it report
-law coverage, defect detection, mutation detection and escapes.
+```sh
+R=pgc-ri2-execution/target/release
+S=snapshots/local_unsigned.0/web_contacts/releases/0/behavior
+$R/ready $S --data data
+$R/run $S contacts.register --caller isha.adams@omnibachi.org --data data --evidence evidence --fuel 1000000 first_name=Isha current_email=isha.adams@omnibachi.org web_wallet=false
+```
 
 ## 5. Check the platform
 
@@ -154,7 +151,7 @@ python3 -I $T/tests/baseline_cases.py $B registry:../../registry $G $C/BASELINE_
 python3 -I $T/tests/construction_cases.py $B $G --components $W/component_cache | tail -1                             # 12 cases, 0 failed
 python3 -I $T/tests/acceptance_cases.py $B $G $C/ACCEPTANCE_CASES.json --components $W/component_cache | tail -1      # 6 cases, 0 failed
 python3 -I $T/lanes/check_census.py $SPEC $G | tail -1                                                        # every requirement belongs to exactly one place
-python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # 58 cases, 0 failed
+python3 -I $T/tests/cel_cases.py $W/pgc-ri2-construction/tests/cel_cases.txt | tail -1                    # 58 conditions evaluated alike, 0 failed
 ```
 
 When parity prints `DIFFERENT`, the two reports wait in the system's temporary folder:
@@ -322,7 +319,7 @@ reach a stand-in mail server on `127.0.0.1`, so they need no network.
 **It is a chain of signed CRs** (section 9a, D57). `CR_0` lists the inbox, and `CR_1` opens, marks and
 sends a message. Each sits in `dossier/change_requests/cr_<n>/`, and each later
 CR holds only its change, with its diff projected as `dossier/CR_<n>_DIFF_WEB_MAIL.md`. It rehosts
-the retired `webmail` (PGSpec-RI1 D-79, D-80). `regression.sh` builds the chain in a scratch store.
+the retired `webmail` (PGSpec-RI1 D-79, D-80). The retired regression built that chain; slice 2 rehosts it.
 To build it into the live set, build `CR_0`'s release from a copy, as it stood, then `CR_1` on it:
 
 ```sh
@@ -344,7 +341,7 @@ done
 Each change build ends with `web_mail is complete`, after it prints `7. from scratch: the same
 executable snapshot, apart from the chain`. It gives `web_mail.1`. Its four capabilities are
 generated by `tools/lanes/ledger_to_components.py`; a developer wrote each `INPUT_SETS.json`.
-`regression.sh --clean` moves the live set aside, so build `web_mail` again after it.
+`conform.sh --clean` moves the live set aside, so build `web_mail` again after it.
 
 **Try it offline.** `stand-in` serves a mailbox from a JSON file and writes the secrets file that
 reaches it. It refuses to overwrite an existing secrets file. Use a scratch data folder, so the
@@ -653,7 +650,7 @@ python3 -I $C/check_cr.py $F $W $(dirname $F)/carry
 
 `check_cr.py` projects again into a temporary folder, and writes only its report into `carry/`. It
 reports a problem when the committed ledger, decision log, case requests or diff differ from that
-projection. `regression.sh` runs these checks for every CR.
+projection. `conform.sh` runs these checks for every CR it builds.
 
 **A later CR holds only its change** (D57). `CR_<n>` names a new element by a new id, and restates
 a changed one whole under its id. Every tool composes `CR_0` to `CR_<n>` into the full package:
