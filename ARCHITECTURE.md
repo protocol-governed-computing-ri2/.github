@@ -32,6 +32,7 @@ also not a product. It is the smallest complete system that proves each requirem
 
    pgc-ri2-platforms ──┐                          ┌──▶ pgc-ri2-construction
    pgc-ri2-domains   ──┤  dossier                 │      admit · refuse · seal · accept
+   pgc-ri2-federations ┤                          │
                        │    │ ledger answers      │              │
                        │    ▼                     │              ▼
                        │  registry                │      snapshots/<identity>  ◀── pgc-ri2-snapshot
@@ -102,6 +103,7 @@ The owner publishes each release's identity as a signed tag.
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
 | `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
 | `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `book_library`, `web_mail`, `web_wallet` and `web_shop` |
+| `pgc-ri2-federations` | One folder per federation: `regression_suite`, a manifest over the six domains. It holds no domain's artifacts and no code |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |

@@ -566,3 +566,182 @@ of 60 removed rules are noticed, and no defect escapes unplanned.
 - **Bounded pages,** a join over two steps in either order, and fuel as a time slice wait for a
   domain that needs them.
 - **The independent conformance checker,** `pgc-ri2-conformance`, and standard revision `v2`.
+
+---
+
+## Instance 6
+
+`instance-6`: the platforms `local_unsigned` and `signed_federated`, the domains
+`collatz_conjecture`, `address_book`, `book_library`, `web_wallet`, `web_mail` and `web_shop`, and
+the federation `regression_suite`.
+
+**A federation of six domains under three authorities.** A sealed manifest composes the domains, and
+three events cross between them. The relay copies each subscribed event into the subscriber's
+trail, and the subscriber's own listener delivers it under its own constitution. Each manifest
+version seals on the one before it. Each member names in its own profile the federations that may
+compose it. web_wallet and web_shop are authorities of their own, so the members answer to three
+authorities, and the manifest composes a federation, not a composition. An event never carries a
+field an operation erases, so no other member ever holds an erasable value. web_wallet forgets a
+user's names and email address on request.
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The canonical design in `reference/`: `DESIGN.md` (decisions to D103), papers 00 to 05, the formats and the dossier process. The catalogs, with 47 laws, among them F1 to F6 for manifests and V4 for erasure, and the federation ledger template. The tools by stage, with `build.py` on top, which also builds a federation |
+| `pgc-ri2-platforms` | The shared policy registry, with the federation policy lane (`FPNP`, `FPMF`) under `PPAU_FEDERATIONS`, published events, member event paths and the domain authority. `local_unsigned` and `signed_federated`, each with its dossier manifest |
+| `pgc-ri2-domains` | Six domains, each generated from its ledger, each with its manifest and scenario, and each accepting `regression_suite`. collatz_conjecture is a chain of three signed CRs, web_shop of three, web_wallet of five and web_mail of six |
+| `pgc-ri2-federations` | `regression_suite`: its ledger and decision log, the generated profile and manifest, the cast, the scenario and the planted defects F1 to F6 |
+| `pgc-ri2-construction` | Admission, the baseline rules with removal, sealing into one folder per system, signing, acceptance, and a manifest's checks F1 to F6 with its count of authorities |
+| `pgc-ri2-snapshot` | The snapshot format with a fourth part, the manifest, the inspector with its Members page, and the condition language |
+| `pgc-ri2-execution` | The WebAssembly host with earned fuel, the component checks, run cases end to end, the runtime with the listener, the scheduler, `deliver`, `relay` and the store's `erase`, scenarios with their reports, the mail client, and the web edge |
+| `.github` | The architecture, the runbook, the regression in sections with `--domain`, and this manifest |
+
+### Snapshots
+
+Each snapshot seals against the one before it: each system's policy against its baseline, its
+behavior against its policy, and its binding against its behavior. Each change request's release
+seals on the release before it, and each manifest version on the version before it. A clean rebuild
+must give every identity below. `signed_federated`'s snapshots also carry the operator's signature,
+which a new key changes and which no identity covers.
+
+| Snapshot | Identity | Leaves |
+|---|---|---|
+| `local_unsigned.0:policy` | `5af870176171ae31e8d18eb597aa4561ce4339641ad1746928f9a1b88cc49d47` | 85 |
+| `local_unsigned.0:behavior` | `6227467ab37d2745dce762b9634a2dd3a7d4a24cef167384c0984627b271763c` | 110 |
+| `local_unsigned.0:binding` | `480366bb84a4452156888a86c9bee74f264909a4c54ef2094d6eba39353dd2ff` | 118 |
+| `collatz_conjecture.0@local_unsigned.0:policy` | `b5089486c46f49f15a2cb7b48615b3fad3edbe376c860d49cc7924887370ab7b` | 121 |
+| `collatz_conjecture.0@local_unsigned.0:behavior` | `60de193491acdd6915df2d1128b78f097a7a733b5aba7a448ffa157e3e438f39` | 131 |
+| `collatz_conjecture.0@local_unsigned.0:binding` | `62f7f51100dc923164479f8e35de1d4a40a05ccf160845603de88c3b359c95cf` | 135 |
+| `collatz_conjecture.1@local_unsigned.0:behavior` | `3f62c47336c4f3d9b29416619c2d7ac8d6d3ec5bc8d8fec85721709c12bac2cf` | 135 |
+| `collatz_conjecture.1@local_unsigned.0:binding` | `2c552ea1634d051c23f1d58782d31e486e5c56d171c97278a3d0df2112feb098` | 135 |
+| `collatz_conjecture.2@local_unsigned.0:policy` | `a7ff73775ab5a5ce73f7a1ba739a07d126a703cb3fb97fb7fe1dc36a5f9020c6` | 135 |
+| `collatz_conjecture.2@local_unsigned.0:binding` | `ca48f98675f462db9c7400e2d04e5e51463cd286034ab73f0611311a6fda156a` | 135 |
+| `address_book.0@local_unsigned.0:policy` | `7e6769a9f7e3c641a9a0bd7d4bd0539f373c8bb60306e1d41fd7d641dd0cb5ff` | 125 |
+| `address_book.0@local_unsigned.0:behavior` | `09bfee988246638cc1432fdc00d8448997ee486f2eb6c10082b482d31677634b` | 201 |
+| `address_book.0@local_unsigned.0:binding` | `1e7b9da401a1c10f445211c434fc1d2451618e9a870c853019345d12ed6b0f66` | 225 |
+| `book_library.0@local_unsigned.0:policy` | `011814106323933f3921c39cec2e47d177e825789aa92cce38af3bd2852c01b9` | 126 |
+| `book_library.0@local_unsigned.0:behavior` | `f7ce5472fe275ea5bc28532378cceef8d2e84f46869609f6acd6f410f5dba5a9` | 191 |
+| `book_library.0@local_unsigned.0:binding` | `f7da1e3d090c8bf8a76f3fdddb3536628b030f4a194f8bb8240a7357394fc0f3` | 211 |
+| `web_wallet.0@local_unsigned.0:policy` | `0973bb1611a90df02f5074ed2653cf500f0d93b78f07750171d840b7bbb0f52a` | 126 |
+| `web_wallet.0@local_unsigned.0:behavior` | `998a5ed20f4453976950c3f03395579647e6fd3c9471faac3586987203b82d2c` | 157 |
+| `web_wallet.0@local_unsigned.0:binding` | `8e0d1b9cfbeb78df16d1c26d185d1c25e7a8dc978610b5a27e05336923e084cb` | 167 |
+| `web_wallet.1@local_unsigned.0:policy` | `6c9a4668be96c21db955e284cb2312dc3dd402acbe801b883c8726a1970cabb1` | 169 |
+| `web_wallet.1@local_unsigned.0:behavior` | `ce767b262710dd17136a735fc019a6b7fb918d1395d3d4d48c0fb16aab5d5bb2` | 177 |
+| `web_wallet.1@local_unsigned.0:binding` | `00b9a5130edba7d068f3a27fc4893a9edbe6833e16b021ae3e439b5e82aa5088` | 181 |
+| `web_wallet.2@local_unsigned.0:policy` | `08822e5ce552eb1db5986bf4f58344fb117e2c4868d695fc5900a7789a99f7ac` | 181 |
+| `web_wallet.2@local_unsigned.0:behavior` | `fc1795f5b461c44fd403e7ea4816a32b7374f6c724a04ace1405e6a9f2228794` | 181 |
+| `web_wallet.2@local_unsigned.0:binding` | `eaf3176fffec2013745e40f41b3f6b740d3c4172a77a0eb55fa26a7fdd2e959a` | 181 |
+| `web_wallet.3@local_unsigned.0:behavior` | `496c97bd8d757ed132dddd59d35e270631339548de0598c47a633f22973d00f8` | 181 |
+| `web_wallet.3@local_unsigned.0:binding` | `1e9aa683f6881cd25ad2989825a72c1be346a430c4c534fab58d9024919606b3` | 181 |
+| `web_wallet.4@local_unsigned.0:policy` | `c5ad0204ebeed4cedeabdc3046659042dcd3c9b34367efe7b66ca02b431ea25a` | 182 |
+| `web_wallet.4@local_unsigned.0:behavior` | `df88115aa48bcb17393ed0892d03c35152033abc8af24a38bcca1c09ebce5338` | 188 |
+| `web_wallet.4@local_unsigned.0:binding` | `84d6acae73f78f7125a178ac3719f9a25a20661fd474be58f4d6a0bdb037a0c7` | 190 |
+| `web_mail.0@local_unsigned.0:policy` | `94464cc54501ca8be10cdaf91fd086e5d9268c73c87c406639ae32fe52bf64b7` | 121 |
+| `web_mail.0@local_unsigned.0:behavior` | `b1084514fa3063761d1bce09a4dcf0d912d3facf2f9c70ad2b9b3380fc5123ad` | 129 |
+| `web_mail.0@local_unsigned.0:binding` | `5a4a93ba0a5bcbaa6809edc605d3e8e6063b770e55748169aa27b7930dd277e3` | 131 |
+| `web_mail.1@local_unsigned.0:policy` | `62e169b9c0f9e1c8f10de68fd59236ae4b57181d509f1d90e980aa939be6fe55` | 131 |
+| `web_mail.1@local_unsigned.0:behavior` | `050b42247d13164015b43c88efde99629d8e21734ef366cb28f4dd30e761910e` | 152 |
+| `web_mail.1@local_unsigned.0:binding` | `69984a866c567a4c44ce49e7728ac4b305c6fd12283c8fce698faf28a3785c85` | 158 |
+| `web_mail.2@local_unsigned.0:behavior` | `e8a6779a247984ab3a0001bb3ed44d52070c68a7de05bf204e242388d0bab9e5` | 158 |
+| `web_mail.2@local_unsigned.0:binding` | `5823e04d2cd1074eb890f34871515d155a6c38ddaccd5114030ed75db5412bde` | 158 |
+| `web_mail.3@local_unsigned.0:policy` | `fc6d887c25f37251cce920127659de61d89d8119bad05b264815a9fa137fd4dd` | 158 |
+| `web_mail.3@local_unsigned.0:behavior` | `86f6b3e0a43cf25d39133705e467eb734aad811d2897bf2f534c6cabd2f8b66b` | 158 |
+| `web_mail.3@local_unsigned.0:binding` | `d37242acb6d1e2d91d3cec8e28ab1e1c8987fd134fef2b9f7913deb27dc140bf` | 158 |
+| `web_mail.4@local_unsigned.0:policy` | `b11d3b975795c6c72d7856091a488aedb7f5a5a43f5750bfc00b53906690b9fe` | 158 |
+| `web_mail.4@local_unsigned.0:behavior` | `973a88be95e34610bfe7ba7b4d15b48b6b5f3d9dea4687794c63305983f00350` | 158 |
+| `web_mail.4@local_unsigned.0:binding` | `7f10cdc82f91ac5d04232ab55f082b6ca08aa3041f14cdb9d8042cc48f6297bd` | 158 |
+| `web_mail.5@local_unsigned.0:policy` | `a7f854565f3ce4314e8ce6efa1c396d10c6959c77e5779c0687adf230b95b2f8` | 158 |
+| `web_mail.5@local_unsigned.0:binding` | `49215994c80b83de6406c7dfd3e7ca71d6a1d8afe50f9141d4e9239ea34df08c` | 158 |
+| `web_shop.0@local_unsigned.0:policy` | `87daceffc2df8a57002d0eacf7d40ce5053cfb589bab912eff0313febf90d888` | 124 |
+| `web_shop.0@local_unsigned.0:behavior` | `8d106a6923ec01b69d7eaf47c9335e33af23f841e2fc907477eac1a3e30adf99` | 177 |
+| `web_shop.0@local_unsigned.0:binding` | `c8859f4b8d684968f9465db87c868bc73b260526a5c9b54e0444f2f4649cb04b` | 193 |
+| `web_shop.1@local_unsigned.0:policy` | `37b7835d89a793b7614bdaa5bd5ca27c6f4f4827c437ef26710e43ef210d5d29` | 194 |
+| `web_shop.1@local_unsigned.0:behavior` | `f5f921d78da06991fbfc85cd938577afbf56ea4f4958932641ca466cba65ba79` | 201 |
+| `web_shop.1@local_unsigned.0:binding` | `1868f7adda7d1766157acaf193bcbcf50f6bd6d8fad2dee6b1f1ba9ac2cc3358` | 203 |
+| `web_shop.2@local_unsigned.0:policy` | `6da3a491da4e000616a66c2ed5ae9499e2ac97eb6a17d857f2ea12d155323f3d` | 204 |
+| `web_shop.2@local_unsigned.0:behavior` | `d38b0c1bf7eb58986482a866f46f1183f28843464a6da0e420f98c586f31acb0` | 204 |
+| `web_shop.2@local_unsigned.0:binding` | `3a4bf0e6e431997f8ad5e85015c4d6eb5aa26c72a3b61d19f8b52f39578a6bae` | 204 |
+| `signed_federated.0:policy` | `ed9bbfa0b032d4854c41ad00e7125892fcc7c3be2ddc6be184946a67bc9ff055` | 85 |
+| `signed_federated.0:behavior` | `a69c8c9a123488f44d07454fb45966276cce0387aa647bbb5986422d0eea0646` | 110 |
+| `signed_federated.0:binding` | `eeb8e1bbd3bd6c83d86f105f12361c8fcd71e40441ca6d2bce0e34273ac2671a` | 114 |
+| `regression_suite.0@local_unsigned.0:manifest` | `52544805d95f144682bd977ffce0394ef7f48f5f16834261de547c3b0c721398` | 120 |
+
+### Components
+
+| Component | Digest |
+|---|---|
+| `platform::PBCS_KEYED_HASH` | `d881caf43098505a545e3f24357bdbdf4e722d35c8bd6d7bd6c1b1a9aae00db3` |
+| `platform::PBCS_MUTATE_EXTERNAL` | `4d8c622ec2c4ade0c7c12f5dfa656d43ef9dc870d51f67f4a3e32cd0c1c923e8` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `platform::PBCS_STORE_RECORDS` | `8210c24f928d869abfde0fd8fd67b54cebc9099b5975c7fc5034f2074595b285` |
+| `collatz_conjecture::DBCS_APPEND_THE_RUN` | `df41baa91434ebe38b08e257ac5731b556ac02c9d36234ba06e74b867148ef50` |
+| `collatz_conjecture::DBCT_WORK_OUT_THE_SEQUENCE` | `40c35645816fee421576f7418f6fbafd0a2551e209a8f0389cd1dde24bffcdef` |
+| `address_book::DBCS_ADD_CONTACT` | `1d3ad8f28a5ea8e4f70025c576375cbf080297d07a2ef3cdecdbe6c745855995` |
+| `address_book::DBCS_ADD_CONTACT_TO_GROUP` | `ba90805797e9377e2fdf69cf4bbaa70f254458f9b5fc1f8b94a61de0344e41c9` |
+| `address_book::DBCS_CHANGE_CONTACT` | `a785ca69ac411716dbcdefd64be396fcae6ad0f6f6c74c936503169bc490f0c5` |
+| `address_book::DBCS_CREATE_GROUP` | `e1a4fc2d3e6743b400cf5e6c27c275e881cf2a4068816f4e1f7ba9879a4ddba2` |
+| `address_book::DBCS_LIST_CONTACTS` | `812a5b1450f51aca7144736600a888ad67d968eebc8e31925b3abcd0c0389539` |
+| `address_book::DBCS_LIST_GROUPS` | `855e557adc9e063f7f051590d2bf8e097930cbb7f8abdd3a518ee4918431eb1e` |
+| `address_book::DBCS_REMOVE_CONTACT` | `c981c59cac16cb258af1a285b38b4af492c84d0b5eba942d25c429b7da96079b` |
+| `address_book::DBCS_REMOVE_CONTACT_FROM_GROUP` | `a878b31990be32c3c3259aedd027c35f9248fa15160db655726478656d102deb` |
+| `address_book::DBCS_REMOVE_GROUP` | `0c7ccd7a5bf55b8207f9ca9d2a9b427b2c6549556123eb97eb604ada6cdfef72` |
+| `address_book::DBCS_REVIEW_ACTIVITY` | `799800730dcb1b89e41f2f2466fedcc1acce8f5df5390e39f311d73cd1716e7c` |
+| `address_book::DBCS_SIGN_IN` | `fc1df6bb7b459c10c23e3e9568dc934943ea16e33c3652661bb6aa111007a0e8` |
+| `address_book::DBCS_VIEW_CONTACT` | `4bfaf7f25426c2fb0af3a7881aecd0e50df70e0e9224877103334af3dcc3decf` |
+| `book_library::DBCS_REGISTER_ADDITIONAL_EDITION` | `4ea99b541d8eae8af554af1fd9b4e8580222a1e5c0042944cb4bae2f430889d4` |
+| `book_library::DBCS_REGISTER_BOOK` | `7013767f55f6d0595e734a8872f120c352ab53f11246b985183e2724b0501cc4` |
+| `book_library::DBCS_REGISTER_PHYSICAL_COPY` | `c648b5f28399af03ae722ac0a6305cdcda76fde370a933efa42b64b3fce8e345` |
+| `book_library::DBCS_REINSTATE_BOOK_RECORD` | `ae10679159b1a303cd99ebd3e4df2fc4f982d9ef97d725baee0b7f970927a169` |
+| `book_library::DBCS_REINSTATE_PHYSICAL_COPY` | `88bb084bfab252f10350545bf9913a4d1f141b3aff5025b42b61bbaea979eeb3` |
+| `book_library::DBCS_RETIRE_BOOK_RECORD` | `172c8f7cb81d91db40ca91f1b5ddc0d3628b960507797c49860f908c39fa26f3` |
+| `book_library::DBCS_RETIRE_PHYSICAL_COPY` | `d9a7de3c817483ae194fa110d97df82d7748b38f8e4c186ee9c8324bd015e739` |
+| `book_library::DBCS_RETRIEVE_BOOK_DETAILS` | `6b19c6b23cd8763c71f1414193b40b0373e5d6d08827a6a1317ceb4a5342715a` |
+| `book_library::DBCS_SEARCH_CATALOG` | `82e19766249ac30f4304dc7436436c982805d849c6361e915f3e690fad55d6a1` |
+| `book_library::DBCS_UPDATE_BIBLIOGRAPHIC_INFORMATION` | `c629be515ec89b2a4a52aadda4e6023f3d3a3eb32e515d6920464fba03bf3eab` |
+| `web_wallet::DBCS_ACCEPT_USER` | `165a74721279ee44405566153fede48d1664125afb8c358c088a1d56108f19bc` |
+| `web_wallet::DBCS_CREATE_WALLET` | `d5ec043ebad0d82aec3fc94aff60ff7a5dcf247f569a305730fc9c7788294a08` |
+| `web_wallet::DBCS_FORGET_USER` | `a6b36eec031555da092aae581cddcf9f8361081f149e8d7aa2728ed7bb8e0840` |
+| `web_wallet::DBCS_LIST_USERS` | `46fe8ce82ec11fa96874bb47b39744e1a6a6d547889337d2f94b609e04eac289` |
+| `web_wallet::DBCS_REGISTER_NEW_USER` | `b09a6f52ca9a8a319b4daa1e89537e4f9d77a9212cab0a780f3c9694c2a3b44a` |
+| `web_wallet::DBCS_REJECT_USER` | `402ee588fe3bd645b9e0e1ad633cc4cc55527bbf18022972fb46f19a89f17150` |
+| `web_wallet::DBCS_WORK_OUT_THE_HANDLE_AND_THE_FINGERPRINTS` | `1e0696e536e576610b24eebe7ab62d4884a09472116ad00562dd18b2b3134db1` |
+| `web_wallet::DBCT_DERIVE_THE_ADDRESS` | `73261e34ed1bab45a278c866f578ab7e57c7eb5c28abfa42cd5992128ab797b3` |
+| `web_mail::DBCS_LIST_INBOX` | `6d2d3557027e512ce960ec439d97a80ccef5061272e9cd98b21fe3be111f3038` |
+| `web_mail::DBCS_MARK_MESSAGE` | `30035848f7bfbf979d5f5f0c0a8c11f6cfdd5cd71971fa3cb75aa252f07c45f5` |
+| `web_mail::DBCS_OPEN_MESSAGE` | `f584c1196a18fc04e850b6928c153e54dcd68e5e052fe262d59a07c4994bdc94` |
+| `web_mail::DBCS_SEND_MESSAGE` | `206ed56fd2987c7d33aac69e4207e95ffc5f12a5d514f938cc87413933d6507f` |
+| `web_shop::DBCS_ADD_ITEM` | `0928e3766422bf30b2a0d0add9843d707d3da0e30c4343a82cdd4c78a1259cea` |
+| `web_shop::DBCS_ADD_UNIT` | `5274b42f442d9cd4917f76cc9be411734145f1a9f96517fc5ab1520f1aa5e584` |
+| `web_shop::DBCS_CANCEL_ORDER` | `3198b16667dd6d5ddb2b2ca62fada4c2e4e99ae9f14d8c8802f7e1e0bff4fcf7` |
+| `web_shop::DBCS_PAY_ORDER` | `95e53ee2b1435334cae710195ca3da302d4ad031f8eba41994a90c75c018b355` |
+| `web_shop::DBCS_PICK_ORDER` | `324baed58b017ec6b36d81e6ddb4d12ab3b8f916eb5a633dc1cf1c770e1736d2` |
+| `web_shop::DBCS_PLACE_ORDER` | `b06a8ecc82fc33b0957d4347e19d4c51136155eedc40b39dd662304be57efe03` |
+| `web_shop::DBCS_RECORD_CUSTOMER` | `22b9b151219b60c38f8e7bad6bd0b213e52db049f29e25802e25f684f817e694` |
+| `web_shop::DBCS_SHIP_ORDER` | `edeec8fd42e36aa9c1865de290893495749180ccc3103c21b73eee34d38d02d8` |
+| `web_shop::DBCS_VIEW_UNIT` | `993cb1d8ef6c42bbb3b6205254cd14204471b641074feecdd867a4d1fca6d504` |
+
+Each component's `rust-toolchain.toml` pins its compiler, so a rebuild gives the same digest.
+
+### Standard
+
+Every constitution restates the standard at revision `06749db`. `doc/PROPOSED_STANDARD_REVISION.md`
+proposes Changes 14 to 18 from this instance for revision `v2`.
+
+### Regression
+
+| Mode | Result |
+|---|---|
+| `--clean` | 891 of 891 |
+
+The four measures: 47 of 47 laws have a planted defect, 504 of 504 planted defects are refused, 63
+of 63 removed rules are noticed, and no defect escapes unplanned.
+
+### Not in this instance
+
+- **A subscriber that acts on a member's forgetting,** such as web_shop retiring a customer. It
+  waits for a find by a record's identity fields.
+- **Consent, namespaces, service contracts and placement binding** wait in the roadmap's section 5.4.
+- **Members on different platforms** stay paper 01's open question 6.
+- **Runtime scaling.** Partitions, a revision check at commit and leases wait for slice 4.
+- **The independent conformance checker,** `pgc-ri2-conformance`, and standard revision `v2`.

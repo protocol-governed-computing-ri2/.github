@@ -24,9 +24,9 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=5
+N=6
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
-for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
+for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
 done
 mkdir -p snapshots evidence component_cache data
@@ -478,6 +478,51 @@ that holds no records yet, checks each step's outcome and what its events start,
 $X/run-scenario $B $W/pgc-ri2-domains/web_shop/verification/SCENARIO_WEB_SHOP.json --data $(mktemp -d) --evidence $S/evidence --fuel 1000000000
 ```
 
+### 7d. A federation: regression_suite
+
+A federation composes domains through a sealed manifest (paper 01, D90 to D103). Its steward writes
+the federation's ledger in `pgc-ri2-federations/<federation>/dossier/`, and each change `CR_<n>` of
+that ledger seals manifest version `n` on version `n-1` (F5). Each member names in its own profile
+the federations that may compose it (B-8, F6). Construction counts the authorities the members
+answer to: one makes a composition, and two or more make a federation. Build the domains first, then
+the manifest:
+
+```sh
+W=~/protocol-governed-computing-ri2
+T=$W/pgc-ri2-transformation/tools
+X=$W/pgc-ri2-execution/target/release
+F=$W/pgc-ri2-federations/regression_suite
+python3 -I $T/build.py federation $F --workspace $W --into $W
+M=$W/snapshots/federations/regression_suite/releases/0/manifest
+```
+
+The manifest lists each subscription: a publisher, its published event and a subscriber. `relay`
+reads the manifest only from its sealed, accepted snapshot, and copies each subscribed event into
+the subscriber's trail. The subscriber's own listener then delivers it under its own constitution:
+
+```sh
+$X/relay $M --data $W/data
+$X/deliver $W/snapshots/local_unsigned.0/web_mail/releases/5/binding web_mail --data $W/data --evidence $W/evidence --fuel 1000000000
+```
+
+An event never carries a field an operation erases (V4), so no trail and no other member holds an
+erasable value. `web_wallet`'s `forget_user` erases a user's names and email address, and publishes
+`user forgotten`, which carries only the user's identifier.
+
+**The federation's scenario tells one story across its members.** Its people come from
+`verification/CAST.json`. `run_federation_scenario.py` runs each step on the binding the manifest
+names, relays after each step, and checks each delivery it expects. It writes `SCENARIO_REPORT.md`
+into a data folder that holds no records yet. web_mail's steps need its stand-in mail server:
+
+```sh
+D=$W/data/federations/regression_suite
+mkdir -p $D/platform/secrets && cp $W/data/platform/secrets/web_wallet.secret $D/platform/secrets/
+printf '%s\n' '{"inbox": []}' > /tmp/mailbox.json
+$X/stand-in /tmp/mailbox.json --secrets $D/web_mail/mailbox.secrets &
+python3 -I $T/evidence/run_federation_scenario.py $M $F/verification/SCENARIO_REGRESSION_SUITE.json --store $W/snapshots --data $D --evidence $W/evidence --fuel 1000000000 --workspace $W --token $W/data/platform/operator.token
+kill %1
+```
+
 ## 8. Release a domain
 
 **Package a release.** The build packages a domain with `--package`. The package holds the chain of
@@ -845,7 +890,7 @@ the rest.
 ```sh
 W=~/protocol-governed-computing-ri2
 cd $W
-for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
+for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
 find $W -name .DS_Store -not -path "$W/.venv/*" -delete
 rm -rf $W/snapshots $W/evidence $W/component_cache $W/data
 rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
@@ -870,10 +915,10 @@ description that section starts with, and run the block. `git read-tree -u --res
 and the index match `dev/<N>` exactly, including the files it deleted.
 
 ```sh
-N=5
+N=6
 D="<the one-line description from .github/INSTANCES.md>"
 cd ~/protocol-governed-computing-ri2
-for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
+for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
 git -C $r checkout -q main
 git -C $r read-tree -u --reset dev/$N
 git -C $r commit -q -m "RI-2 instance $N: $D"
@@ -899,11 +944,12 @@ git, and nobody runs `git` at the workspace root.
 | `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the reference documents in `reference/` (the design and the formats), and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
 | `pgc-ri2-domains/` | One folder per domain, such as `collatz_conjecture/`, in the five folders below |
+| `pgc-ri2-federations/` | One folder per federation, such as `regression_suite/`: its ledger, decision log, generated profile and manifest, cast, scenario and planted defects. It holds no domain's artifacts and no code |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
-| `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, and `keys/`, a signed platform's operator key |
+| `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
 | `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
