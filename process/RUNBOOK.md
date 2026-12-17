@@ -122,6 +122,19 @@ Every regenerated file must equal its committed bytes, including the sealed iden
 `web_contacts/verification/IDENTITIES.txt`. After a change, the first run names the files that
 differ. Commit them, and the next run passes.
 
+**Use the system in a browser.** One server serves every domain release it is given, and readies
+each store at start:
+
+```sh
+pgc-ri2-execution/target/release/serve snapshots/local_unsigned.0/web_contacts/releases/0/behavior \
+  --data data --evidence evidence --fuel 1000000
+```
+
+Open http://127.0.0.1:7879/ and sign in with an email address from the cast, such as
+`isha.adams@omnibachi.org`, or as `contacts administrator`. Each person sees only the operations
+their name may call. The administrator also reads the contacts database. Slice 2 adds web_mail's
+release to the same command.
+
 A store must be ready before its first request. After `--clean`, the scenario has already readied
 `data/web_contacts`. For a new data folder, run readiness first:
 
