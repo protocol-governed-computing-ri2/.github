@@ -122,8 +122,8 @@ Every regenerated file must equal its committed bytes, including the sealed iden
 `web_contacts/verification/IDENTITIES.txt`. After a change, the first run names the files that
 differ. Commit them, and the next run passes.
 
-**Use the system in a browser.** One server serves every domain release it is given, and readies
-each store at start:
+**Use the system in a browser.** One server serves every domain release it is given. It changes no
+store, and it refuses to start on a store that activation has not brought in line with the release:
 
 ```sh
 pgc-ri2-execution/target/release/serve snapshots/local_unsigned.0/web_contacts/releases/0/behavior \
@@ -135,13 +135,17 @@ Open http://127.0.0.1:7879/ and sign in with an email address from the cast, suc
 their name may call. The administrator also reads the contacts database. Slice 2 adds web_mail's
 release to the same command.
 
-A store must be ready before its first request. After `--clean`, the scenario has already readied
-`data/web_contacts`. For a new data folder, run readiness first:
+A store must be activated before its first request. After `--clean`, the scenario has already
+activated `data/web_contacts`. For a new data folder, or a new release, check readiness, then activate
+at the revision it reports. Readiness only checks and reports. Activation checks the domain, the
+release before and the store's revision, and commits once:
 
 ```sh
 R=pgc-ri2-execution/target/release
 S=snapshots/local_unsigned.0/web_contacts/releases/0/behavior
-$R/ready $S --data data
+$R/ready $S --data data                       # prints the calls, and: activate with --expect web_contacts=<n>
+$R/activate $S --data data                    # a new store needs no --expect; an existing one names its revision
+$R/ready $S --data data --type web_contacts.contact   # READ_RECORD_TYPE: the definition and revision the store holds
 $R/run $S contacts.register --caller isha.adams@omnibachi.org --data data --evidence evidence --fuel 1000000 first_name=Isha current_email=isha.adams@omnibachi.org web_wallet=false
 ```
 
