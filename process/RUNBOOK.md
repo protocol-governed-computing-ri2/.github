@@ -130,10 +130,11 @@ pgc-ri2-execution/target/release/serve snapshots/local_unsigned.0/web_contacts/r
   --data data --evidence evidence --fuel 1000000
 ```
 
-Open http://127.0.0.1:7879/ and sign in with an email address from the cast, such as
-`isha.adams@omnibachi.org`, or as `contacts administrator`. Each person sees only the operations
-their name may call. The administrator also reads the contacts database. Slice 2 adds web_mail's
-release to the same command.
+Open http://127.0.0.1:7879/. The splash page lists each domain the server serves. Choose one, and sign
+in with an email address from the cast, such as `isha.adams@omnibachi.org`, or as
+`contacts administrator`. Each person sees only the operations their name may call. The
+administrator also reads the contacts database. Give `serve` web_mail_client's release beside
+web_contacts' to serve both.
 
 A store must be activated before its first request. After `--clean`, the scenario has already
 activated `data/web_contacts`. For a new data folder, or a new release, check readiness, then activate
