@@ -42,7 +42,7 @@ Each prints one line per check and exits 1 when any check fails.
 |---|---|
 | `pgc-ri2-transformation` | ledgers → artifacts and releases: the tools, the shared catalogs and the design documents |
 | `pgc-ri2-platforms` | every platform: its dossier, registry, components and proposals |
-| `pgc-ri2-domains` | every domain: its dossier, generated registry, components and proposals |
+| `pgc-ri2-conformance` | the regression, every domain and the conformance federation: dossier, generated registry, components and proposals |
 | `pgc-ri2-construction` | proposal → admitted, refused or sealed snapshot |
 | `pgc-ri2-snapshot` | the snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | sealed snapshot → checked components and governed runs |
