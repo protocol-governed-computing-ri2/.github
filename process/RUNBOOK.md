@@ -220,13 +220,34 @@ the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
 ```sh
 W=~/protocol-governed-computing-ri2
 S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
-$W/pgc-ri2-snapshot/target/release/inspect $S --evidence $W/evidence --token $W/data/platform/operator.token --serve
+"$W/pgc-ri2-snapshot/target/release/inspect" "$S" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
 ```
 
-Open the address the command prints. It carries the token once, and the page keeps it in a cookie
-after that. Stop the server with Ctrl-C. To browse another snapshot, give its folder,
-such as `$W/snapshots/local_unsigned.0/collatz_conjecture/releases/0/binding`. Add
-`--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
+On macOS, `--open` opens the authenticated page in your default browser.
+Without `--open`, use the entire private URL printed by this process, including
+`?token=…`. The token identifies the operator. The browser sends it on the
+first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
+in the same browser. A bookmark to the bare address needs a valid cookie. The
+`--as` option only applies to actors identified by a declared name.
+
+**Rules** shows the declarations in the selected snapshot. The genesis example
+above shows platform rules. For Contacts rules as well, stop the server with
+Ctrl-C and run the following block. In the browser tab that opens, choose
+**Rules**. Search for `WC-3` to see the email check and its message.
+
+```sh
+W=~/protocol-governed-computing-ri2
+S="$W/snapshots/local_unsigned.0/web_contacts/releases/6/behavior"
+"$W/pgc-ri2-snapshot/target/release/inspect" "$S" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
+```
+
+For a comparison, choose **Clear all**, select **Domain requirements** and
+search for `current_email.matches`. Apply the search and choose **Compare
+patterns**. Open **Repeated checks** to compare WC-3 and WC-4. The same
+expression applies to registration and a change of email. Open either card
+to see the operation, refusal message and source declaration.
+
+Add `--port 7879` after `--serve` when 7878 is taken. Add `?json` to any page's address to see the
 answers the page used. On a domain's snapshot, the **Atoms** page shows each atom on one row, grouped
 under the subdomain that owns it: its workflow, ingress, egress, steps, capabilities, bindings, event
 and the record types it reads, marking each read across a subdomain. A dash is an absence the ledger
@@ -244,7 +265,7 @@ $I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # ident
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
 $I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/web_wallet/releases/2/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
+$I $W/snapshots/local_unsigned.0/web_wallet/releases/3/behavior ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
 $I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
 $I $S ${=A} --show platform::PPAU_OWNER                                  # one leaf, indented for people
 $I $S ${=A} --view platform::PPAU_OWNER                                  # its reading view (D63)
