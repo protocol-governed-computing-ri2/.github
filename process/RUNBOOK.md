@@ -1,7 +1,10 @@
 # RI-2 runbook
 
-Each task below is one block. Paste a block into any shell and it runs: it sets its own paths and
-finds the snapshot it needs by the proposal that sealed it. Only the one-time setup must come first.
+For instance 7, set up the seven repositories in section 1, rebuild with section 4
+and cut the instance with section 11. The conformance repository contains both the
+domains and the federation. Examples in sections 5–9 that use the old domains,
+federations or regression suite describe instance 6. For current domain commands,
+use `pgc-ri2-conformance/README.md` and `pgc-ri2-conformance/conform.sh`.
 
 | Task | Section |
 |---|---|
@@ -24,9 +27,9 @@ The reference at the end describes the workspace, what each check proves, and th
 Set `N` to the current development branch, `dev/<N>`.
 
 ```sh
-N=6
+N=7
 mkdir -p ~/protocol-governed-computing-ri2 && cd ~/protocol-governed-computing-ri2
-for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
+for r in .github pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-conformance pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution; do
   git clone -b dev/$N https://github.com/protocol-governed-computing-ri2/$r.git
 done
 mkdir -p snapshots evidence component_cache data
@@ -36,7 +39,7 @@ mkdir -p ~/protocol-governed-computing-standards && cd ~/protocol-governed-compu
 git clone git@github.com:protocol-governed-computing-standards/standards.git
 ```
 
-Then build the machines (section 2), and build everything (section 3). The Python tools use only the
+Then build the machines (section 2), and run the suite (section 4). The Python tools use only the
 standard library, so the environment needs no package.
 
 ## 2. Build the machines
@@ -63,27 +66,11 @@ W=~/protocol-governed-computing-ri2
 T=$W/pgc-ri2-transformation/tools
 PL=$W/pgc-ri2-platforms/platforms/local_unsigned
 python3 -I $T/build.py platform $PL --workspace $W
-for d in address_book book_library web_shop; do
-  python3 -I $T/build.py domain $W/pgc-ri2-domains/$d --platform $PL --workspace $W
-done
+python3 -I "$T/build.py" platform "$W/pgc-ri2-platforms/platforms/signed_federated" --workspace "$W" --into "$(mktemp -d)"
 ```
 
-`collatz_conjecture`, `web_mail` and `web_wallet` build as chains of releases: sections 7a, 7b and 8.
-
-**A signed platform.** `signed_federated`'s profile asks for a signed manifest (A-7, A-15). Its
-build makes the operator key the first time, in the store's `data/keys/signed_federated.key`, and
-signs every snapshot it seals. Each runtime binary and `construct --accept` then verifies the
-signature against `--trust data/keys/signed_federated.pub`. A domain builds on it as on any
-platform, unchanged, when the platform offers every capability the domain uses:
-
-```sh
-python3 -I $T/build.py platform $W/pgc-ri2-platforms/platforms/signed_federated --workspace $W
-mkdir -p /tmp/promoted/web_wallet/registry /tmp/promoted/web_wallet/construction_proposals
-rsync -a --exclude target $W/pgc-ri2-domains/web_wallet/dossier $W/pgc-ri2-domains/web_wallet/implementation \
-  $W/pgc-ri2-domains/web_wallet/verification /tmp/promoted/web_wallet/
-python3 -I $T/build.py domain /tmp/promoted/web_wallet --platform $W/pgc-ri2-platforms/platforms/signed_federated \
-  --workspace $W --into /tmp/signed
-```
+For the domain release chains, use section 4. The runner builds each successive
+release with the preceding package and checks it against a fresh build.
 
 | System | Stages |
 |---|---|
@@ -95,22 +82,17 @@ is complete. `--into <dir>` seals into `<dir>/snapshots` and records into `<dir>
 of the workspace's. Components always go to `component_cache/`, named by their digests. Construction reads
 each component a binding names from there when it seals, and keeps it as a component leaf.
 
-**A refusal stops the build, and names its stage and its cause:** the designer's ledger, a
-generator, the baseline, or construction or a check. For instance, `signed_federated` stops at
-stage 2 and names each answer its designer has not decided.
-
-**Every generated file comes back byte for byte.** `git status` in `pgc-ri2-platforms` and
-`pgc-ri2-domains` lists only what a ledger or a tool changed.
+A refusal reports the failed stage and cause. Review regenerated files in
+`pgc-ri2-platforms` and `pgc-ri2-conformance`.
 
 **In development, a fix or an enhancement changes `CR_0` in place.** Change requests start once a
 platform or domain is released (section 8).
 
 ## 4. Rebuild and check everything
 
-`pgc-ri2-conformance/conform.sh` is the regression. It builds the machines, seals both platforms'
-genesis, builds `web_contacts`, and runs its change request checks, planted defects, state cases,
-scenario and release test. It then reports the four measures. A failed check prints its command,
-what it wanted and its output, and the run exits 1. The conformance README describes each check.
+The runner builds the machines and both platforms, then exercises `web_contacts`,
+`web_mail_client`, `web_wallet`, `web_shop`, their federation and the web interface.
+It tests two release changes on a copy of Contacts and reports the measures.
 
 ```sh
 cd ~/protocol-governed-computing-ri2
@@ -890,60 +872,59 @@ $W/pgc-ri2-construction/target/release/construct construction_proposals/COLLATZ_
 
 ## 10. Clean to ground zero
 
-This block deletes everything a machine wrote, and keeps everything a person wrote. It deletes:
-
-- every file git ignores in every repository: the Rust build folders, the Python caches, the reading
-  views and the Finder files;
-- the produced set at the workspace's top: `snapshots/`, `evidence/` and `data/`, with the build cache `component_cache/`;
-- every generated file git tracks: each platform's seeds and proposals, and each domain's registry,
-  proposals, run cases and derivation record.
-
-It keeps the dossiers, the authored platform registry, the component source, the case requests, the
-planted defects, the catalogs, the tools, the machine source and the documents. Section 3 rebuilds
-the rest.
-
-```sh
-W=~/protocol-governed-computing-ri2
-cd $W
-for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do git -C $r clean -fdXq; done
-find $W -name .DS_Store -not -path "$W/.venv/*" -delete
-rm -rf $W/snapshots $W/evidence $W/component_cache $W/data
-rm -rf pgc-ri2-platforms/platforms/local_unsigned/dossier/seeds pgc-ri2-platforms/platforms/signed_federated/dossier/seeds
-rm -rf pgc-ri2-platforms/platforms/local_unsigned/construction_proposals
-for d in collatz_conjecture address_book book_library web_wallet web_mail; do
-  D=$(echo $d | tr a-z A-Z)
-  rm -rf pgc-ri2-domains/$d/registry pgc-ri2-domains/$d/construction_proposals
-  rm -f pgc-ri2-domains/$d/verification/RUN_CASES_$D.json pgc-ri2-domains/$d/verification/DERIVATION_$D.json
-done
-```
-
-To bring back the committed generated files without rebuilding, run
-`git -C pgc-ri2-platforms checkout -- . && git -C pgc-ri2-domains checkout -- .` from the workspace.
+Use the clean rebuild in section 4. It moves the previous snapshots, evidence
+and data into the scratch folder it reports. Keep that folder until you have
+recovered any records you need. The component cache is reusable.
 
 ## 11. Cut an instance
 
-An instance is one consistent state of every repository (`.github/INSTANCES.md`). Cutting instance
-`N` gives `main` one more commit holding `dev/<N>`'s tree, tags it `instance-<N>` in every
-repository, and moves development to `dev/<N+1>`. First add the instance's section to
-`.github/INSTANCES.md` on `dev/<N>`, and commit it. Then set `N`, and `D` to the one-line
-description that section starts with, and run the block. `git read-tree -u --reset` makes the files
-and the index match `dev/<N>` exactly, including the files it deleted.
+For instance 7, run the clean rebuild in section 4 on the development trees.
+Record both snapshot stores in [INSTANCES.md](../INSTANCES.md). The first
+`pgc-ri2-conformance` commit on `main` already contains its `dev/7` tree.
+The [release script](cut_instance_7.sh) reuses that commit and creates one
+commit on top of `instance-6` in each of the other six repositories.
+
+For every instance, start the next `dev/<N+1>` at the exact tip of `dev/<N>`.
+This preserves the full development history. On `main`, publish one commit
+per instance with a single line of text. Its tree matches the development
+tip and its only parent is the preceding release commit. A repository's
+first release has no parent. Keep detailed notes in `INSTANCES.md`.
+
+From the workspace root, commit the release documentation and script on
+`dev/7` in `.github`. Run the preflight with all seven worktrees clean.
 
 ```sh
-N=6
-D="<the one-line description from .github/INSTANCES.md>"
-cd ~/protocol-governed-computing-ri2
-for r in pgc-ri2-transformation pgc-ri2-platforms pgc-ri2-domains pgc-ri2-federations pgc-ri2-construction pgc-ri2-snapshot pgc-ri2-execution .github; do
-git -C $r checkout -q main
-git -C $r read-tree -u --reset dev/$N
-git -C $r commit -q -m "RI-2 instance $N: $D"
-git -C $r tag -a instance-$N -m "RI-2 instance $N: $D" -m "See .github/INSTANCES.md"
-git -C $r branch -m dev/$N dev/$((N+1))
-git -C $r checkout -q dev/$((N+1))
-git -C $r push origin main instance-$N
-git -C $r push -u origin dev/$((N+1))
-git -C $r push origin --delete dev/$N
-done
+git -C .github add INSTANCES.md process/RUNBOOK.md process/cut_instance_7.sh
+git -C .github commit -m "Record instance 7 and prepare the seven-repository release"
+bash .github/process/cut_instance_7.sh check
+```
+
+After preflight passes, publish the release.
+
+```sh
+bash .github/process/cut_instance_7.sh publish
+```
+
+Publication repeats preflight and prepares all seven local releases. Each
+repository gets a single atomic push of `main`, the annotated `instance-7`
+tag and `dev/8`. The script checks every remote commit and tag against the
+local release, confirms that the trees match and switches to `dev/8`.
+It preserves the development history and the separate `cr_pilot` branches.
+
+If a push fails, fix the reported issue and rerun `publish` before starting
+new work. The script recognizes matching commits, branches and tags. A push
+that succeeds in one repository stays published if another repository fails.
+
+### Retire dev/7
+
+After verification, confirm that GitHub uses `main` as the default branch in
+all seven repositories, especially `pgc-ri2-conformance`. Before starting new
+work on `dev/8`, run the separate retirement step. It checks all remote defaults
+and release identities again. Deletion requires the remote `dev/7` tip to match
+the one inspected during this step.
+
+```sh
+bash .github/process/cut_instance_7.sh retire
 ```
 
 ## Reference
@@ -955,17 +936,16 @@ git, and nobody runs `git` at the workspace root.
 
 | Folder | Holds |
 |---|---|
-| `.github/` | The architecture, this runbook, the regression, and what applies to every repository |
+| `.github/` | The architecture, this runbook and the instance history |
 | `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
-| `pgc-ri2-domains/` | One folder per domain, such as `collatz_conjecture/`, in the five folders below |
-| `pgc-ri2-federations/` | One folder per federation, such as `regression_suite/`: its ledger, decision log, generated profile and manifest, cast, scenario and planted defects. It holds no domain's artifacts and no code |
+| `pgc-ri2-conformance/` | Four web domains, the `conformance/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
 | `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
-| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/collatz_conjecture/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
+| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/behavior/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 
