@@ -215,12 +215,11 @@ within a key says `numbered_within` (D50), and a created record's fixed values a
 the platform keeps the head in `data/platform/heads/<domain>.head`. Walk it:
 `python3 -I pgc-ri2-transformation/tools/evidence/check_chain.py data <domain> evidence`.
 
-**In the web page:**
+**Open the snapshot explorer**
 
 ```sh
 W=~/protocol-governed-computing-ri2
-S=$W/snapshots/local_unsigned.0/genesis/releases/0/binding
-"$W/pgc-ri2-snapshot/target/release/inspect" "$S" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
+"$W/pgc-ri2-snapshot/target/release/inspect" "$W/snapshots" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
 ```
 
 On macOS, `--open` opens the authenticated page in your default browser.
@@ -230,16 +229,24 @@ first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
 in the same browser. A bookmark to the bare address needs a valid cookie. The
 `--as` option only applies to actors identified by a declared name.
 
-**Rules** shows the declarations in the selected snapshot. The genesis example
-above shows platform rules. For Contacts rules as well, stop the server with
-Ctrl-C and run the following block. In the browser tab that opens, choose
-**Rules**. Search for `WC-3` to see the email check and its message.
+Choose **conformance → R6 → Family rules** for the federation and its
+four pinned domain releases. **Manifest members** shows the exact seals
+and permitted calls. A missing pin blocks the combined view. **Explorer**
+returns to the store. Choose **Compare seals** to see which artifacts
+changed between two seals. Restart the inspector after rebuilding the store.
 
-```sh
-W=~/protocol-governed-computing-ri2
-S="$W/snapshots/local_unsigned.0/web_contacts/releases/6/behavior"
-"$W/pgc-ri2-snapshot/target/release/inspect" "$S" --evidence "$W/evidence" --token "$W/data/platform/operator.token" --serve --open
-```
+Each seal needs its own acceptance checks, token ownership and reader
+standing. The initial `local_unsigned.0:policy` seal lacks the operator
+declaration. Choose its **binding** seal to inspect the platform policy.
+
+A seal includes inherited parts. **Parts held by this seal** lists them.
+The explorer reads these snapshots without activating stores or running
+workflows. To run the four domains together, use `pgc-ri2-conformance/testdrive.sh`.
+
+For Contacts alone, choose **web_contacts → R6 → behavior → Rules**.
+Search for `WC-3` to see the email check and its message. To restrict
+the whole server to one seal, replace `"$W/snapshots"` in the command
+with `"$W/snapshots/local_unsigned.0/web_contacts/releases/6/behavior"`.
 
 For a comparison, choose **Clear all**, select **Domain requirements** and
 search for `current_email.matches`. Apply the search and choose **Compare
