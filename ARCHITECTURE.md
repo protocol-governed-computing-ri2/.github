@@ -4,7 +4,7 @@ This document describes what RI-2 is, how its repositories compose, and the rule
 follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
 
 Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
-design, with every decision and its reason, lives in `pgc-ri2-transformation/reference/DESIGN.md`.
+design, with every decision and its reason, lives in `pgc-ri2-transformation/design/DESIGN.md`.
 
 ---
 
@@ -31,8 +31,8 @@ also not a product. It is the smallest complete system that proves each requirem
    people decide                                           machines build and run
 
    pgc-ri2-platforms ──┐                          ┌──▶ pgc-ri2-construction
-   pgc-ri2-domains   ──┤  dossier                 │      admit · refuse · seal · accept
-   pgc-ri2-federations ┤                          │
+   pgc-ri2-conformance ┤  dossier                 │      admit · refuse · seal · accept
+                       │                          │
                        │    │ ledger answers      │              │
                        │    ▼                     │              ▼
                        │  registry                │      snapshots/<identity>  ◀── pgc-ri2-snapshot
@@ -71,7 +71,7 @@ set and the machines build again. The same authored set always gives the same sn
 | Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
 | Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The domain designer | What a business system does: actors, workflows and their intents, capabilities, bindings, transport |
+| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, capabilities, bindings, transport |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change,
 and a policy lane seals before the behavior it judges. Every kind code has four letters: the lane,
@@ -102,8 +102,7 @@ The owner publishes each release's identity as a signed tag.
 |---|---|
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
 | `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
-| `pgc-ri2-domains` | One folder per domain: `collatz_conjecture`, `address_book`, `book_library`, `web_mail`, `web_wallet` and `web_shop` |
-| `pgc-ri2-federations` | One folder per federation: `regression_suite`, a manifest over the six domains. It holds no domain's artifacts and no code |
+| `pgc-ri2-conformance` | The regression (`conform.sh`) and every live system: the domains `web_contacts`, `web_mail_client` and `web_wallet` (a draft CR_0), and the federation `conformance`, a manifest over the domains |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
@@ -151,15 +150,15 @@ One command rebuilds everything and runs every check:
 
 ```sh
 cd ~/protocol-governed-computing-ri2
-bash .github/process/regression.sh
+bash pgc-ri2-conformance/conform.sh
 ```
 
-It builds the machines and the components, seals the genesis and every domain in order, builds
-and verifies the releases, runs every check, and serves the web page once. It prints one line per
-check and a summary:
+It builds the machines, seals both platforms' genesis, builds `web_contacts`, runs its change
+request checks, planted defects, state cases and scenario, applies a test change request as a
+release, and reports the four measures. It prints one line per check and a summary:
 
 ```
-205 passed, 0 failed · scratch · genesis 32129a78… · bindings 60d9b105…
+25 checks: 25 passed, 0 failed, in 50s. Scratch folder: …
 ```
 
 Then browse what it sealed, and run a domain from a browser. The runbook,
@@ -167,9 +166,9 @@ Then browse what it sealed, and run a domain from a browser. The runbook,
 
 ## 9. How to know it works
 
-`regression.sh --clean` is the one to trust. It deletes every generated file, regenerates all of
-them from the ledgers, the authored platform registry and the component source, and compares each
-with its old bytes. A clean result proves three things at once: the chain starts from nothing, every
+`conform.sh --clean` is the one to trust. It moves the produced set aside, regenerates every generated
+file from the ledgers, the authored platform registry and the component source, and compares each
+with its committed bytes. A clean result proves three things at once: the chain starts from nothing, every
 generator reproduces its output, and every snapshot identity comes back unchanged.
 
 A system counts as complete on three measures, each reported on its own:
@@ -184,9 +183,9 @@ passes unplanned.
 
 ## 10. Where the architecture is explained
 
-- `pgc-ri2-transformation/reference/DESIGN.md`: the design and every decision.
-- `pgc-ri2-transformation/reference/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
-- `pgc-ri2-transformation/reference/RELEASE_PACKAGE.md`: what a release holds and how it is verified.
+- `pgc-ri2-transformation/design/DESIGN.md`: the design and every decision.
+- `pgc-ri2-transformation/design/4a_design_dossier_process.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/design/4d_design_release_package.md`: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `.github/process/RUNBOOK.md`: every command.

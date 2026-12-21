@@ -182,7 +182,8 @@ def systems(repo: str) -> list[tuple[str, Path]]:
 
 
 def main() -> int:
-    platforms, domains = systems("pgc-ri2-platforms"), systems("pgc-ri2-domains")
+    platforms = systems("pgc-ri2-platforms")
+    domains = [(n, p) for n, p in systems("pgc-ri2-conformance") if p.name != "conformance"]
     rows = [(r.removeprefix("pgc-ri2-"), measure(W / r)) for r in ["pgc-ri2-transformation", *MACHINES]]
     rows += [(name, measure(path)) for name, path in platforms + domains]
     rows.append((".github", measure(W / ".github")))
