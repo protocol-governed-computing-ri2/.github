@@ -132,7 +132,7 @@ release before and the store's revision, and commits once:
 ```sh
 W=~/protocol-governed-computing-ri2
 R=$W/pgc-ri2-execution/target/release
-S=$W/snapshots/local_unsigned.0/web_contacts/releases/0/behavior
+S=$W/snapshots/local_unsigned.0/web_contacts/releases/0/binding
 Q=$(mktemp -d)
 "$R/ready" "$S" --data "$Q/data"
 "$R/activate" "$S" --data "$Q/data"
@@ -239,7 +239,7 @@ first request and then uses a cookie. Allow cookies and stay on `127.0.0.1`
 in the same browser. A bookmark to the bare address needs a valid cookie. The
 `--as` option only applies to actors identified by a declared name.
 
-Choose **conformance → R6 → Family rules** for the federation and its
+Choose **web → R2 → Family rules** for the federation and its
 four pinned domain releases. **Manifest members** shows the exact seals
 and permitted calls. A missing pin blocks the combined view. **Explorer**
 returns to the store. Choose **Compare seals** to see which artifacts
@@ -253,10 +253,10 @@ A seal includes inherited parts. **Parts held by this seal** lists them.
 The explorer reads these snapshots without activating stores or running
 workflows. To run the four domains together, use `pgc-ri2-conformance/testdrive.sh`.
 
-For Contacts alone, choose **web_contacts → R6 → behavior → Rules**.
+For Contacts alone, choose **web_contacts → R3 → binding → Rules**.
 Search for `WC-3` to see the email check and its message. To restrict
 the whole server to one seal, replace `"$W/snapshots"` in the command
-with `"$W/snapshots/local_unsigned.0/web_contacts/releases/6/behavior"`.
+with `"$W/snapshots/local_unsigned.0/web_contacts/releases/3/binding"`.
 
 For a comparison, choose **Clear all**, select **Domain requirements** and
 search for `current_email.matches`. Apply the search and choose **Compare
@@ -282,7 +282,7 @@ $I $S ${=A} platform::PBRO_ARTIFACTS_BY_KIND kind=authority              # ident
 $I $S ${=A} platform::PBRO_ARTIFACT_BY_IDENTITY identity=platform::PPAU_OWNER
 $I $S ${=A} platform::PBRO_GOVERNANCE_OF identity=platform::PBPL_LOCAL_UNSIGNED
 $I $S ${=A} platform::PBRO_SNAPSHOT_SELF
-$I $W/snapshots/local_unsigned.0/web_wallet/releases/3/behavior ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
+$I $W/snapshots/local_unsigned.0/web_wallet/releases/0/binding ${=A} platform::PBRO_OPERATIONS system=web_wallet   # each atom whole, by subdomain
 $I $S ${=A} platform::PBRO_DETERMINATIONS_ABOUT identity=platform::PPNP_LOCAL_UNSIGNED
 $I $S ${=A} --show platform::PPAU_OWNER                                  # one leaf, indented for people
 $I $S ${=A} --view platform::PPAU_OWNER                                  # its reading view (D63)
@@ -317,7 +317,7 @@ closure failure, such as a component that runs out of fuel.
 ### Run cases and record checks
 
 Section 4 builds the releases. Use the matching case file for each seal.
-The checked-in Contacts cases target R6. Section 8 shows how to run R0
+The checked-in Contacts cases target R3. Section 8 shows how to run R0
 from its own package. Section 4 shows a standalone registration.
 
 ```sh
@@ -325,7 +325,7 @@ W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-conformance
 T=$W/pgc-ri2-transformation/tools
 X=$W/pgc-ri2-execution/target/release
-B=$W/snapshots/local_unsigned.0/web_contacts/releases/6/behavior
+B=$W/snapshots/local_unsigned.0/web_contacts/releases/3/binding
 Q=$(mktemp -d)
 "$X/run-cases" "$B" "$C/web_contacts/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000 > "$Q/run.log"
 tail -2 "$Q/run.log"
@@ -353,13 +353,13 @@ C=$W/pgc-ri2-conformance
 X=$W/pgc-ri2-execution/target/release
 S=$W/snapshots/local_unsigned.0
 Q=$(mktemp -d)
-"$X/run-scenario" "$S/web_contacts/releases/0/behavior" "$C/web_contacts/verification/SCENARIO_WEB_CONTACTS.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
-"$X/run-scenario" "$S/web_shop/releases/1/behavior" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
+"$X/run-scenario" "$S/web_contacts/releases/0/binding" "$C/web_contacts/verification/SCENARIO_WEB_CONTACTS.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
+"$X/run-scenario" "$S/web_shop/releases/1/binding" "$C/web_shop/verification/SCENARIO_WEB_SHOP.json" --data "$Q/data" --evidence "$Q/evidence" --fuel 1000000
 ```
 
 ### Serve the federation
 
-`conformance.6` pins Contacts R6, Mail Client R3, Wallet R3 and Shop R1.
+`web.2` pins Contacts R3, Mail Client R1, Wallet R0 and Shop R1.
 The mail client uses a stand-in mailbox. The server activates no store
 itself. The launcher calls `activate` for each member before
 starting the server. Run it from the workspace root.
@@ -379,8 +379,8 @@ manifest in section 6, or ask its declared read directly.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-M=$W/snapshots/federations/conformance/releases/6/manifest
-"$W/pgc-ri2-snapshot/target/release/inspect" "$M" --evidence "$W/evidence" --token "$W/data/platform/operator.token" platform::PBRO_ARTIFACT_BY_IDENTITY identity=conformance::FPMF_CONFORMANCE
+M=$W/snapshots/federations/web/releases/2/manifest
+"$W/pgc-ri2-snapshot/target/release/inspect" "$M" --evidence "$W/evidence" --token "$W/data/platform/operator.token" platform::PBRO_ARTIFACT_BY_IDENTITY identity=web::FPMF_WEB
 ```
 
 **Rebuild and test the federation.** Section 4 builds every domain release
@@ -390,7 +390,7 @@ recovery, deadlines and deliveries over the HTTP link.
 
 ```sh
 W=~/protocol-governed-computing-ri2
-python3 -I "$W/pgc-ri2-transformation/tools/build.py" federation "$W/pgc-ri2-conformance/conformance" --workspace "$W" --into "$W"
+python3 -I "$W/pgc-ri2-transformation/tools/build.py" federation "$W/pgc-ri2-conformance/web" --workspace "$W" --into "$W"
 ```
 
 ## 8. Release a domain
@@ -419,7 +419,7 @@ R0=$Q/releases/$(awk '/^release /{print $2}' "$Q/0.log")
 "$I" --release "$R0"
 "$I" --release "$R0" --trace web_contacts::DBWF_REGISTER_CONTACT
 "$I" --release "$R0" --view web_contacts::DBWF_REGISTER_CONTACT
-"$X/run-cases" "$R0/snapshots/local_unsigned.0/web_contacts/releases/0/behavior" "$R0/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000
+"$X/run-cases" "$R0/snapshots/local_unsigned.0/web_contacts/releases/0/binding" "$R0/verification/RUN_CASES_WEB_CONTACTS.json" --evidence "$Q/evidence" --fuel 1000000
 python3 -I "$T/tests/release_cases.py" "$I" "$X/run-cases" "$R0" --fuel 1000000
 python3 -I "$T/build.py" domain "$D1" --platform "$PL" --workspace "$W" --into "$Q/into" --package "$Q/releases" --change "$D1/dossier/CR_1_DIFF_WEB_CONTACTS.md" --predecessor "$R0" > "$Q/1.log"
 R1=$Q/releases/$(awk '/^release /{print $2}' "$Q/1.log")
@@ -467,7 +467,7 @@ what it does: `<from>_to_<to>.py` transforms, `check_<what>.py` checks, and `dra
 
 | Stage | Tools, in order | Section |
 | --- | --- | --- |
-| `change_request/` | `number_lines`, `cr_to_package`, `package_to_ledger`, `draw_diagrams`, `check_cr` | 9a |
+| `change_request/` | `contract`, `package_to_ledger`, `draw_diagrams`, `check_cr`, `template_to_schema` | 9a |
 | `ledger/` | `check_ledger`, `diff_to_ledger`, `ledger_to_seeds`, `check_capabilities` | 9b, 9e |
 | `lanes/` | `seeds_to_platform_lanes`, `check_lane_map`; `ledger_to_models`, `ledger_to_policy`, `ledger_to_behavior`, `ledger_to_components`, `ledger_to_run_cases`; `check_lanes`, `check_models`, `check_rows`, `check_census`, `draw_reading_views` | 9b, 9e |
 | `proposal/` | `registry_to_proposal`, then `construct` seals it | 9c, 9d, 9f |
@@ -481,62 +481,64 @@ none. The shared code they import is in `lib/`: `ledger`, `condition_language`, 
 
 ### 9a. Change requests
 
-A domain's CR is one document: the owner's prose, every line numbered, and the package as YAML
-blocks under the lines (`pgc-ri2-transformation/design/4b_design_change_requests.md`). It sits in the domain's
-`dossier/change_requests/cr_<n>/CR_<n>_REQUEST_<DOMAIN>.md`. The tools in `tools/change_request/`
-number it, check it, project it into the domain's ledger and draw its diagrams. Each tool takes the
-CR file, and refuses one whose name disagrees with its folder or with the domain its DN-1 declares.
-`package_to_ledger.py` writes the CR's entry in the dossier's manifest, and every later tool finds
-the CR's files there (D62). Check a dossier with
-`python3 -I pgc-ri2-transformation/tools/lib/manifest.py check <dossier>`.
-They read YAML with `lib/ledger.py`, so they read a CR exactly as RI-2 reads a ledger. Each
-exits 0 on success, 1 when the CR breaks the format, and 3 on a defect of its own. `build.py`
-starts from the projected ledger, so it runs none of them.
+A domain's change `CR_<n>` is a set of contracts in `dossier/change_requests/cr_<n>/`: the parent
+`CR_<n>_PARENT_<DOMAIN>.md`, one child contract per workflow, `CR_<n>_<WORKFLOW>.md`, and the
+translation `CR_<n>_TRANSLATION_<DOMAIN>.yaml`. Every binding clause carries a permanent name, such
+as `register_contact/rule.valid_names`. `pgc-ri2-transformation/catalogs/CR_AUTHORING_GUIDELINES.md`
+states the rules, beside the parent and child templates. The tools in `tools/change_request/` read
+the contracts, project them into the domain's ledger, draw the diagrams and check the result. Each
+takes the parent. `package_to_ledger.py` writes the change's entry in the dossier's manifest, and
+every later tool finds the change's files there (D62). Check a dossier with
+`python3 -I pgc-ri2-transformation/tools/lib/manifest.py check <dossier>`. `build.py` starts from
+the projected ledger, so it runs none of them.
 
 | Tool | Makes |
 | --- | --- |
-| `number_lines.py` | A number, `Q<n>.<m>`, on every line of a CR, which never changes |
-| `cr_to_package.py` | `package.yaml` beside the CR: every element of its YAML blocks, in id order. Git ignores it |
-| `draw_diagrams.py` | `diagrams/` beside the CR, committed: records, lifecycles, the workflow map, the rules and the run cases |
-| `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, and its case requests in `verification/`. The same CR always gives the same bytes |
-| `check_cr.py` | The check report in `carry/`: the trace, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams |
+| `contract.py` | Reads the parent and its children, and lists every clause by its permanent name |
+| `package_to_ledger.py` | The domain's full ledger and decision log in `dossier/`, its case requests in `verification/`, and for a later change its diff. With `--approve <owner>` it records the owner's approval of the package digest in the manifest |
+| `draw_diagrams.py` | `diagrams/` beside the parent, committed: records, lifecycles, the workflow map, the rules and the run cases |
+| `check_cr.py` | The check report in `carry/`: every clause feeds an element, the rules of form, the state-by-event check, every run case run, RI-2's ledger check on the projection, the committed projection and the diagrams. It ends with the digest the owner approves |
 | `template_to_schema.py` | `catalogs/CR_SCHEMA.md`: each kind's fields and values, the rule language and the laws, drawn from RI-2 |
 
-After the owner changes a CR, renumber it, project it, redraw its diagrams and check it. Then build
-the domain (section 3).
+After a change to a contract or the translation, project it, redraw its diagrams, check it, and
+record the owner's approval. Then build the domain (section 3).
 
 ```sh
 W=~/protocol-governed-computing-ri2
 C=$W/pgc-ri2-transformation/tools/change_request
-F=$W/pgc-ri2-conformance/web_wallet/dossier/change_requests/cr_3/CR_3_REQUEST_WEB_WALLET.md
-python3 -I $C/number_lines.py $F --check
-python3 -I $C/package_to_ledger.py $F $W/pgc-ri2-transformation
-python3 -I $C/draw_diagrams.py $F $W/pgc-ri2-transformation
-python3 -I $C/check_cr.py $F $W $(dirname $F)/carry
+P=$W/pgc-ri2-conformance/web_wallet/dossier/change_requests/cr_0/CR_0_PARENT_WEB_WALLET.md
+python3 -I $C/contract.py $P
+python3 -I $C/package_to_ledger.py $P $W/pgc-ri2-transformation
+python3 -I $C/draw_diagrams.py $P $W/pgc-ri2-transformation
+python3 -I $C/check_cr.py $P $W $(mktemp -d)/carry
+python3 -I $C/package_to_ledger.py $P $W/pgc-ri2-transformation --approve "the web_wallet domain owner"
 ```
 
 `check_cr.py` projects again into a temporary folder, and writes only its report into `carry/`. It
 reports a problem when the committed ledger, decision log, case requests or diff differ from that
-projection. `conform.sh` runs these checks for every CR it builds.
+projection. `conform.sh` runs these checks for every change it builds.
 
-**A later CR holds only its change** (D57). `CR_<n>` names a new element by a new id, and restates
-a changed one whole under its id. Every tool composes `CR_0` to `CR_<n>` into the full package:
-`cr_to_package.py` writes it as `package.yaml`, and `draw_diagrams.py` draws it whole.
-`package_to_ledger.py` also writes `dossier/CR_<n>_DIFF_<DOMAIN>.md`, the questions whose answer
-changed. It builds on the head of the `CR_<n-1>` release, which `--baseline` names the first time;
-later runs keep the committed diff's baseline. It refuses unless `diff_to_ledger.py` applies the
-diff to the full ledger the projection writes, byte for byte. For example,
-check the latest Mail Client CR against its recorded predecessor.
+**A later change holds only what it changes** (D57). A clause or element with a new name adds it,
+one with an earlier name replaces it whole and keeps its place, and the value `removed` takes it
+out. `package_to_ledger.py` composes `CR_0` to `CR_<n>`, and writes
+`dossier/CR_<n>_DIFF_<DOMAIN>.md`, the questions whose answer changed. The diff builds on the head
+of the `CR_<n-1>` release, which `--baseline` names the first time; later runs keep the committed
+diff's baseline. It refuses unless `diff_to_ledger.py` applies the diff to the full ledger the
+projection writes, byte for byte. For example, check web_contacts' shop path against its
+predecessor:
 
 ```sh
-F=$W/pgc-ri2-conformance/web_mail_client/dossier/change_requests/cr_3/CR_3_REQUEST_WEB_MAIL_CLIENT.md
-python3 -I "$C/number_lines.py" "$F" --check
-python3 -I "$C/check_cr.py" "$F" "$W" "$(mktemp -d)/carry"
+P=$W/pgc-ri2-conformance/web_contacts/dossier/change_requests/cr_3/CR_3_PARENT_WEB_CONTACTS.md
+python3 -I "$C/check_cr.py" "$P" "$W" "$(mktemp -d)/carry"
 ```
 
-The build then applies the diff on the `CR_<n-1>` release (section 8). For a signed CR it refuses a
-diff that applies to anything but the projected ledger. It also builds the full ledger from scratch,
-and refuses a change whose executable snapshot differs from that build beyond the chain.
+The build then applies the diff on the `CR_<n-1>` release (section 8). It refuses a diff that
+applies to anything but the projected ledger. It also builds the full ledger from scratch, and
+refuses a change whose executable snapshot differs from that build beyond the chain.
+
+**A published release's change requests never fold** (D150). Once an instance publishes a release,
+every new requirement goes into a later change, so a store that ran the release upgrades along the
+chain that built it.
 
 After RI-2's template, kind contracts, ledger laws, condition language or design change, redraw the
 schema:
@@ -661,56 +663,44 @@ recovered any records you need. The component cache is reusable.
 
 ## 11. Cut an instance
 
-**Historical procedure for instance 7.** The cut and retirement are complete.
-Keep the instance-specific commands below for reference.
+An instance is one commit on `main` in each of the seven repositories, tagged `instance-<N>`. Its
+tree equals the tip of `dev/<N>`, and its only parent is the commit of `instance-<N-1>`. The next
+`dev/<N+1>` starts at the exact tip of `dev/<N>`, so the development history stays whole. Keep the
+detailed notes in [INSTANCES.md](../INSTANCES.md).
 
-For instance 7, run the clean rebuild in section 4 on the development trees.
-Record both snapshot stores in [INSTANCES.md](../INSTANCES.md). The first
-`pgc-ri2-conformance` commit on `main` already contains its `dev/7` tree.
-The [release script](cut_instance_7.sh) reuses that commit and creates one
-commit on top of `instance-6` in each of the other six repositories.
-
-For every instance, start the next `dev/<N+1>` at the exact tip of `dev/<N>`.
-This preserves the full development history. On `main`, publish one commit
-per instance with a single line of text. Its tree matches the development
-tip and its only parent is the preceding release commit. A repository's
-first release has no parent. Keep detailed notes in `INSTANCES.md`.
-
-From the workspace root, commit the release documentation and script on
-`dev/7` in `.github`. Run the preflight with all seven worktrees clean.
+For instance 8, commit every repository on `dev/8`. Run the clean rebuild in section 4, and drive
+the federation once through its pages (section 7, *Serve the federation*). Compare the identities
+`snapshots/names.json` holds with the table in INSTANCES.md. Then run the preflight with all seven
+worktrees clean.
 
 ```sh
-git -C .github add INSTANCES.md process/RUNBOOK.md process/cut_instance_7.sh
-git -C .github commit -m "Record instance 7 and prepare the seven-repository release"
-bash .github/process/cut_instance_7.sh check
+bash .github/process/cut_instance_8.sh check
 ```
 
-After preflight passes, publish the release.
+After the preflight passes, publish the release.
 
 ```sh
-bash .github/process/cut_instance_7.sh publish
+bash .github/process/cut_instance_8.sh publish
 ```
 
-Publication repeats preflight and prepares all seven local releases. Each
-repository gets a single atomic push of `main`, the annotated `instance-7`
-tag and `dev/8`. The script checks every remote commit and tag against the
-local release, confirms that the trees match and switches to `dev/8`.
-It preserves the development history and the separate `cr_pilot` branches.
+Publication repeats the preflight, and prepares one release commit on `instance-7` in each
+repository. Each repository gets a single atomic push of `main`, the annotated `instance-8` tag and
+`dev/9`. The script checks every remote commit and tag against the local release, confirms that the
+trees match, and switches each repository to `dev/9`.
 
-If a push fails, fix the reported issue and rerun `publish` before starting
-new work. The script recognizes matching commits, branches and tags. A push
-that succeeds in one repository stays published if another repository fails.
+If a push fails, fix the reported issue and rerun `publish` before starting new work. The script
+recognizes matching commits, branches and tags. A push that succeeds in one repository stays
+published if another repository fails.
 
-### Retire dev/7
+### Retire dev/8
 
-After verification, confirm that GitHub uses `main` as the default branch in
-all seven repositories, especially `pgc-ri2-conformance`. Before starting new
-work on `dev/8`, run the separate retirement step. It checks all remote defaults
-and release identities again. Deletion requires the remote `dev/7` tip to match
-the one inspected during this step.
+After verification, confirm that GitHub uses `main` as the default branch in all seven
+repositories. Before starting new work on `dev/9`, run the retirement step. It checks every remote
+default and release identity again, and deletes `dev/8` only when the remote tip matches the one it
+inspected.
 
 ```sh
-bash .github/process/cut_instance_7.sh retire
+bash .github/process/cut_instance_8.sh retire
 ```
 
 ## Reference
@@ -725,13 +715,13 @@ git, and nobody runs `git` at the workspace root.
 | `.github/` | The architecture, this runbook and the instance history |
 | `pgc-ri2-transformation/` | The Python tools, the shared catalogs, the design documents in `design/`, and the workspace in `doc/` (the SOTU, the roadmap and the proposed standard revision). The tools hold no content |
 | `pgc-ri2-platforms/` | One folder per platform, such as `platforms/local_unsigned/`, in the five folders below, and the registry every platform shares |
-| `pgc-ri2-conformance/` | Four web domains, the `conformance/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
+| `pgc-ri2-conformance/` | Five web domains, the `web/` federation, shared cast, scenarios, defects, release checks and `conform.sh` |
 | `pgc-ri2-construction/` | The Rust construction: admits, refuses, seals and accepts |
 | `pgc-ri2-snapshot/` | The snapshot format, the inspector and the condition language, as three Rust crates |
 | `pgc-ri2-execution/` | The WebAssembly host, the checks, the runtime and the web edge, as Rust crates, and the mail client |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it. Deleting it costs only a rebuild |
 | `data/` | What runs keep: the platform's intent log and debug log, each domain's bound places, `federations/<federation>/`, what a federation's scenario writes across its members, and `keys/`, a signed platform's operator key |
-| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/behavior/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
+| `snapshots/` | Sealed snapshots, each in the folder its name gives, such as `local_unsigned.0/web_contacts/releases/0/binding/`, holding its root and projections, inside one folder per system that stores each version of each artifact and component once (D43, D61); `names.json`, which binds each name to its identity; and `signatures/`, a signed platform's signature over each identity |
 | `evidence/` | Determination records, each named by its digest |
 | `.venv/` | The one Python environment |
 
