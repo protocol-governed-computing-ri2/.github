@@ -64,17 +64,21 @@ An authored artifact holds no code, and code holds no rules. An artifact names i
 by the digest of the component's bytes. To change what the system does, a person changes the authored
 set and the machines build again. The same authored set always gives the same snapshot identity.
 
-## 4. Four lanes, one engine
+## 4. Seven lanes, one engine
 
 | Lane | Code | Owner | States |
 |---|---|---|---|
 | Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
 | Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
+| Platform binding | `PE` | The platform architect | Which component realizes each platform capability |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, capabilities, bindings, transport |
+| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, capabilities, transport |
+| Domain binding | `DE` | The business authority, through the domain's ledger | Who may start each workflow and in which role, and which component and place realize each capability |
+| Federation policy | `FP` | The federation steward | Which member releases compose, and what each may ask of another |
 
-**Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change,
-and a policy lane seals before the behavior it judges. Every kind code has four letters: the lane,
+**Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change.
+A policy lane seals before the behavior it judges, and a binding lane after the behavior it binds.
+Policy, behavior and binding express the semantic, kinetic and binding models of one system (D152). Every kind code has four letters: the lane,
 then the kind, as in `DBWF`. A code names a kind, never an authority.
 
 ## 5. The order of sealing
