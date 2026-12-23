@@ -102,7 +102,7 @@ The owner publishes each release's identity as a signed tag.
 |---|---|
 | `pgc-ri2-transformation` | The tools every platform and domain uses, the shared catalogs, and the documents about building RI-2 |
 | `pgc-ri2-platforms` | One folder per platform: `local_unsigned`, one machine and no signing; and `signed_federated`, several node roles with every snapshot signed by the operator |
-| `pgc-ri2-conformance` | The regression (`conform.sh`) and every live system: the domains `web_contacts`, `web_mail_client` and `web_wallet` (a draft CR_0), and the federation `conformance`, a manifest over the domains |
+| `pgc-ri2-conformance` | The regression (`conform.sh`) and every live system: the domains `web_contacts`, `web_mail_client` and `web_wallet` (a draft CR_0), and the federation `web`, a manifest over the domains |
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
