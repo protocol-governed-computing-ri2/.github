@@ -2,8 +2,9 @@
 
 **RI-2 — what applies to every repository.**
 
-This repository holds the runbook for the whole of RI-2. The regression is `pgc-ri2-conformance/conform.sh`. It holds no content and
-no code that ships. [ARCHITECTURE.md](ARCHITECTURE.md) describes how the repositories compose.
+This repository holds what describes RI-2 as a whole: how its repositories compose, and each instance
+it has cut. It holds no content, no tool and no code that ships. The regression is
+`pgc-ri2-conformance/conform.sh`, and the runbook is `pgc-ri2-transformation/doc/RUNBOOK.md`. [ARCHITECTURE.md](ARCHITECTURE.md) describes how the repositories compose.
 
 ```
 the ledgers · the authored registry · the component source
@@ -16,8 +17,6 @@ the ledgers · the authored registry · the component source
 |---|---|
 | `ARCHITECTURE.md` | How RI-2's repositories compose, and the rules every one of them follows |
 | `INSTANCES.md` | Each instance: what it holds, its snapshot identities, its module digests and its regression result |
-| `process/RUNBOOK.md` | Every command: set up, build, check, look inside, run, release and cut an instance |
-| `process/ri2_sloc.py` | How much of RI-2 is declared behavior and how much is code, per repository and layer |
 
 ## Use
 
@@ -25,7 +24,7 @@ the ledgers · the authored registry · the component source
 cd ~/protocol-governed-computing-ri2
 bash pgc-ri2-conformance/conform.sh
 bash pgc-ri2-conformance/conform.sh --clean
-python3 -I .github/process/ri2_sloc.py
+python3 -I pgc-ri2-transformation/tools/evidence/ri2_sloc.py
 ```
 
 | Mode | Seals into | Use it |

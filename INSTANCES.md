@@ -4,7 +4,7 @@ An instance is one complete, consistent state of every RI-2 repository. Each rep
 holds one commit per instance, tagged `instance-<N>`, and every repository carries the same tag for
 the same instance. Development of instance N happens on `dev/<N>`.
 
-For instance 8, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
+For instance 9, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
 Compare the resulting snapshot identities with the tables below. Earlier entries describe
 the repositories and regression tools that existed at the time of each release.
 
@@ -968,3 +968,140 @@ mutants are not exercised.
 
 F4's planted defect waits for the first cross-member event. A replay that repeats a list waits for
 a member's declared retention rule. The game's graph page waits. Runtime scaling follows in slice 3.
+
+---
+
+## Instance 9
+
+`instance-9` · Principals and roles, sign-in by link, and a store per subdomain
+
+Every run now names who acted and in which role. A person signs in by a link mailed to the address
+they give, and acts in each role the domain owner assigned them. Each member declares its actors by
+kind, a person, a member or a role, and the platform admits a command by role before it evaluates
+the grant's condition. Each subdomain keeps its records in a SQLite database of its own, with its
+own trail, revision check and chain of execution records. The interaction binding moves to the
+platform binding lane, and `.github` keeps only the organization's shell.
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | Design, catalogs and tools; the runbook and the process tools in `doc/` and `tools/release/` |
+| `pgc-ri2-platforms` | Shared registry, with the actor kinds, the domain authority's owner and the interaction binding (`PEIB`), and the local_unsigned and signed_federated platform dossiers, each with three seeds |
+| `pgc-ri2-conformance` | Five domain dossiers, the `web` federation's five manifest versions, the cast, scenarios, planted defects, the release test and the conformance runner |
+| `pgc-ri2-construction` | Admission, sealing, signing, acceptance, grant resolution and federation checks |
+| `pgc-ri2-snapshot` | Snapshot format, inspector and condition language |
+| `pgc-ri2-execution` | Runtime with a SQLite store per subdomain and admission by role, component checks, the federation scenario runner, mail client and web interface with sign-in by link |
+| `.github` | The organization's shell: README, architecture and instance history |
+
+### Change requests
+
+| Member | Change requests | Releases |
+|---|---|---|
+| `web_contacts` | `CR_0` to `CR_3` as in instance 8, `CR_4` the contacts administrator as a role, `CR_5` contacts found by the current email | 0 to 5 |
+| `web_mail_client` | `CR_0`, `CR_1`, `CR_2` the mailbox owner as a role | 0 to 2 |
+| `web_wallet` | `CR_0`, `CR_1` the wallet operator as a role | 0 and 1 |
+| `web_shop` | `CR_0`, `CR_1`, `CR_2` the shopkeeper and the warehouse as roles kept apart | 0 to 2 |
+| `web_fun` | `CR_0`, `CR_1` the collatz user as a role | 0 and 1 |
+
+The federation seals five manifest versions: the mail, wallet and shop paths, each member's roles
+release, and contacts found by email.
+
+### Snapshots
+
+The clean run writes local and federation identities to `snapshots/names.json`, and the signed
+platform's to `signed/snapshots/names.json` under its scratch folder. Each identity covers its root
+bytes. `web_contacts/verification/IDENTITIES.txt` holds the same local names.
+
+| Snapshot | Identity | Leaves |
+|---|---|---|
+| `local_unsigned.0:behavior` | `6e936c6be5a2e5387f5d426ff1da32c372e5f9554d1d31ad758375f48a1092c1` | 114 |
+| `local_unsigned.0:binding` | `13881d98184ca317704b26a827fc0dfafb69a9311c687a83801c20c31da07add` | 121 |
+| `local_unsigned.0:policy` | `6f1028022f5ff277741bd94f1f145a2ebdba939b9b7cc3deebb6013a5a28048b` | 83 |
+| `signed_federated.0:behavior` | `afc232aca46860cd3f7f05f3ffcf403d703e2c99e774b7da6edabde27a1088e5` | 114 |
+| `signed_federated.0:binding` | `6baad827a558d0f29c06fd5e60f3616a99dd962df9a0f5b131c1b51328298bbf` | 117 |
+| `signed_federated.0:policy` | `309c3c9fbb7f12664b1fd20b163ad620d47fa9eb56e40dcd05bb8aa3a6e60727` | 83 |
+| `web_contacts.0@local_unsigned.0:behavior` | `115a8b7715637ca793f5c1fc8c69aa1f297e4f27ff5e5994fe7769f1ee78b48f` | 154 |
+| `web_contacts.0@local_unsigned.0:binding` | `4235513b28008fea2f344ef01410ca2a5ca167ba6afb0387f20695e9b96c4022` | 160 |
+| `web_contacts.0@local_unsigned.0:policy` | `7a1b0b8018928983962ce71350b4e0c7785099bc64ea48a2382b410f7876ac3d` | 125 |
+| `web_contacts.1@local_unsigned.0:behavior` | `96156c19e63fe66eb141278fba901548a5235c3e45d82411f7afa17d25e39bd7` | 181 |
+| `web_contacts.1@local_unsigned.0:binding` | `154d2f3a08fddb5037153f1c26578e7c8e8d9d56023663be8c0aa4ef11039f70` | 193 |
+| `web_contacts.1@local_unsigned.0:policy` | `3422b521a2043a1ec4c6be9281978869d25d94ffcd63464640e4d3aa6470b99c` | 126 |
+| `web_contacts.2@local_unsigned.0:behavior` | `810e099d2ddb249e140ff02252d4fd7ee647ca04473a265b7aab02350fb51e62` | 203 |
+| `web_contacts.2@local_unsigned.0:binding` | `a7da0546001dd2c9fd26d82e997b3592c899fbf618dcae8ebc0161e66c8b6f81` | 220 |
+| `web_contacts.2@local_unsigned.0:policy` | `9a64e1ec6595a7404ae8b9a989de354399d8dce683f4ec42ba0d90d21fa4e9a6` | 126 |
+| `web_contacts.3@local_unsigned.0:behavior` | `2e1ea490b2878617f138739ed2502bcaa0be5e0ce1f8e189c798d7626398328d` | 209 |
+| `web_contacts.3@local_unsigned.0:binding` | `9dc408f632747d4dcb37e4b7e3d29f4b5ae8ca274cfba99dc21f8e94173f779d` | 227 |
+| `web_contacts.3@local_unsigned.0:policy` | `ff17f56de4f6a2b078cab9605e537e3a21f2451518457c71c185ad94f4473eff` | 126 |
+| `web_contacts.4@local_unsigned.0:behavior` | `f12e095c09717b7715d9eb16b36648c614af5d54857aabb15e9482086610a183` | 209 |
+| `web_contacts.4@local_unsigned.0:binding` | `26c68edfecb903a235f6de9db9b1eb8463d3521b74ac4a6fca2a18b0f5bb26a5` | 227 |
+| `web_contacts.4@local_unsigned.0:policy` | `e893a913c67b0fe5feba9c14e016a3f971593ea6496f12155348cc6d4be3d589` | 126 |
+| `web_contacts.5@local_unsigned.0:behavior` | `680edd40d9c3e5a8d96300f24e333bbd75f8f1052b0396f9093fd8b65e5af0f8` | 209 |
+| `web_contacts.5@local_unsigned.0:binding` | `fc6ab6368aa662681768fca7f74d4943e5dc8b45a26d53f27035f176e4991f03` | 227 |
+| `web_contacts.5@local_unsigned.0:policy` | `b33ea5dd276afddb116d13ba94a8dbda5c7bfb55428b045daff4b0d8b142ceff` | 126 |
+| `web_fun.0@local_unsigned.0:behavior` | `6efe35c42066346d3fdd550d2df604e6907d517706355489d80f8398d8dcaec2` | 134 |
+| `web_fun.0@local_unsigned.0:binding` | `535b6dfdee86a9afe68c41ed75c39e16fe0306300d6b39a0ee2e02c1ce64f366` | 139 |
+| `web_fun.0@local_unsigned.0:policy` | `222e1d771fde0847b772fcc7af4f77ace114f7d676a8b15bd0b2a8d80f8f9f73` | 124 |
+| `web_fun.1@local_unsigned.0:behavior` | `3b078bf6d2211af7b6903190dc2d10297c0076e9c632abc5beeb15978c4a57db` | 135 |
+| `web_fun.1@local_unsigned.0:binding` | `da5d75cb40edf7d5a40efb22c9342ee6ccaa7aab5066f0f05692909a494920ab` | 140 |
+| `web_fun.1@local_unsigned.0:policy` | `89a1b10e148e84700ad01c2544256e71ba810baac3510465212c9b8fa0a98de9` | 125 |
+| `web_mail_client.0@local_unsigned.0:behavior` | `393137d4aba4d667e170293d07808c886f2de1160b570d8937f08c3875d7ba4f` | 163 |
+| `web_mail_client.0@local_unsigned.0:binding` | `4c202a87e0424392f04b8d4e733fb67ba0dac97adf9ab44554989b99617d7716` | 178 |
+| `web_mail_client.0@local_unsigned.0:policy` | `b98cf9a9188c222cad61bda2f4215bd8f8186a498a7f2ce106a89bc4b73985fb` | 125 |
+| `web_mail_client.1@local_unsigned.0:behavior` | `fc7a297d2f5ef28f9429990ca179a8ecf0112dd7572e85c5e20b2d4c1ebe1bac` | 178 |
+| `web_mail_client.1@local_unsigned.0:binding` | `d9b0646146a38dfaeec6cf13aed7ac83e9bc98ff2497aebc2cd6d60f6d67dfaf` | 178 |
+| `web_mail_client.2@local_unsigned.0:behavior` | `4cf1b8438e32c2857387fef0193f8f44b34435aee4f2437116b2ad9bceec6f0f` | 163 |
+| `web_mail_client.2@local_unsigned.0:binding` | `f027e199d8eff3e081efa527a882c4099ae517863dbb5eb4aa09e51051823ba7` | 178 |
+| `web_mail_client.2@local_unsigned.0:policy` | `f57cf2208156b06b43b0b584b0f1573cf3eb149853026c2c3fdff48a683b0423` | 125 |
+| `web_shop.0@local_unsigned.0:behavior` | `340d1e5c0d3c02ad36f395d3c080bcd226b78e9631b0e8cd2df6f0cbf62f1393` | 170 |
+| `web_shop.0@local_unsigned.0:binding` | `dabbedefb1d920746b8874ee02a5eb8f42771290dfe5cb5d3e75d41ab0ae293c` | 179 |
+| `web_shop.0@local_unsigned.0:policy` | `9c85bb24bee6e68a74f97066a2feb9a3ebd4eed70c73483b79d4a26b13ab8f48` | 128 |
+| `web_shop.1@local_unsigned.0:behavior` | `148f0b8b1ec4b6f4a4ecb5312e0f68476510439d3781bc64f4f883a3acc20336` | 182 |
+| `web_shop.1@local_unsigned.0:binding` | `45725b77432ff4ea35652653158e1c942ddf0271f7c3f230c8e16b13d38a1e08` | 194 |
+| `web_shop.1@local_unsigned.0:policy` | `3a0abf56a645148ee2caf50c244a0cdc4480881e4690b6444118b6eb8cb3fee6` | 129 |
+| `web_shop.2@local_unsigned.0:behavior` | `e232fd6c015a5a6147c7bc217b70e545fdab64c5caaa429dcf8b9271f6e19c87` | 182 |
+| `web_shop.2@local_unsigned.0:binding` | `8aff00f9abc9fb721dadfbdec5d21c82e334af09fbc2fa21bead5925738e9184` | 194 |
+| `web_shop.2@local_unsigned.0:policy` | `2d1eebb81d1ad47e282ad1b5b3509cfca77fa9aa00021eb15d1f537a3130782c` | 129 |
+| `web_wallet.0@local_unsigned.0:behavior` | `3fae79b96cdb753c9faa2f56f78b820a9ecf95be64a41770c9aec0e87a3fb2f1` | 169 |
+| `web_wallet.0@local_unsigned.0:binding` | `9e38a246d28631601912edc098c8b1cff056788cbd62e149b207c1fe40bba9a7` | 177 |
+| `web_wallet.0@local_unsigned.0:policy` | `ce838664afbc927302d720d64567c75fafc09d209acd5c728b6cda8b13657c3b` | 128 |
+| `web_wallet.1@local_unsigned.0:behavior` | `404e0a01c0896372f6e2801f269862107c4758d5dbcd54cf0a4f1fc4ddb02872` | 169 |
+| `web_wallet.1@local_unsigned.0:binding` | `23432539f0aa4e6b71e962ea0110a3e5f2a0f089914b947dd9e16a2984db0f33` | 177 |
+| `web_wallet.1@local_unsigned.0:policy` | `572a2c30aad88343efd5a446c7529ddcdc3b6b4ef44a58c3d43fb29893316c69` | 128 |
+| `web.0@local_unsigned.0:manifest` | `84b736fa684f49290937be0c17873cd35fcb94053c2bf41e09325b152834b377` | 123 |
+| `web.1@local_unsigned.0:manifest` | `4a23f429fbdc3fcd32f4b635b27d4c3f5406ed9b8dbbdb694cbfe421658b5bdc` | 123 |
+| `web.2@local_unsigned.0:manifest` | `d0afcf83a59abe85f6fa67f5ad44a8cd12961d4de7692c06f52a5a500931f05b` | 123 |
+| `web.3@local_unsigned.0:manifest` | `cc30dfa81cc4927820ab355ff766108ef2000ba7ec50648e53efe2feab69c9f8` | 123 |
+| `web.4@local_unsigned.0:manifest` | `abd15de6b3cdb06e6e3a210b730dbe1201afc6238e1b59eccbb3816bc4368e78` | 123 |
+
+### Components
+
+| Component | Digest |
+|---|---|
+| `platform::PBCS_KEYED_HASH` | `d881caf43098505a545e3f24357bdbdf4e722d35c8bd6d7bd6c1b1a9aae00db3` |
+| `platform::PBCS_MUTATE_EXTERNAL` | `5794ee1d3684b11f43072a555f7af6d300dc05112622df0b3cb383d2c36453e4` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `web_fun::DBCS_APPEND_THE_RUN` | `6933b76d4f278ec4b15a34ca07b071d94a581d5c1b0880545652d0d6fbd813fd` |
+| `web_fun::DBCT_WORK_OUT_THE_SEQUENCE` | `4158e599f5067b487345f475349d0e91f556ec15ef34e48c429b9936ddeaa552` |
+| `web_mail_client::DBCS_LIST_INBOX` | `7fb40586e846a9af43b2d56b20964ba51c8914cca6cb4f37f4535fa81d7c55ec` |
+| `web_mail_client::DBCS_MARK_MESSAGE` | `30035848f7bfbf979d5f5f0c0a8c11f6cfdd5cd71971fa3cb75aa252f07c45f5` |
+| `web_mail_client::DBCS_OPEN_MESSAGE` | `4b1d0ff37aa342acd3058a4ec72ec320a39e42181556dfa5716d6d6641dfe163` |
+| `web_mail_client::DBCS_SEND_MESSAGE` | `206ed56fd2987c7d33aac69e4207e95ffc5f12a5d514f938cc87413933d6507f` |
+| `web_mail_client::DBCS_SEND_NOTICE` | `a3cdf0f59770caa3754c5c2f710ba252504a87b2e51fe64029b7d2ecd92af3f4` |
+
+### Conformance
+
+`conform.sh --clean` passes **116 of 116 checks** in about four minutes, one run at a time. The suite
+exercises both platforms, all five domains with each change chain, the `web` federation over one
+platform and over the link, the web interface with sign-in by link, and two test change requests on
+a copy of web_contacts.
+
+It runs 1411 behavior cases. Planted defects prove 8 of 50 laws: T3, U1, U2, U3, F1, F3, F5 and F6.
+It refuses 28 of 28 planted defects, and a run case notices each of 58 removed rules. Runtime
+mutants are not exercised.
+
+### Deferred work
+
+The owner closed runtime scaling after the store per subdomain: workers, partitions, leases, queued
+runs and measures change only the execution engine. No run yet replaces a domain owner. F4's planted
+defect waits for the first cross-member event, and law coverage stays at 8 of 50.
