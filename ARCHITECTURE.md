@@ -166,7 +166,7 @@ release, and reports the four measures. It prints one line per check and a summa
 ```
 
 Then browse what it sealed, and run a domain from a browser. The runbook,
-`.github/process/RUNBOOK.md`, gives both commands.
+`pgc-ri2-transformation/doc/RUNBOOK.md`, gives both commands.
 
 ## 9. How to know it works
 
@@ -192,4 +192,4 @@ passes unplanned.
 - `pgc-ri2-transformation/design/4d_design_release_package.md`: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
-- `.github/process/RUNBOOK.md`: every command.
+- `pgc-ri2-transformation/doc/RUNBOOK.md`: every command.
