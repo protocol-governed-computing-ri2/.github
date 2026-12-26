@@ -68,13 +68,13 @@ set and the machines build again. The same authored set always gives the same sn
 
 | Lane | Code | Owner | States |
 |---|---|---|---|
-| Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind contracts |
-| Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, evidence, read operations, its own capabilities |
-| Platform binding | `PE` | The platform architect | Which component realizes each platform capability |
+| Platform policy | `PP` | The platform authority | What every platform under it must satisfy: profiles, constitutions, kind definitions |
+| Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, delivery, evidence, read operations, the eight state operations and the doors |
+| Platform binding | `PE` | The platform architect | Which protocols reach the platform, how it knows a reader, and which component realizes each door |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, capabilities, transport |
-| Domain binding | `DE` | The business authority, through the domain's ledger | Who may start each workflow and in which role, and which component and place realize each capability |
-| Federation policy | `FP` | The federation steward | Which member releases compose, and what each may ask of another |
+| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, component contracts, events, transports |
+| Domain binding | `DE` | The business authority, through the domain's ledger | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
+| Federation policy | `FP` | The federation steward | Which member releases compose, what each may ask of another, and the duties they owe together |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change.
 A policy lane seals before the behavior it judges, and a binding lane after the behavior it binds.
@@ -83,11 +83,12 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
 
 ## 5. The order of sealing
 
-1. **Platform policy and platform behavior seal the genesis.** The genesis snapshot holds no
-   business content.
+1. **Platform policy, behavior and binding seal the genesis, in that order.** The genesis snapshot
+   holds no business content.
 2. **A platform change seals against the genesis**, as a successor snapshot.
 3. **A domain arrives as three governed changes** against the platform's snapshot: its policy, then
-   its behavior, then the execution runtime bindings that name each checked component.
+   its behavior, then its binding: the identifications, the grants and the realization of each checked
+   component.
 
 Each change names its baseline by identity, so anyone can rebuild the whole chain from the proposals
 and get the same identities.
@@ -110,7 +111,7 @@ The owner publishes each release's identity as a signed tag.
 | `pgc-ri2-construction` | Admission, sealing and acceptance |
 | `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
 | `pgc-ri2-execution` | The WebAssembly host, the component checks, the runtime and the web edge |
-| `.github` | The runbook and the regression, which apply to every repository |
+| `.github` | This document, and the record of each instance |
 
 **Every platform and every domain folder has the same five folders,** grouped by who writes them:
 
@@ -126,10 +127,10 @@ The workspace that holds the repositories also holds the produced set, outside e
 
 | Folder | Holds |
 |---|---|
-| `snapshots/` | Each sealed snapshot, in a folder named by its identity |
+| `snapshots/` | Each sealed snapshot, in the folder its name gives. `names.json` binds each name to its identity |
 | `evidence/` | Each determination record, named by its digest |
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
-| `data/` | What runs keep: the platform's logs and each domain's bound places |
+| `data/` | What runs keep: each domain's databases and views, the platform's logs and each domain's bound places |
 
 ## 7. Rules every repository follows
 
@@ -157,13 +158,9 @@ cd ~/protocol-governed-computing-ri2
 bash pgc-ri2-conformance/conform.sh
 ```
 
-It builds the machines, seals both platforms' genesis, builds `web_contacts`, runs its change
-request checks, planted defects, state cases and scenario, applies a test change request as a
-release, and reports the four measures. It prints one line per check and a summary:
-
-```
-25 checks: 25 passed, 0 failed, in 50s. Scratch folder: …
-```
+It builds the machines, seals both platforms' genesis, builds the five domains and the federation, runs
+every case and planted defect, applies two test changes to a filled store, and reports what proves each
+rule. It prints one line per section, and a summary that counts every check.
 
 Then browse what it sealed, and run a domain from a browser. The runbook,
 `pgc-ri2-transformation/doc/RUNBOOK.md`, gives both commands.

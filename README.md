@@ -30,10 +30,9 @@ python3 -I pgc-ri2-transformation/tools/evidence/ri2_sloc.py
 | Mode | Seals into | Use it |
 |---|---|---|
 | none | A scratch folder | Any time. It changes no live file |
-| `--live` | The live `snapshots/` and `evidence/` | To prove the committed proposals seal to the identities already there |
 | `--clean` | The live set, rebuilt from nothing | After a platform or domain change. It regenerates every generated file and compares it with its old bytes |
 
-Each prints one line per check and exits 1 when any check fails.
+Each prints one line per section and exits 1 when any check fails.
 
 ## The repositories
 
