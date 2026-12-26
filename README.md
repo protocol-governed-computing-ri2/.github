@@ -53,3 +53,7 @@ reason, and `pgc-ri2-transformation/doc/ROADMAP.md` the open work.
 
 Development happens on `dev/<N>` in every repository. When an instance is cut, `main` receives one
 commit with the tree of `dev/<N>`, tagged `instance-<N>`, and development continues on `dev/<N+1>`.
+
+## Licence
+
+Apache-2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
