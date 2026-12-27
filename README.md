@@ -38,7 +38,7 @@ Each prints one line per section and exits 1 when any check fails.
 
 | Repository | Role |
 |---|---|
-| `pgc-ri2-transformation` | ledgers → artifacts and releases: the tools, the shared catalogs and the design documents |
+| `pgc-ri2-transformation` | ledgers → artifacts and releases: the tools, the shared catalogs and the documents about RI-2 |
 | `pgc-ri2-platforms` | every platform: its dossier, registry, components and proposals |
 | `pgc-ri2-conformance` | the regression, every domain and the conformance federation: dossier, generated registry, components and proposals |
 | `pgc-ri2-construction` | proposal → admitted, refused or sealed snapshot |
@@ -46,7 +46,7 @@ Each prints one line per section and exits 1 when any check fails.
 | `pgc-ri2-execution` | sealed snapshot → checked components and governed runs |
 
 Each repository's `README.md` says how to build and use it, and its `ARCHITECTURE.md` says what it
-owns. `pgc-ri2-transformation/design/DESIGN.md` holds the whole design, with every decision and its
+owns. `pgc-ri2-transformation/doc/DECISIONS.md` holds every decision and its
 reason, and `pgc-ri2-transformation/doc/ROADMAP.md` the open work.
 
 ## Branches and instances

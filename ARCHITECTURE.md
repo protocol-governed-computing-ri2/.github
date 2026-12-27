@@ -3,8 +3,8 @@
 This document describes what RI-2 is, how its repositories compose, and the rules every one of them
 follows. Read it before any code. It assumes no prior familiarity with Protocol-Governed Computing.
 
-Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The full
-design, with every decision and its reason, lives in `pgc-ri2-transformation/design/DESIGN.md`.
+Each repository has an `ARCHITECTURE.md` of its own that describes that repository alone. The
+standard states the general rules. `pgc-ri2-transformation/doc/DECISIONS.md` keeps every decision of RI-2 with its reason.
 
 ---
 
@@ -62,7 +62,10 @@ Every file in RI-2 belongs to exactly one of three sets.
 
 An authored artifact holds no code, and code holds no rules. An artifact names its implementation
 by the digest of the component's bytes. To change what the system does, a person changes the authored
-set and the machines build again. The same authored set always gives the same snapshot identity.
+set and the machines build again. The same authored set always The same authored set always gives the same snapshot identity.
+
+**A requester never supplies a rule.** Policy supplies every rule and every parameter of a rule, and so does governed state that
+an authorized transition wrote.
 
 ## 4. Seven lanes, one engine
 
@@ -80,6 +83,20 @@ set and the machines build again. The same authored set always gives the same sn
 A policy lane seals before the behavior it judges, and a binding lane after the behavior it binds.
 Policy, behavior and binding express the semantic, kinetic and binding models of one system (D152). Every kind code has four letters: the lane,
 then the kind, as in `DBWF`. A code names a kind, never an authority.
+`pgc-ri2-transformation/doc/TERMS.md` lists every code.
+
+**Six rules hold across the lanes:**
+
+1. **One lane, one family.** Each kind belongs to exactly one lane.
+2. **One engine and one format.** Every lane uses the same tools, and writes YAML machine blocks. The machine side reads
+   nothing else.
+3. **Domain policy narrows platform policy,** and never widens it.
+4. **Policy and behavior pass separate gates.** One gate for both could accept a rule and the thing it judges in one change,
+   and NP-7 forbids that.
+5. **Two parties accept a profile change, as a change of its own.** The platform architect proposes it. A domain architect, or
+   the owner before any domain exists, accepts it too.
+6. **One shared platform, autonomous domains.** The platform owns the eight state operations, and every other component stays
+   with its owner. A platform change reaches a domain when the domain seals on the new platform release.
 
 ## 5. The order of sealing
 
@@ -132,6 +149,13 @@ The workspace that holds the repositories also holds the produced set, outside e
 | `component_cache/` | A build cache, not part of the produced set: each built component, named `<digest>.wasm`. The component checks run it, and construction copies it into a component leaf when it seals; the runtime never reads it |
 | `data/` | What runs keep: each domain's databases and views, the platform's logs and each domain's bound places |
 
+**Repositories follow the people who do the work.** Each content repository holds the artifacts of the authorities those people
+answer to. A domain that another team owns moves to a repository of its own, and so does a platform profile whose owner is a
+separate party. A new repository starts when the work first needs it.
+
+**A platform and a domain share a folder shape, and stay different things.** The platform is the parent in governance only: its
+sealed snapshot is each domain's baseline.
+
 ## 7. Rules every repository follows
 
 1. **Each artifact defines what it is.** Every tool ignores file names and folder paths, and reads
@@ -143,11 +167,24 @@ The workspace that holds the repositories also holds the produced set, outside e
 4. **A content repository reads another only through a sealed snapshot.** A domain reads what the
    platform offers from its baseline, through the inspector.
 5. **Every decision writes a record**, and a refusal gets as full a record as an admission. Every
-   record has one shape, which the platform's policy defines.
+   record has one shape, which the platform's policy defines. The table below says what each record is about.
 6. **Generated files have one producer.** Nobody edits a seed, a generated artifact or a produced
    file. A disagreement means the copy is stale, and the tools refuse it.
 7. **The machines fail hard.** No fallback, no default and no guess stands in for a missing
    declaration.
+
+**What each record names:**
+
+| Activity | What governs it | What it decided about | What came in |
+|---|---|---|---|
+| Transformation | The baseline snapshot | The dossier revision at its phase | The dossier revision |
+| Construction | The claimed profile | The proposal's digest | `<proposal>@<baseline snapshot>` |
+| Acceptance | The claimed profile | The snapshot | The snapshot |
+| Execution | The profile the running snapshot claims | The digest of the operation, the caller and the request | `<request digest>@<snapshot>` |
+| Derivation | The authored registers | The generated artifact | The ledger |
+
+A consequence and its record are one value, so no activity returns one without the other. The record tells a closure failure
+apart from a rule refusal. `PPEC` marks each field as determinative or observational.
 
 ## 8. Try it
 
@@ -182,11 +219,20 @@ The regression also reports four measures of prevention: each coherence law has 
 every planted defect is refused, removing any generated rule makes a run case notice, and no defect
 passes unplanned.
 
+> Construction or an earlier check rejects every design defect that a declared coherence law covers, unless the law names a
+> later stage. The regression shows this for each law.
+
+The claim leaves out a wrong design, a class of defect no law covers yet, a law that is itself wrong, and a bug inside a
+component. The owner and the run cases catch a wrong design. No machine can tell that a consistent design solves the wrong
+problem.
+
 ## 10. Where the architecture is explained
 
-- `pgc-ri2-transformation/design/DESIGN.md`: the design and every decision.
-- `pgc-ri2-transformation/design/4a_design_dossier_process.md`: how a designer defines a platform or a domain.
-- `pgc-ri2-transformation/design/4d_design_release_package.md`: what a release holds and how it is verified.
+- The standard, `protocol-governed-computing-standards`: every general rule. Start with its `0b`.
+- `pgc-ri2-transformation/doc/DECISIONS.md`: every decision and its reason.
+- `pgc-ri2-transformation/doc/TERMS.md`: RI-2's own names, every kind code and each retired name.
+- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-snapshot/SPECIFICATION.md` §7: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.
 - `pgc-ri2-transformation/doc/RUNBOOK.md`: every command.
