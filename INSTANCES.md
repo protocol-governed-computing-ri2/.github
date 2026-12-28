@@ -2,9 +2,10 @@
 
 An instance is one complete, consistent state of every RI-2 repository. Each repository's `main`
 holds one commit per instance, tagged `instance-<N>`, and every repository carries the same tag for
-the same instance. Development of instance N happens on `dev/<N>`.
+the same instance. Development of instance N happens on `dev/<N>`. `main` starts at instance 10. The tags of
+instances 1 to 9 keep the earlier ones.
 
-For instance 9, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
+For instance 10, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
 Compare the resulting snapshot identities with the tables below. Earlier entries describe
 the repositories and regression tools that existed at the time of each release.
 
@@ -1105,3 +1106,112 @@ mutants are not exercised.
 The owner closed runtime scaling after the store per subdomain: workers, partitions, leases, queued
 runs and measures change only the execution engine. No run yet replaces a domain owner. F4's planted
 defect waits for the first cross-member event, and law coverage stays at 8 of 50.
+
+---
+
+## Instance 10
+
+`instance-10` · RI-2 follows the standard's `v2`, on one platform that runs on one node or many
+
+RI-2 now realizes the text of the Open PGC Standard's `v2`. Each requirement has one row in a platform constitution, or the
+profile leaves it out with a reason. Every domain and the federation run on one platform, `signed_federated`. The operator signs each
+snapshot, and each node verifies the signature. One set of snapshots runs on one node or on several, and only a deployment file
+changes. RI-2 keeps no design documents of its own: the standard states the general rules.
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The tools, the shared catalogs with the 122 rules of the model, the documents about RI-2, and `proofs/`, the checked uniqueness proof with its premises |
+| `pgc-ri2-platforms` | The shared registry, with 57 kinds and 27 constitutions, and the dossiers of `signed_federated` and `local_unsigned`. `local_unsigned` is an example, and nothing runs on it |
+| `pgc-ri2-conformance` | Five domain dossiers, the `web` federation's two manifest versions, two deployment files, the cast, scenarios, planted defects, the release test and the conformance runner |
+| `pgc-ri2-construction` | Admission, sealing, signing, acceptance and the federation checks |
+| `pgc-ri2-snapshot` | The snapshot format, the inspector with its Workflows and Authorization pages, and the condition language |
+| `pgc-ri2-execution` | The runtime with a store per subdomain, the component checks, the web interface, the mail client, and the encrypted link between members |
+| `.github` | The organization's shell: README, architecture and instance history |
+
+### Change requests
+
+This instance starts each domain's sequence again. Each `CR_0` states the whole domain, so the numbers below do not continue those of
+instance 9.
+
+| Member | Change requests | Releases |
+|---|---|---|
+| `web_contacts` | `CR_0` the mail path, `CR_1` the wallet and shop paths | 0 and 1 |
+| `web_mail_client` | `CR_0` | 0 |
+| `web_wallet` | `CR_0` | 0 |
+| `web_shop` | `CR_0` | 0 |
+| `web_fun` | `CR_0` | 0 |
+
+The federation seals two manifest versions. Version 0 joins `web_contacts` and `web_mail_client`. Version 1 joins all four members,
+under four authorities. `web_fun` runs on its own.
+
+### Snapshots
+
+The clean run writes each identity to `snapshots/names.json`. An identity covers the bytes of the snapshot's root, which lists the
+digest of every leaf. The count takes in leaves and projections.
+
+| Snapshot | Identity | Leaves |
+|---|---|---|
+| `signed_federated.0:behavior` | `534afc083d18e82934cdca88a659660b5826c0bd615b69f4a7fbb91bb11755c3` | 135 |
+| `signed_federated.0:binding` | `b282e99a7f2bf71935785b1f4bc288d079c5fea0424b9db50141357a1a9724bb` | 144 |
+| `signed_federated.0:policy` | `ad649286c96e470d1d014b9ed033decb049882b32db2e01994ccee0458670631` | 101 |
+| `web_contacts.0@signed_federated.0:behavior` | `8b8a194bc541be10fedd421fc3baf9cd52d0e257be31ab6ea0fbf6d8a1847524` | 205 |
+| `web_contacts.0@signed_federated.0:binding` | `f5fb1bb506f08dcf033f4a3bc46833c3e408af26d8cf539b3549eca1824e91ca` | 221 |
+| `web_contacts.0@signed_federated.0:policy` | `ef4bde04401fb4d5f15fdb3c1721bc198dec25bc6522c97f6665fe63fb72e7dd` | 149 |
+| `web_contacts.1@signed_federated.0:behavior` | `68feef02ac1ceba8c31c85287d4d6867929fb1edee7fb7a6e51047efca0f97a5` | 256 |
+| `web_contacts.1@signed_federated.0:binding` | `4ae620fe5cab14ffa5dd428fde94d5877e4d668af0fcce7d701616334d64fc11` | 285 |
+| `web_contacts.1@signed_federated.0:policy` | `1c9bce0bf3cae790dc213b35ef4f300daea818f34fba34ef919c6e904abdeb4d` | 150 |
+| `web_fun.0@signed_federated.0:behavior` | `4d08f6d78a0e958a9da05de221883a8d7de03bfd4f8d36fea10c41c6be8fd8f7` | 158 |
+| `web_fun.0@signed_federated.0:binding` | `f1a3d97a326fb15fa59e3e801d83d1088649d24d6e4fcf134203ea7e25b8bd59` | 164 |
+| `web_fun.0@signed_federated.0:policy` | `703d9540d1e265cc6aaa3d4fe194871c38b449d3082fef74867e573ac1e34c8c` | 148 |
+| `web_mail_client.0@signed_federated.0:behavior` | `a575155b791515d3e8a05dc28572e07ee3e2aff3c79b8618ba2848ba674f3881` | 186 |
+| `web_mail_client.0@signed_federated.0:binding` | `83ae47b408f96774fdde4cd470b07643d4aa60acd7f22b9533d3ccc0ad4b272b` | 203 |
+| `web_mail_client.0@signed_federated.0:policy` | `1a5a80a055a6c0763a34671c206b0a9661d3e45fe50a97f57f93ea167e8b6883` | 148 |
+| `web_shop.0@signed_federated.0:behavior` | `b992ba0e825ea626ee29905a7099d084e5b0d9bd3e030774a1bfd57254d56f8a` | 211 |
+| `web_shop.0@signed_federated.0:binding` | `588f4278ea041d642f306f22fbac13b8dece9bb1c074496526d22283192369f2` | 228 |
+| `web_shop.0@signed_federated.0:policy` | `56cdd8be2abf0763db3e7fe28335293d1d68545e5ec25cecbaff0dc19f3f6d24` | 152 |
+| `web_wallet.0@signed_federated.0:behavior` | `c16388440431583285747cb2f13462d86d7968daa14f5ccc36be75af6f5912de` | 196 |
+| `web_wallet.0@signed_federated.0:binding` | `63c0e38e2a5e60618ea1e2850da96eb7d1d53349028a15ebda96abad1f7361cb` | 208 |
+| `web_wallet.0@signed_federated.0:policy` | `062d4989429ed8cde60d509d81d6daa2fecc0b03760e37d1ffe35ae8fa36fad6` | 151 |
+| `web.0@signed_federated.0:manifest` | `52b131fbdcc406919f47ba7d0d509bdd1fff86e31f9a159e746d8c0ff5244bd6` | 146 |
+| `web.1@signed_federated.0:manifest` | `324b40e9f54da799b78425ac7ed4db1bd1711f6a4e830bfa644e661ca66120f1` | 147 |
+
+### Components
+
+| Component | Digest |
+|---|---|
+| `platform::PBCS_KEYED_HASH` | `d881caf43098505a545e3f24357bdbdf4e722d35c8bd6d7bd6c1b1a9aae00db3` |
+| `platform::PBCS_MUTATE_EXTERNAL` | `5794ee1d3684b11f43072a555f7af6d300dc05112622df0b3cb383d2c36453e4` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `web_fun::DBCS_APPEND_THE_RUN` | `d89c02281ef98b86bdbc0d353f926683a5e70bf9e92a2374fce76a9c3984757b` |
+| `web_fun::DBCT_WORK_OUT_THE_SEQUENCE` | `4158e599f5067b487345f475349d0e91f556ec15ef34e48c429b9936ddeaa552` |
+| `web_mail_client::DBCS_LIST_INBOX` | `7fb40586e846a9af43b2d56b20964ba51c8914cca6cb4f37f4535fa81d7c55ec` |
+| `web_mail_client::DBCS_MARK_MESSAGE` | `30035848f7bfbf979d5f5f0c0a8c11f6cfdd5cd71971fa3cb75aa252f07c45f5` |
+| `web_mail_client::DBCS_OPEN_MESSAGE` | `4b1d0ff37aa342acd3058a4ec72ec320a39e42181556dfa5716d6d6641dfe163` |
+| `web_mail_client::DBCS_SEND_MESSAGE` | `206ed56fd2987c7d33aac69e4207e95ffc5f12a5d514f938cc87413933d6507f` |
+| `web_mail_client::DBCS_SEND_NOTICE` | `a3cdf0f59770caa3754c5c2f710ba252504a87b2e51fe64029b7d2ecd92af3f4` |
+
+### Standard
+
+The constitutions restate revision `v2`, from the text of the standard's Change 36, commit `02666a6`.
+
+### Conformance
+
+`conform.sh --clean` passes **114 of 114 checks** in about five minutes. The suite exercises the platform, all five domains, the
+`web` federation in one process and over the link, on one node and on two, the web interface with sign-in by link, and two test change
+requests on a copy of web_contacts.
+
+It runs 697 behavior cases. Each of the 77 laws refuses at least one planted defect, and RI-2 refuses all 127 planted defects of the
+domains and the federation. A run case notices each of 69 removed rules. Runtime mutants are not exercised.
+
+Of the model's 122 rules, 106 hold, 10 hold in part and 6 wait.
+
+### Deferred work
+
+- **Requirements that wait.** 21 rows name what they wait for. Most need a second platform, a second runtime or a feature that no
+  domain uses yet. So RI-2 makes no claim of full conformance to `v2`.
+- **Two machines.** The regression runs both nodes on one machine. No tool moves a member from one node to another.
+- **Pages from another machine.** A node shows its pages on its own machine alone, because they carry no encryption.
+- **A governed exit.** No member has left the federation.
+- **Proofs.** One rule has a checked proof. Tests alone support the delivery and the order of events.
