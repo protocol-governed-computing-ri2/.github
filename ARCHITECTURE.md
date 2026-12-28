@@ -62,7 +62,7 @@ Every file in RI-2 belongs to exactly one of three sets.
 
 An authored artifact holds no code, and code holds no rules. An artifact names its implementation
 by the digest of the component's bytes. To change what the system does, a person changes the authored
-set and the machines build again. The same authored set always The same authored set always gives the same snapshot identity.
+set and the machines build again. The same authored set always gives the same snapshot identity.
 
 **A requester never supplies a rule.** Policy supplies every rule and every parameter of a rule, and so does governed state that
 an authorized transition wrote.
@@ -195,7 +195,7 @@ cd ~/protocol-governed-computing-ri2
 bash pgc-ri2-conformance/conform.sh
 ```
 
-It builds the machines, seals both platforms' genesis, builds the five domains and the federation, runs
+It builds the machines, seals the platform's genesis, builds the five domains and the federation, runs
 every case and planted defect, applies two test changes to a filled store, and reports what proves each
 rule. It prints one line per section, and a summary that counts every check.
 

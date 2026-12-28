@@ -17,6 +17,8 @@ the ledgers · the authored registry · the component source
 |---|---|
 | `ARCHITECTURE.md` | How RI-2's repositories compose, and the rules every one of them follows |
 | `INSTANCES.md` | Each instance: what it holds, its snapshot identities, its module digests and its regression result |
+| `profile/README.md` | The organization's front page |
+| `CITATION.cff` | How to cite RI-2: one citation for all seven repositories |
 
 ## Use
 

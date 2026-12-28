@@ -1,0 +1,47 @@
+cff-version: 1.2.0
+message: >-
+  If you use RI-2, cite the instance you used. One instance covers all seven
+  repositories, and each repository carries its tag.
+title: "RI-2: a reference realization of the Open Protocol-Governed Computing Standard"
+abstract: >-
+  RI-2 realizes revision v2 of the Open Protocol-Governed Computing Standard.
+  People declare what a system must do in artifacts they can read. Construction
+  admits or refuses those artifacts and seals them into a snapshot, and the
+  runtime executes only what the snapshot declares. Five domains and one
+  federation exercise it, and one command rebuilds every snapshot and runs every
+  check. RI-2 makes no claim of full conformance to v2, and its instance record
+  lists the requirements that wait.
+type: software
+authors:
+  - family-names: Ganti
+    given-names: Bhash
+    alias: Bachi
+    orcid: https://orcid.org/0009-0007-3810-6520
+    affiliation: Independent researcher
+repository-code: https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation
+url: https://github.com/protocol-governed-computing-ri2
+license: Apache-2.0
+version: instance-11
+doi: 10.5281/zenodo.25704753
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25704753
+    description: >-
+      The archive of instance 11, with all seven repositories. This is the one
+      to cite.
+keywords:
+  - protocol-governed computing
+  - reference implementation
+  - governance
+  - conformance
+  - WebAssembly
+  - Rust
+references:
+  - type: standard
+    title: Open Protocol-Governed Computing Standard
+    authors:
+      - family-names: Ganti
+        given-names: Bhash
+    version: v2
+    doi: 10.5281/zenodo.25702150
+    scope: The revision that RI-2 follows
