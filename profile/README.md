@@ -62,7 +62,8 @@ serves the four domains at `http://127.0.0.1:7879/` for your browser.
 
 ## Cite
 
-Cite the instance you used. [`CITATION.cff`](https://github.com/protocol-governed-computing-ri2/.github/blob/main/CITATION.cff)
+Cite the instance you used. Zenodo archives instance 11 as [10.5281/zenodo.25704753](https://doi.org/10.5281/zenodo.25704753).
+[`CITATION.cff`](https://github.com/protocol-governed-computing-ri2/.github/blob/main/CITATION.cff)
 covers all seven repositories.
 
 Apache-2.0.

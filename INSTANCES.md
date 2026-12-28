@@ -5,8 +5,8 @@ holds one commit per instance, tagged `instance-<N>`, and every repository carri
 the same instance. Development of instance N happens on `dev/<N>`. `main` starts at instance 10. The tags of
 instances 1 to 9 keep the earlier ones.
 
-For instance 10, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
-Compare the resulting snapshot identities with the tables below. Earlier entries describe
+For instance 11, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
+Compare the resulting snapshot identities with the table under instance 10, which instance 11 keeps. Earlier entries describe
 the repositories and regression tools that existed at the time of each release.
 
 ---
@@ -1216,3 +1216,35 @@ Of the model's 122 rules, 106 hold, 10 hold in part and 6 wait.
 - **Pages from another machine.** A node shows its pages on its own machine alone, because they carry no encryption.
 - **A governed exit.** No member has left the federation.
 - **Proofs.** One rule has a checked proof. Tests alone support the delivery and the order of events.
+
+---
+
+## Instance 11
+
+`instance-11` · The first instance published with a citation. It changes documents only
+
+Instance 11 runs exactly as instance 10 does. Every program, artifact, case and snapshot identity stays the same. The
+snapshot, component and conformance tables of instance 10 hold for it, and so does the list of deferred work.
+
+### Archive
+
+Zenodo archives all seven repositories as one record: [10.5281/zenodo.25704753](https://doi.org/10.5281/zenodo.25704753).
+
+### What changed
+
+| Repository | Change |
+|---|---|
+| `.github` | The organization's front page, `CITATION.cff`, two corrections in `ARCHITECTURE.md`, and this record |
+| `pgc-ri2-transformation` | The runbook, the roadmap and the release guide name the current instance and branch |
+| The other five | Nothing |
+
+### Standard
+
+The constitutions still restate revision `v2` of the Open PGC Standard, archived as
+[10.5281/zenodo.25702150](https://doi.org/10.5281/zenodo.25702150).
+
+### Conformance
+
+A stranger's setup was tested with the commands on the front page: an empty folder, no login and new keys.
+`conform.sh --clean` passed **114 of 114 checks**, and all 23 snapshot identities matched instance 10. The test ran on macOS
+with Apple silicon. No other system has been tested.

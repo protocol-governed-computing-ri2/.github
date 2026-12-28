@@ -21,7 +21,14 @@ authors:
 repository-code: https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation
 url: https://github.com/protocol-governed-computing-ri2
 license: Apache-2.0
-version: instance-10
+version: instance-11
+doi: 10.5281/zenodo.25704753
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.25704753
+    description: >-
+      The archive of instance 11, with all seven repositories. This is the one
+      to cite.
 keywords:
   - protocol-governed computing
   - reference implementation
