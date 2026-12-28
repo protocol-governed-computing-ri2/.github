@@ -1194,7 +1194,8 @@ digest of every leaf. The count takes in leaves and projections.
 
 ### Standard
 
-The constitutions restate revision `v2`, from the text of the standard's Change 36, commit `02666a6`.
+The constitutions restate revision `v2` of the Open PGC Standard: the tag `v2` of its repository, archived as
+[10.5281/zenodo.25702150](https://doi.org/10.5281/zenodo.25702150).
 
 ### Conformance
 
