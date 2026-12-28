@@ -28,6 +28,19 @@ under four separate authorities.
 
 ## Try it
 
+On a Mac with Apple silicon and Python 3.10 or later, install RI-2 with pip:
+
+```sh
+pip install pgc-ri2
+pgc-ri2 verify
+pgc-ri2 demo
+```
+
+`verify` seals RI-2 again on your machine and compares every snapshot identity with the published one. `demo` serves the four
+domains at `http://127.0.0.1:7879/` for your browser.
+
+## Build it from source
+
 You need [Rust through rustup](https://rustup.rs) and Python 3.12. RI-2 has been tested on macOS with Apple silicon only.
 
 ```sh

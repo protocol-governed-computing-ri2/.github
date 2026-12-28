@@ -5,8 +5,8 @@ holds one commit per instance, tagged `instance-<N>`, and every repository carri
 the same instance. Development of instance N happens on `dev/<N>`. `main` starts at instance 10. The tags of
 instances 1 to 9 keep the earlier ones.
 
-For instance 11, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
-Compare the resulting snapshot identities with the table under instance 10, which instance 11 keeps. Earlier entries describe
+For instance 12, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
+Compare the resulting snapshot identities with the table under instance 10, which instances 11 and 12 keep. Earlier entries describe
 the repositories and regression tools that existed at the time of each release.
 
 ---
@@ -1248,3 +1248,39 @@ The constitutions still restate revision `v2` of the Open PGC Standard, archived
 A stranger's setup was tested with the commands on the front page: an empty folder, no login and new keys.
 `conform.sh --clean` passed **114 of 114 checks**, and all 23 snapshot identities matched instance 10. The test ran on macOS
 with Apple silicon. No other system has been tested.
+
+---
+
+## Instance 12
+
+`instance-12` · The source of the PyPI packages, version `12.0.0`
+
+Instance 12 adds what turns RI-2 into packages that pip installs. RI-2 itself runs exactly as instances 10 and 11 do. Every
+artifact, case, component and snapshot identity stays the same. The snapshot, component and conformance tables of instance 10
+hold for it, and so does the list of deferred work.
+
+### What changed
+
+| Repository | Change |
+|---|---|
+| `pgc-ri2-transformation` | `install/`, the package `pgc-ri2` with its command; `tools/release/build_packages.py`, which builds all seven packages; `doc/PYPI_PACKAGES.md`; a `pyproject.toml` |
+| `pgc-ri2-platforms`, `pgc-ri2-conformance` | A `pyproject.toml` |
+| `pgc-ri2-construction`, `pgc-ri2-snapshot`, `pgc-ri2-execution` | A `pyproject.toml`, a `setup.py`, and `python/`, which starts the compiled programs |
+| `.github` | The front page shows the installation with pip, and this record |
+
+### Packages
+
+`pip install pgc-ri2` installs all seven packages at one version, the instance number. `pgc-ri2 verify` seals RI-2 again on the
+person's machine and compares each identity with the published one. `pgc-ri2 demo` serves the federation `web`. The packages
+run on macOS 11 or later, on Apple silicon.
+
+### Standard
+
+The constitutions still restate revision `v2` of the Open PGC Standard, archived as
+[10.5281/zenodo.25702150](https://doi.org/10.5281/zenodo.25702150).
+
+### Conformance
+
+`conform.sh --clean` passed **114 of 114 checks** from the committed files, and all 23 snapshot identities matched instance 10. A trial
+build of the packages, installed in an empty environment with no Rust, sealed the same 23 identities. Both ran on macOS with
+Apple silicon. No other system has been tested.
