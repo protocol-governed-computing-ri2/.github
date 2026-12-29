@@ -75,7 +75,7 @@ an authorized transition wrote.
 | Platform behavior | `PB` | The platform designer | How the platform runs: placement, storage, delivery, evidence, read operations, the eight state operations and the doors |
 | Platform binding | `PE` | The platform architect | Which protocols reach the platform, how it knows a reader, and which component realizes each door |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
-| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows and their intents, component contracts, events, transports |
+| Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows with everything they own, transforms, side effects and service contracts |
 | Domain binding | `DE` | The business authority, through the domain's ledger | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
 | Federation policy | `FP` | The federation steward | Which member releases compose, what each may ask of another, and the duties they owe together |
 
