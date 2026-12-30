@@ -111,8 +111,8 @@ Each change names its baseline by identity, so anyone can rebuild the whole chai
 and get the same identities.
 
 **A domain ships as releases.** The build packages each release into one folder whose root lists
-every member by digest: the chain of seals with every component, the dossier, the run cases, the
-derivation record and the records. The inspector verifies a package, and the run cases run from it
+every member by digest: the chain of seals with every component, the change requests with their rules, the cases
+and the records. The inspector verifies a package, and the run cases run from it
 with nothing else. Each later change request is a diff against the ledger before it. It seals each
 lane against the previous release's head, lists only the artifacts that changed, and may remove
 one the ledger no longer implies. Construction keeps one head per system, so a chain never forks.
