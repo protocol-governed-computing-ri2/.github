@@ -16,8 +16,8 @@ only what people declared and accepted, and leaves a record of every decision it
 > First write down what must be done, in artifacts people can read. Then build the machines that
 > compile and run it.
 
-RI-2 builds the human side first. Designers answer a ledger in plain words. Tools turn the answers
-into artifacts a person accepts. Only then do the machines admit those artifacts, seal them into a
+RI-2 builds the human side first. A domain's owner approves rules in plain words, and a platform's designer answers a
+ledger. Tools turn both into artifacts a person accepts. Only then do the machines admit those artifacts, seal them into a
 snapshot, and run the snapshot.
 
 **What RI-2 is not.** It is not the standard. The standard lives in its own organization,
@@ -33,7 +33,7 @@ also not a product. It is the smallest complete system that proves each requirem
    pgc-ri2-platforms ──┐                          ┌──▶ pgc-ri2-construction
    pgc-ri2-conformance ┤  dossier                 │      admit · refuse · seal · accept
                        │                          │
-                       │    │ ledger answers      │              │
+                       │    │ rules, or answers   │              │
                        │    ▼                     │              ▼
                        │  registry                │      snapshots/<identity>  ◀── pgc-ri2-snapshot
                        │    │ lane artifacts      │              │                  format · inspector
@@ -76,7 +76,7 @@ an authorized transition wrote.
 | Platform binding | `PE` | The platform architect | Which protocols reach the platform, how it knows a reader, and which component realizes each door |
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
 | Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows with everything they own, transforms, side effects and service contracts |
-| Domain binding | `DE` | The business authority, through the domain's ledger | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
+| Domain binding | `DE` | The business authority, through the change request and its bindings | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
 | Federation policy | `FP` | The federation steward | Which member releases compose, what each may ask of another, and the duties they owe together |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change.
@@ -113,9 +113,9 @@ and get the same identities.
 **A domain ships as releases.** The build packages each release into one folder whose root lists
 every member by digest: the chain of seals with every component, the change requests with their rules, the cases
 and the records. The inspector verifies a package, and the run cases run from it
-with nothing else. Each later change request is a diff against the ledger before it. It seals each
+with nothing else. Each later change request holds only what it changes. Its release seals each
 lane against the previous release's head, lists only the artifacts that changed, and may remove
-one the ledger no longer implies. Construction keeps one head per system, so a chain never forks.
+one that the rules no longer give. Construction keeps one head per system, so a chain never forks.
 The owner publishes each release's identity as a signed tag.
 
 ## 6. Where everything lives
@@ -134,11 +134,11 @@ The owner publishes each release's identity as a signed tag.
 
 | Folder | Holds | Who writes it |
 |---|---|---|
-| `dossier/` | The ledger, its decision log, its change requests, and a platform's seeds | The designer, through a worker. A tool writes the seeds |
+| `dossier/` | A domain's change requests, or a platform's ledger, decision log and seeds | The owner or the designer, through a worker. A tool writes the seeds |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The capability implementer |
+| `implementation/` | One folder per component, holding its Rust source | The generator for a domain. The capability implementer for a platform |
 | `construction_proposals/` | What construction takes, one file per sealing | The draft tool |
-| `verification/` | The run cases, the derivation record, and the planted defects | The tools. People write the defects |
+| `verification/` | The run cases, the state cases, the scenario, and the planted defects | The generator writes the run cases. People write the rest |
 
 The workspace that holds the repositories also holds the produced set, outside every repository:
 
@@ -181,7 +181,6 @@ sealed snapshot is each domain's baseline.
 | Construction | The claimed profile | The proposal's digest | `<proposal>@<baseline snapshot>` |
 | Acceptance | The claimed profile | The snapshot | The snapshot |
 | Execution | The profile the running snapshot claims | The digest of the operation, the caller and the request | `<request digest>@<snapshot>` |
-| Derivation | The authored registers | The generated artifact | The ledger |
 
 A consequence and its record are one value, so no activity returns one without the other. The record tells a closure failure
 apart from a rule refusal. `PPEC` marks each field as determinative or observational.
@@ -205,17 +204,17 @@ Then browse what it sealed, and run a domain from a browser. The runbook,
 ## 9. How to know it works
 
 `conform.sh --clean` is the one to trust. It moves the produced set aside, regenerates every generated
-file from the ledgers, the authored platform registry and the component source, and compares each
+file from the change requests, the ledgers, the authored platform registry and the platform's component source, and compares each
 with its committed bytes. A clean result proves three things at once: the chain starts from nothing, every
 generator reproduces its output, and every snapshot identity comes back unchanged.
 
-A system counts as complete on three measures, each reported on its own:
+A domain counts as complete when three things hold:
 
-- **declaration:** every ledger question answered, and nothing open;
-- **derivation:** every generated element matches its regeneration;
-- **verification:** every component passes its checks, and every run case passes its run.
+- **its rules are settled:** no question is open, and the owner approved them;
+- **its artifacts are current:** each one matches what the rules give;
+- **its cases pass:** the player and the engine agree on every one.
 
-The regression also reports four measures of prevention: each coherence law has a planted defect,
+The regression reports four measures of prevention: each coherence law has a planted defect,
 every planted defect is refused, removing any generated rule makes a run case notice, and no defect
 passes unplanned.
 
@@ -231,7 +230,8 @@ problem.
 - The standard, `protocol-governed-computing-standards`: every general rule. Start with its `0b`.
 - `pgc-ri2-transformation/doc/DECISIONS.md`: every decision and its reason.
 - `pgc-ri2-transformation/doc/TERMS.md`: RI-2's own names, every kind code and each retired name.
-- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a domain.
+- `pgc-ri2-transformation/doc/WRITING_A_DOMAIN.md`: how an owner defines a domain.
+- `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a federation.
 - `pgc-ri2-snapshot/SPECIFICATION.md` §7: what a release holds and how it is verified.
 - `pgc-ri2-transformation/doc/ROADMAP.md`: the open work.
 - `pgc-ri2-snapshot/SPECIFICATION.md`: the snapshot's bytes.

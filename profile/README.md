@@ -8,7 +8,7 @@ decision it makes. It follows revision `v2` of the
 
 ## How it works
 
-1. **People declare.** An owner approves contracts that state what a system must do. Tools turn them into artifacts
+1. **People declare.** An owner approves rules that state what a domain must do. Tools turn them into artifacts
    that people can read.
 2. **Construction judges.** It admits or refuses the artifacts, and seals what it admits into a snapshot. The same
    artifacts always give the same snapshot identity.

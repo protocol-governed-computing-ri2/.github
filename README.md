@@ -7,7 +7,7 @@ it has cut. It holds no content, no tool and no code that ships. The regression 
 `pgc-ri2-conformance/conform.sh`, and the runbook is `pgc-ri2-transformation/doc/RUNBOOK.md`. [ARCHITECTURE.md](ARCHITECTURE.md) describes how the repositories compose.
 
 ```
-the ledgers · the authored registry · the component source
+the change requests and ledgers · the authored registry · the component source
         → conform.sh → every machine built, every proposal sealed, every case run
 ```
 
@@ -40,7 +40,7 @@ Each prints one line per section and exits 1 when any check fails.
 
 | Repository | Role |
 |---|---|
-| `pgc-ri2-transformation` | ledgers → artifacts and releases: the tools, the shared catalogs and the documents about RI-2 |
+| `pgc-ri2-transformation` | rules and ledgers → artifacts and releases: the tools, the shared catalogs and the documents about RI-2 |
 | `pgc-ri2-platforms` | every platform: its dossier, registry, components and proposals |
 | `pgc-ri2-conformance` | the regression, every domain and the conformance federation: dossier, generated registry, components and proposals |
 | `pgc-ri2-construction` | proposal → admitted, refused or sealed snapshot |
