@@ -136,7 +136,7 @@ The owner publishes each release's identity as a signed tag.
 |---|---|---|
 | `dossier/` | A domain's change requests, or a platform's ledger, decision log and seeds | The owner or the designer, through a worker. A tool writes the seeds |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The generator for a domain. The capability implementer for a platform |
+| `implementation/` | One folder per component, holding its Rust source | The generator for a domain, around each algorithm that somebody wrote beside the change request. The capability implementer for a platform |
 | `construction_proposals/` | What construction takes, one file per sealing | The draft tool |
 | `verification/` | The run cases, the state cases, the scenario, and the planted defects | The generator writes the run cases. People write the rest |
 
