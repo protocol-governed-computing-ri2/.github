@@ -5,8 +5,8 @@ holds one commit per instance, tagged `instance-<N>`, and every repository carri
 the same instance. Development of instance N happens on `dev/<N>`. `main` starts at instance 10. The tags of
 instances 1 to 9 keep the earlier ones.
 
-For instance 12, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
-Compare the resulting snapshot identities with the table under instance 10, which instances 11 and 12 keep. Earlier entries describe
+For instance 13, run `bash pgc-ri2-conformance/conform.sh --clean` from the workspace.
+Compare the resulting snapshot identities with the table under instance 13. Earlier entries describe
 the repositories and regression tools that existed at the time of each release.
 
 ---
@@ -1284,3 +1284,125 @@ The constitutions still restate revision `v2` of the Open PGC Standard, archived
 `conform.sh --clean` passed **114 of 114 checks** from the committed files, and all 23 snapshot identities matched instance 10. A trial
 build of the packages, installed in an empty environment with no Rust, sealed the same 23 identities. Both ran on macOS with
 Apple silicon. No other system has been tested.
+
+---
+
+## Instance 13
+
+`instance-13` · Every domain is written as rules, in its change requests
+
+An owner now answers questions in plain words and approves the rules below them. A machine builds the domain from the rules
+alone, and works out every test case twice: once from the rules, and once on the engine. RI-2 holds no other way to write a
+domain. `pgc-ri2-transformation/doc/WRITING_A_DOMAIN.md` gives the process.
+
+### What changed since instance 12
+
+| Change | Decisions |
+|---|---|
+| A domain is written as rules, in ten categories, in a parent and one child for each workflow. The contracts, translations and domain ledgers are gone | D214 to D216 |
+| A workflow holds everything that belongs to it alone, under reserved codes, and each component has one artifact | D206, D212 |
+| The platform declares the format of its stores, JSON files by default | D207 |
+| A person proves a new email address before it counts | D209 |
+| The platform asks whose record it is first, takes a blank entry as left out, and notices a removed store file | D210, D211 |
+| A list keeps the order and the comparison that its change request states | D213 |
+| The inspector shows every rule of a domain, and the artifacts that came from it | D215 |
+
+### What it holds
+
+| Repository | Holds |
+|---|---|
+| `pgc-ri2-transformation` | The generator of every domain, the platform's and the federation's tools, the shared catalogs with the ten categories of rules and the 122 rules of the model, the documents about RI-2, and `proofs/` |
+| `pgc-ri2-platforms` | The shared registry, with 52 kinds and 27 constitutions, and the dossiers of `signed_federated` and `local_unsigned`. `local_unsigned` is an example, and nothing runs on it |
+| `pgc-ri2-conformance` | Five domains with their change requests, the `web` federation's two manifest versions, two deployment files, the cast, scenarios, planted defects, the release test and the conformance runner |
+| `pgc-ri2-construction` | Admission, sealing, signing, acceptance and the federation checks |
+| `pgc-ri2-snapshot` | The snapshot format, the inspector and the condition language |
+| `pgc-ri2-execution` | The runtime, the component checks, the web interface, the mail client, and the encrypted link between members |
+| `.github` | The organization's shell: README, architecture and instance history |
+
+### Change requests
+
+This instance writes each domain's change requests again, as rules (D214). The numbers below do not continue those of instance 12, so
+a store that ran an earlier instance starts again.
+
+| Member | Change requests | Releases |
+|---|---|---|
+| `web_contacts` | `CR_0` the mail path, `CR_1` the wallet and shop paths | 0 and 1 |
+| `web_mail_client` | `CR_0` | 0 |
+| `web_wallet` | `CR_0` | 0 |
+| `web_shop` | `CR_0` | 0 |
+| `web_fun` | `CR_0` | 0 |
+
+The federation seals two manifest versions. Version 0 joins `web_contacts` and `web_mail_client`. Version 1 joins all four members,
+under four authorities. `web_fun` runs on its own.
+
+### Snapshots
+
+The clean run writes each identity to `snapshots/names.json`. An identity covers the bytes of the snapshot's root, which lists the
+digest of every leaf. The count takes in leaves and projections.
+
+| Snapshot | Identity | Leaves |
+|---|---|---|
+| `signed_federated.0:behavior` | `6ba09802d1957747587f92eb9cdd81f9336bbaed910cf88d6f13dd8e4b153eed` | 130 |
+| `signed_federated.0:binding` | `8b710660969e2e63599535acdd06ab5ff76d3af79018ce990b5abac1b9a3858a` | 139 |
+| `signed_federated.0:policy` | `d9c24c177ae32be70514290cc432bf16352af043db4a1e269e11ae58395b6040` | 96 |
+| `web_contacts.0@signed_federated.0:behavior` | `54a4ddc60d6149933ee039711fd3f72e8134e19c9103a3455115bafc1ea90eb2` | 163 |
+| `web_contacts.0@signed_federated.0:binding` | `c1436a5e83cf37ddc56c4794b8b5231056dfa49601efd9c77b48b7317f99bc29` | 167 |
+| `web_contacts.0@signed_federated.0:policy` | `9ca050ace7263ff5793b6f4d3b4a6740f0f44615b4b6e498e8138e95367a419c` | 144 |
+| `web_contacts.1@signed_federated.0:behavior` | `0620679f8f19c069d7dd2dd74c99806932110da15076127cb7f83e9a16c979a9` | 179 |
+| `web_contacts.1@signed_federated.0:binding` | `82a6810130a3a48ae7237fc3fc89a070123a68910959d8dc66d44b5bb402937b` | 185 |
+| `web_contacts.1@signed_federated.0:policy` | `7f787b98a864e6f1ddf4a20155905f982033de4081ab764dbea9ae7aa2fc1dd8` | 145 |
+| `web_fun.0@signed_federated.0:behavior` | `4b0350e15705619f6cf184185b555a89e1a307ae7ecf848b68165f9a9bf0fe01` | 147 |
+| `web_fun.0@signed_federated.0:binding` | `38aa466bec71c0d86098f2eae9d3462c80b2751651a6a3fd38440bd881b2b18e` | 152 |
+| `web_fun.0@signed_federated.0:policy` | `f7d5708c7857d1d94540e1348dc296cdb3d93a5eda05dab3afad61945d5ea495` | 143 |
+| `web_mail_client.0@signed_federated.0:behavior` | `8eb7e8a8f51993db7ccf26c1cd64e61eaa69714d4a7bcfc1dbb0cc5ae4a07e43` | 157 |
+| `web_mail_client.0@signed_federated.0:binding` | `c13c586598e79223e0078985d359c875503c70fe5927d14599548359c1eb4fe9` | 169 |
+| `web_mail_client.0@signed_federated.0:policy` | `0b0fac4bc43176867065904b3b24c54a88e926fc507ed4adca7aaa9db35fc834` | 143 |
+| `web_shop.0@signed_federated.0:behavior` | `8cf6ed67965bde966565af2cfadb943578f5cdcd5bfd9539a1cbeb4f0da74306` | 165 |
+| `web_shop.0@signed_federated.0:binding` | `f651ebca4f38dcbe2cf2c0a1b3e0c274fbcb659e799c2246500f50331bdd6197` | 169 |
+| `web_shop.0@signed_federated.0:policy` | `813c0c4ff507c0443626c7a5a7425fa6b3b7b9fe0e774847e38401d394f2524a` | 147 |
+| `web_wallet.0@signed_federated.0:behavior` | `b5131a678db2cbc3a56a437104d1e12978aa54bbe56b3a5188a5155b616110bc` | 160 |
+| `web_wallet.0@signed_federated.0:binding` | `5c2c7458b42afc3bdc5082367ee52167680bead367a8ff3b1a8cc47facea4027` | 163 |
+| `web_wallet.0@signed_federated.0:policy` | `3296d7a9284e7701bcd97764e0b4ebcc8d5243faed352bd465a7b676b3a3c8e3` | 146 |
+| `web.0@signed_federated.0:manifest` | `eb0b06df9b17540cf14f60d33e6b44153b606a19be78f139cd22b44bcee75519` | 141 |
+| `web.1@signed_federated.0:manifest` | `cdf3f3c6188e7fba16ea7c40cd54144bb73552a81908bfe2fb64d7c631f6dfcf` | 142 |
+
+### Components
+
+| Component | Digest |
+|---|---|
+| `platform::PBCS_KEYED_HASH` | `d881caf43098505a545e3f24357bdbdf4e722d35c8bd6d7bd6c1b1a9aae00db3` |
+| `platform::PBCS_MUTATE_EXTERNAL` | `5794ee1d3684b11f43072a555f7af6d300dc05112622df0b3cb383d2c36453e4` |
+| `platform::PBCS_OBSERVE_EXTERNAL` | `2617278e34ab5ed13edee072fcb665d2db04a05beaa6786808e0e74415a7bb3b` |
+| `web_fun::DBCS_COMPUTE_SEQUENCE` | `5307db8d66c4051ad39325369ce4dfdaaaa64d79d8a6f5e147158573e7a1e331` |
+| `web_fun::DBCT_SEQUENCE` | `d3a93a0af31b6a6695b2262eca447f0851ce7905a3104d17baaf4be88a70473d` |
+| `web_mail_client::DBCS_LIST_INBOX` | `55a6c45a414044f4c227874d26695313aa4c21e2ed9e06eb1647b06ea273fb69` |
+| `web_mail_client::DBCS_MARK_MESSAGE` | `8d9930e22f0d84d09e4150cd86cc84de101659a57c02dc34b32c778e7f3e210f` |
+| `web_mail_client::DBCS_OPEN_MESSAGE` | `e44e86fea363a69ce5d1f58748dc71bb19ae259540242e9126b357f9e4dde347` |
+| `web_mail_client::DBCS_SEND_MESSAGE` | `21ae2007496b4f75df0f9e258c42fa847786ab453b1f7aa6daeaee1421212c27` |
+| `web_mail_client::DBCS_SEND_NOTICE` | `02ad9cea208f58f9f5dc055b2fbce71fc3bbaf191d91a0224f7ac4a59cbce020` |
+
+### Packages
+
+Instance 13 has no PyPI packages. `pip install pgc-ri2` installs instance 12.
+
+### Standard
+
+The constitutions still restate revision `v2` of the Open PGC Standard, archived as
+[10.5281/zenodo.25702150](https://doi.org/10.5281/zenodo.25702150).
+
+### Conformance
+
+`conform.sh --clean` passes **126 of 126 checks** in about five minutes, on macOS with Apple silicon. No other system has been tested.
+
+It runs 730 behavior cases. Each of the 78 laws refuses at least one planted defect, and RI-2 notices all 309 planted defects of the
+domains and the federation. Runtime mutants are not exercised.
+
+Of the model's 122 rules, 106 hold, 10 hold in part and 6 wait.
+
+### Deferred work
+
+The list of instance 10 still holds. Instance 13 adds two items:
+
+- **Who began a run, across members.** When another member's request or reply starts a run, the event it announces leaves out who began
+  it and its correlation. The regression counts these events.
+- **Taking a rule away.** A later change request can add or replace a rule, and cannot remove one.

@@ -37,7 +37,8 @@ pgc-ri2 demo
 ```
 
 `verify` seals RI-2 again on your machine and compares every snapshot identity with the published one. `demo` serves the four
-domains at `http://127.0.0.1:7879/` for your browser.
+domains at `http://127.0.0.1:7879/` for your browser. The packages hold instance 12. The repositories hold the newest instance,
+and it has no packages yet.
 
 ## Build it from source
 
@@ -60,7 +61,7 @@ serves the four domains at `http://127.0.0.1:7879/` for your browser.
 
 | Repository | Role |
 |---|---|
-| [`pgc-ri2-transformation`](https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation) | The tools that turn approved answers into artifacts, and the documents about RI-2 |
+| [`pgc-ri2-transformation`](https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation) | The tools that turn approved rules into artifacts, and the documents about RI-2 |
 | [`pgc-ri2-platforms`](https://github.com/protocol-governed-computing-ri2/pgc-ri2-platforms) | The platform that every domain runs on |
 | [`pgc-ri2-conformance`](https://github.com/protocol-governed-computing-ri2/pgc-ri2-conformance) | The five domains, the federation, and the regression |
 | [`pgc-ri2-construction`](https://github.com/protocol-governed-computing-ri2/pgc-ri2-construction) | The program that admits, refuses and seals |
