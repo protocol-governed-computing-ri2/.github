@@ -77,7 +77,7 @@ an authorized transition wrote.
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
 | Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows with everything they own, transforms, side effects and service contracts |
 | Domain binding | `DE` | The business authority, through the change request and its bindings | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
-| Federation policy | `FP` | The federation steward | Which member releases compose, what each may ask of another, and the duties they owe together |
+| Federation policy | `FP` | The system architect | Which member releases compose, what each may ask of another, and the duties they owe together |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change.
 A policy lane seals before the behavior it judges, and a binding lane after the behavior it binds.
