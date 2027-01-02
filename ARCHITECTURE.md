@@ -77,7 +77,7 @@ an authorized transition wrote.
 | Domain policy | `DP` | The business authority | The rules that limit a domain, and its profile |
 | Domain behavior | `DB` | The forward-deployed business architect | What a business system does: actors, workflows with everything they own, transforms, side effects and service contracts |
 | Domain binding | `DE` | The business authority, through the change request and its bindings | How the platform knows each actor, who may start each workflow, and which component realizes each transform and side effect |
-| Federation policy | `FP` | The federation steward | Which member releases compose, what each may ask of another, and the duties they owe together |
+| Federation policy | `FP` | The system architect | Which member releases compose, what each may ask of another, and the duties they owe together |
 
 **Behavior claims policy, and policy judges behavior.** Each lane seals in its own governed change.
 A policy lane seals before the behavior it judges, and a binding lane after the behavior it binds.
@@ -85,7 +85,7 @@ Policy, behavior and binding express the semantic, kinetic and binding models of
 then the kind, as in `DBWF`. A code names a kind, never an authority.
 `pgc-ri2-transformation/doc/TERMS.md` lists every code.
 
-**Six rules hold across the lanes:**
+**Seven rules hold across the lanes:**
 
 1. **One lane, one family.** Each kind belongs to exactly one lane.
 2. **One engine and one format.** Every lane uses the same tools, and writes YAML machine blocks. The machine side reads
@@ -93,10 +93,12 @@ then the kind, as in `DBWF`. A code names a kind, never an authority.
 3. **Domain policy narrows platform policy,** and never widens it.
 4. **Policy and behavior pass separate gates.** One gate for both could accept a rule and the thing it judges in one change,
    and NP-7 forbids that.
-5. **Two parties accept a profile change, as a change of its own.** The platform architect proposes it. A domain architect, or
-   the owner before any domain exists, accepts it too.
+5. **Two parties accept a profile change, as a change of its own.** The platform architect proposes it, and the
+   platform architect and the owner both accept it.
 6. **One shared platform, autonomous domains.** The platform owns the eight state operations, and every other component stays
    with its owner. A platform change reaches a domain when the domain seals on the new platform release.
+7. **Each authority names the role that accepts for it,** and construction compares that role with the one each artifact names. The
+   owner appoints who holds the role, and signs which key approves a domain's rules. That key signs the rules of each change.
 
 ## 5. The order of sealing
 
@@ -136,7 +138,7 @@ The owner publishes each release's identity as a signed tag.
 |---|---|---|
 | `dossier/` | A domain's change requests, or a platform's ledger, decision log and seeds | The owner or the designer, through a worker. A tool writes the seeds |
 | `registry/` | The lane artifacts, one folder per lane and one per kind | The architect for a platform. The generators for a domain |
-| `implementation/` | One folder per component, holding its Rust source | The generator for a domain. The capability implementer for a platform |
+| `implementation/` | One folder per component, holding its Rust source | The generator for a domain, around each algorithm that somebody wrote beside the change request. The capability implementer for a platform |
 | `construction_proposals/` | What construction takes, one file per sealing | The draft tool |
 | `verification/` | The run cases, the state cases, the scenario, and the planted defects | The generator writes the run cases. People write the rest |
 
@@ -210,7 +212,7 @@ generator reproduces its output, and every snapshot identity comes back unchange
 
 A domain counts as complete when three things hold:
 
-- **its rules are settled:** no question is open, and the owner approved them;
+- **its rules are settled:** no question is open, and the key that the owner appointed signed them;
 - **its artifacts are current:** each one matches what the rules give;
 - **its cases pass:** the player and the engine agree on every one.
 
@@ -229,6 +231,7 @@ problem.
 
 - The standard, `protocol-governed-computing-standards`: every general rule. Start with its `0b`.
 - `pgc-ri2-transformation/doc/DECISIONS.md`: every decision and its reason.
+- `pgc-ri2-platforms/PLATFORM_MAP.md`: the whole platform under seven questions about a run.
 - `pgc-ri2-transformation/doc/TERMS.md`: RI-2's own names, every kind code and each retired name.
 - `pgc-ri2-transformation/doc/WRITING_A_DOMAIN.md`: how an owner defines a domain.
 - `pgc-ri2-transformation/doc/DOSSIER_PROCESS.md`: how a designer defines a platform or a federation.

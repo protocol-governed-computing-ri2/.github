@@ -8,8 +8,8 @@ decision it makes. It follows revision `v2` of the
 
 ## How it works
 
-1. **People declare.** An owner approves rules that state what a domain must do. Tools turn them into artifacts
-   that people can read.
+1. **People declare.** An owner approves rules that state what a domain must do, and signs the approval. Tools turn the
+   rules into artifacts that people can read.
 2. **Construction judges.** It admits or refuses the artifacts, and seals what it admits into a snapshot. The same
    artifacts always give the same snapshot identity.
 3. **The runtime executes.** It runs only what the sealed snapshot declares, and records each run, refusals included.
@@ -23,6 +23,7 @@ under four separate authorities.
 |---|---|
 | Meet the idea through one small shop | [A Gentle Introduction](https://github.com/protocol-governed-computing-standards/standards/blob/main/spec/0b_gentle_introduction.md), in the standard |
 | See how the repositories fit together | [Architecture](https://github.com/protocol-governed-computing-ri2/.github/blob/main/ARCHITECTURE.md) |
+| See the whole platform on one page | [Platform map](https://github.com/protocol-governed-computing-ri2/pgc-ri2-platforms/blob/main/PLATFORM_MAP.md) |
 | Run every command | [Runbook](https://github.com/protocol-governed-computing-ri2/pgc-ri2-transformation/blob/main/doc/RUNBOOK.md) |
 | Check your result against the published identities | [Instances](https://github.com/protocol-governed-computing-ri2/.github/blob/main/INSTANCES.md) |
 
